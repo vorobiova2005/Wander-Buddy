@@ -12,6 +12,7 @@ services:
       # Values come from the deploy step (GitHub Actions secrets), never from this file.
       - GROQ_API_KEY
       - OPENTRIPMAP_API_KEY
+      - ADMIN_TOKEN
       - TZ=Europe/Berlin
     volumes:
       # Known station → town answers; a named volume keeps the image's owner (node).

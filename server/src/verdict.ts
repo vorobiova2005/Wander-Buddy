@@ -1,3 +1,4 @@
+import type { AiStatsRecorder } from './ai-stats.js'
 import { RateLimiter, TtlCache } from './cache.js'
 import { VERDICT_JSON_SCHEMA, VerdictSchema, type AiProvider, type ChatMessage, type Verdict } from './ai/types.js'
 import type { Destination, DestinationService, Destinations } from './destinations.js'
@@ -69,6 +70,8 @@ type Deps = {
   aiBudgetMs?: number
   /** Calls to the AI per minute for the whole server (the free plan: 1 000 a day, 8 000 tokens a minute). */
   aiCallsPerMinute?: number
+  /** Where each verdict asked of the AI is recorded (tries, problems, outcome) - the research log. */
+  stats?: AiStatsRecorder
   now?: () => number
 }
 
@@ -135,7 +138,26 @@ export class VerdictService {
 
     const messages = buildMessages(dest, candidates)
     let problems: string[] = []
-    const deadline = this.now() + (this.deps.aiBudgetMs ?? 40_000)
+    const started = this.now()
+    const deadline = started + (this.deps.aiBudgetMs ?? 40_000)
+    // The research log: every answer's problems in order ([] = accepted); a try that got no answer adds nothing.
+    const tries: string[][] = []
+    const record = (status: AiStatus, flags: string[] = []) =>
+      this.deps.stats?.record({
+        at: new Date(started).toISOString(),
+        provider: answer.ai.provider,
+        model: answer.ai.model,
+        // A typed origin's town; a user's own location ("Я тут", no name) is never written to disk, not even its town.
+        origin: dest.origin.name ? (dest.origin.locality ?? dest.origin.name) : '(location)',
+        date: dest.date,
+        departure: localTime(dest.departure),
+        maxMinutes: dest.maxMinutes,
+        candidates: candidates.length,
+        status,
+        tries,
+        flags,
+        ms: this.now() - started,
+      })
     // Two tries: the second one is told what was wrong with the first.
     for (let attempt = 1; attempt <= 2; attempt++) {
       const left = deadline - this.now()
@@ -146,6 +168,8 @@ export class VerdictService {
       }
       // Too many calls this minute: the ranking without the AI, kept only seconds - a slot frees up soon.
       if (!this.aiCalls.tryTake()) {
+        // After a rejected first answer this still belongs in the log; before any answer it is only a busy minute.
+        if (tries.length) record('unavailable')
         return this.keep(key, { ...answer, ai: { ...answer.ai, status: 'unavailable', problems: ['too many AI calls this minute'] } }, false, 10_000)
       }
       const ask = attempt === 1 ? messages : [...messages, retryMessage(problems)]
@@ -158,20 +182,25 @@ export class VerdictService {
         if (budget.aborted) {
           console.warn(`AI: out of the ${(this.deps.aiBudgetMs ?? 40_000) / 1000} s budget on try ${attempt}`)
           const status = attempt === 1 ? 'unavailable' : 'invalid'
+          record(status)
           return this.keep(key, { ...answer, ai: { ...answer.ai, status, problems: [...problems, 'the AI did not answer in time'] } }, false)
         }
         const pause = this.deps.pauseMs ?? 60_000
         this.pausedUntil = this.now() + pause
         console.warn(`AI: ${(err as Error).message}; pausing the AI for ${pause / 1000} s`)
+        record('unavailable')
         return this.keep(key, { ...answer, ai: { ...answer.ai, status: 'unavailable', problems: [] } }, false)
       }
       const checked = checkVerdict(raw, candidates)
+      tries.push(checked.problems)
       if (checked.verdict) {
+        record('ok', verdictFlags(checked.verdict, candidates, dest.origin.locality ?? dest.origin.name))
         return this.keep(key, { ...answer, verdict: checked.verdict, ai: { ...answer.ai, status: 'ok', problems: [] } }, complete)
       }
       problems = checked.problems
     }
     console.warn(`AI: no valid verdict: ${problems.join('; ')}`)
+    record('invalid')
     return this.keep(key, { ...answer, ai: { ...answer.ai, status: 'invalid', problems } }, false)
   }
 
@@ -228,7 +257,58 @@ export function checkVerdict(raw: string, candidates: Candidate[]): { verdict: V
   if (offsets.at(-1)! > MAX_QUEST_MINUTES) problems.push(`the quest must fit into ${MAX_QUEST_MINUTES / 60} hours after the arrival`)
   problems.push(...idsInTexts(v, candidates))
   problems.push(...nonUkrainianLetters(v))
+  problems.push(...wrongTemperatures(v, candidates))
   return problems.length ? { verdict: null, problems } : { verdict: v, problems: [] }
+}
+
+/** A temperature in a text may be off the forecast by this much (rounding, "about"). */
+const TEMPERATURE_SLACK = 2
+
+/** "8°", "-3 °C", "−1°", "1,5 °C", "3...-1°", "12 градусів", "мінус 3 градуси" → the number. */
+const TEMPERATURE = /(?<!\d[,.]?)(?:([МмПп])(?:інус|люс)\s+)?([+\-−]?\d{1,2}(?:[.,]\d)?)\s?(?:°|градус)/gu
+
+/** Beyond this it is an angle ("поворот на 90°"), not a German day's temperature. */
+const MAX_TEMPERATURE = 50
+
+/**
+ * Every temperature the texts mention lies within the forecast of the candidates (their lowest minimum to their
+ * highest maximum, ± the slack). An invented "sunny 20°" on a 5° day is the AI making up the weather.
+ */
+function wrongTemperatures(v: Verdict, candidates: Candidate[]): string[] {
+  const forecasts = candidates.flatMap((c) => (c.weather ? [c.weather] : []))
+  if (forecasts.length === 0) return []
+  const low = Math.round(Math.min(...forecasts.map((w) => w.tempMin)))
+  const high = Math.round(Math.max(...forecasts.map((w) => w.tempMax)))
+  return verdictTexts(v).flatMap(([field, text]) =>
+    [...text.matchAll(TEMPERATURE)]
+      .map((m) => Number(m[2].replace('−', '-').replace(',', '.')) * (m[1] && /[Мм]/.test(m[1]) ? -1 : 1))
+      .filter((t) => Math.abs(t) <= MAX_TEMPERATURE)
+      .filter((t) => t < low - TEMPERATURE_SLACK || t > high + TEMPERATURE_SLACK)
+      .map((t) => `${field}: temperature ${t}° is not in the forecast (${low}..${high}°) - use the given weather`),
+  )
+}
+
+/** Latin words that are not place names: tickets, transport, the app. */
+const NOT_NAMES = new Set(['deutschland-ticket', 'deutschlandticket', 'bahn', 'navigator', 'café', 'cafe', 'wander', 'buddy', 'google', 'maps', 'openstreetmap'])
+
+/**
+ * Flags, not problems: an accepted verdict is kept, the flag goes into the AI stats to be judged by hand.
+ * `unknown_name`: the texts are Ukrainian, so a capitalised Latin word is a German name - one that is not in any
+ * given town, station or place may be a made-up sight. Heuristic (an adjective "Hünfelder" is flagged too): the
+ * share of true finds is measured first, only then may it reject answers.
+ */
+export function verdictFlags(v: Verdict, candidates: Candidate[], origin?: string): string[] {
+  const given = [origin, ...candidates.flatMap((c) => [c.name, c.station, ...c.places.map((p) => p.name)])]
+  const known = new Set(given.filter(Boolean).join(' ').toLowerCase().split(/[^\p{L}-]+/u))
+  const unknown = verdictTexts(v)
+    // The AI writes hyphens as U+2010/U+2011 too ("Roß‑Berg"): one name, not two words.
+    .map(([field, text]): [string, string] => [field, text.replace(/[‐‑]/g, '-')])
+    .flatMap(([, text]) => text.match(/(?<!\p{L})[A-ZÄÖÜ][\p{L}-]*/gu) ?? [])
+    // RE, RB, DB, ICE: lines and operators, not places.
+    .filter((w) => !/^[A-Z]{1,3}$/.test(w))
+    .map((w) => w.replace(/-+$/, ''))
+    .filter((w) => !known.has(w.toLowerCase()) && !NOT_NAMES.has(w.toLowerCase()))
+  return [...new Set(unknown)].map((w) => `unknown_name: ${w}`)
 }
 
 /** Letters of Russian that Ukrainian has not (ё ы э ъ): a text with them is not Ukrainian ("Лаутершлёсчен"). */

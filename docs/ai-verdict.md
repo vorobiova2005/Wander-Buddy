@@ -31,6 +31,31 @@ by the ids it was given. So every claim of the verdict points at real data, and 
 The coursework checks that the ids exist and fit (the quest city is the first of the top, the quest's places belong
 to it); the diploma can add checking the content against the data (times, weather, facts).
 
+## Checking the content, and the research log
+
+Beyond the ids, `checkVerdict` checks what the texts claim against the data:
+
+| Check | Rejects | Reason code |
+| ----- | ------- | ----------- |
+| Temperatures | a temperature in any text ("+20°", "1,5 °C", "мінус 3 градуси") outside the candidates' forecast (lowest min .. highest max, ± 2°); beyond ±50 it is an angle and ignored | `temperature` |
+
+A rejected answer is asked again once, as for a wrong id (see *Failures and limits*).
+
+**Flags** (`verdictFlags`) mark an accepted verdict without rejecting it - heuristics whose precision is measured
+first: `unknown_name` - a capitalised Latin word (the texts are Ukrainian, so a German name) that is in no given
+town, station or place name, nor the origin (RE/RB/DB, Deutschland-Ticket are ignored). It catches made-up sights,
+but also adjectives ("Hünfelder") and misspellings ("Roß-Berg").
+
+**The log.** Every verdict asked of the AI is one JSON line in `$STATE_DIR/ai-stats.v1.jsonl` (`server/src/ai-stats.ts`):
+time, provider, model, the typed origin's **town** (`(location)` for "Я тут" - a user's own location is never
+written to disk, not even its town), date, departure, limit, number of candidates,
+status, `tries` (the problems of each answer, `[]` = accepted), flags, duration. Cache hits are not logged.
+
+**Reading it.** `GET /api/admin/ai-stats?days=7` with `Authorization: Bearer $ADMIN_TOKEN` (no `ADMIN_TOKEN` → no
+route) answers the summary: verdicts by status, answers and rejected answers (`rejectedShare`), accepted on the first
+/ second try, reason codes (once per answer), flags, and the latest 20 verdicts worth reading by hand. From the shell:
+`npm run stats -w server [-- days]` (`BASE=` for another server; the token from `Code/.env`).
+
 ## The answer schema
 
 `VerdictSchema` (zod) in `server/src/ai/types.ts`; the same schema goes to the model as JSON Schema

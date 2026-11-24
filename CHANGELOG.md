@@ -2,6 +2,15 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org); the version lives in [`VERSION`](VERSION).
 
+## [Unreleased]
+
+### ✨ Added
+- 🌡️ The AI's verdict is checked against the forecast: a temperature in its texts outside the forecast is rejected
+  and asked again.
+- 📊 A research log of every verdict asked of the AI (tries, problems, outcome, flags) and
+  `GET /api/admin/ai-stats` behind `ADMIN_TOKEN`; `npm run stats -w server` prints it.
+- 🏷️ Flag `unknown_name`: a German name in the verdict that is not in the data - logged, not rejected yet.
+
 ## [0.6.1] - 2026-11-18
 
 ### 🐛 Fixed

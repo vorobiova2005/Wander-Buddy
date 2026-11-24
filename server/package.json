@@ -6,6 +6,7 @@
     "dev": "tsx watch --env-file-if-exists=../.env src/index.ts",
     "keys:check": "tsx --env-file-if-exists=../.env scripts/check-keys.ts",
     "measure": "tsx scripts/measure.ts",
+    "stats": "tsx --env-file-if-exists=../.env scripts/ai-stats.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",

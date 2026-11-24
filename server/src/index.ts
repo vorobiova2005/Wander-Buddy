@@ -5,6 +5,7 @@ import { PersistentMap } from './cache.js'
 import { DestinationService, PLACES_TTL_MS, type StoredPlaces } from './destinations.js'
 import { createPlacesProvider, createWeatherProvider } from './enrichment/index.js'
 import { createAiProvider } from './ai/index.js'
+import { AiStatsLog } from './ai-stats.js'
 import { ReachabilityService } from './reachability.js'
 import { VerdictService } from './verdict.js'
 import { createLocalityResolver, createTransitProvider, type Locality } from './transit/index.js'
@@ -36,9 +37,14 @@ const placesStore = new PersistentMap<StoredPlaces>(
 const destinations = new DestinationService({ reachability, weather, places, placesStore, placesTtlMs: PLACES_TTL_MS })
 
 const ai = createAiProvider()
-const verdicts = new VerdictService({ destinations, ai })
+// Every verdict asked of the AI - tries, problems, outcome (the diploma's research log); read via /api/admin/ai-stats.
+const aiStats = new AiStatsLog(join(stateDir, 'ai-stats.v1.jsonl'))
+const verdicts = new VerdictService({ destinations, ai, stats: aiStats })
+// Unset or empty: no admin routes at all.
+const adminToken = process.env.ADMIN_TOKEN?.trim() || undefined
 
-const server = serve({ fetch: createApp({ corsOrigins, reachability, destinations, verdicts }).fetch, port }, (info) => {
+const app = createApp({ corsOrigins, reachability, destinations, verdicts, aiStats, adminToken })
+const server = serve({ fetch: app.fetch, port }, (info) => {
   console.log(
     `Wander Buddy server v${APP_VERSION} on :${info.port} · transit=${transit.name} locality=${locality.name} ` +
       `weather=${weather.name} places=${places.name} ai=${ai ? `${ai.name}:${ai.model}` : 'none'} · ` +

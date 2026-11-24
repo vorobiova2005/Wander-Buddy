@@ -1,5 +1,7 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
+import { summarize, type AiStatsLog } from './ai-stats.js'
 import type { DestinationService } from './destinations.js'
 import type { ReachabilityQuery, ReachabilityService } from './reachability.js'
 import type { VerdictService } from './verdict.js'
@@ -16,6 +18,10 @@ import { APP_VERSION } from './version.js'
 export type ApiError = { ok: false; error: { code: string; message: string } }
 
 const apiError = (code: string, message: string): ApiError => ({ ok: false, error: { code, message } })
+
+/** Compares two secrets in constant time (hashes first, so the lengths do not leak either). */
+const sameSecret = (a: string, b: string) =>
+  timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest())
 
 /** Production site and the Vite dev server. Override with CORS_ORIGINS (comma-separated). */
 export const DEFAULT_CORS_ORIGINS = ['https://wander-buddy.zebaro.dev', 'http://localhost:5173']
@@ -36,6 +42,9 @@ export function createApp(
     verdicts?: VerdictService
     /** Today in Europe/Berlin (injectable for tests). */
     today?: () => string
+    /** The AI research log and the token that guards it (ADMIN_TOKEN); both needed for /api/admin/ai-stats. */
+    aiStats?: Pick<AiStatsLog, 'read'>
+    adminToken?: string
   } = {},
 ) {
   const app = new Hono()
@@ -134,6 +143,21 @@ export function createApp(
         return c.json({ ok: true, ...result })
       })
     }
+  }
+
+  // The AI research log for the owner: GET /api/admin/ai-stats?days=7, `Authorization: Bearer <ADMIN_TOKEN>`.
+  // Without a token configured the route does not exist.
+  const { aiStats, adminToken } = options
+  if (aiStats && adminToken) {
+    api.get('/admin/ai-stats', (c) => {
+      if (!sameSecret(c.req.header('authorization') ?? '', `Bearer ${adminToken}`)) {
+        return c.json(apiError('unauthorized', 'A valid admin token is required'), 401)
+      }
+      const days = c.req.query('days') === undefined ? 7 : Number(c.req.query('days'))
+      if (!Number.isInteger(days) || days < 1 || days > 365) return c.json(apiError('bad_request', 'days must be an integer 1-365'), 400)
+      const from = new Date(Date.now() - days * 86_400_000).toISOString()
+      return c.json({ ok: true, ...summarize(aiStats.read(from), from) })
+    })
   }
 
   api.all('*', (c) => c.json(apiError('not_found', `No route ${c.req.method} ${c.req.path}`), 404))
