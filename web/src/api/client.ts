@@ -1,4 +1,4 @@
-import type { Destinations, Station, VerdictAnswer } from './types'
+import type { AccountUser, Destinations, Station, VerdictAnswer } from './types'
 
 /** What the user searched for; it is also the URL of the results (lib/router.ts), so a search can be shared. */
 export type Search = {
@@ -18,6 +18,8 @@ export class ApiError extends Error {
   constructor(
     readonly code: string,
     message: string,
+    /** The whole answer of a failed call (a 409 carries the newer progress). */
+    readonly body?: Record<string, unknown>,
   ) {
     super(message)
   }
@@ -38,9 +40,18 @@ export function searchParams(s: Search): URLSearchParams {
 }
 
 async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return call<T>('GET', path, undefined, signal)
+}
+
+async function call<T>(method: string, path: string, data?: unknown, signal?: AbortSignal): Promise<T> {
   let res: Response
   try {
-    res = await fetch(path, { signal, headers: { Accept: 'application/json' } })
+    res = await fetch(path, {
+      method,
+      signal,
+      headers: { Accept: 'application/json', ...(data === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+    })
   } catch (err) {
     if ((err as Error).name === 'AbortError') throw err
     throw new ApiError('network', 'The server did not answer')
@@ -52,7 +63,7 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
     throw new ApiError('bad_answer', `HTTP ${res.status}`)
   }
   if (!res.ok || body.ok === false) {
-    throw new ApiError(body.error?.code ?? 'bad_answer', body.error?.message ?? `HTTP ${res.status}`)
+    throw new ApiError(body.error?.code ?? 'bad_answer', body.error?.message ?? `HTTP ${res.status}`, body)
   }
   return body
 }
@@ -63,4 +74,21 @@ export const api = {
   destinations: (s: Search, signal?: AbortSignal) =>
     get<Destinations>(`/api/destinations?${searchParams(s)}`, signal),
   verdict: (s: Search, signal?: AbortSignal) => get<VerdictAnswer>(`/api/verdict?${searchParams(s)}`, signal),
+}
+
+type SignedIn = { user: AccountUser }
+type WithCode = SignedIn & { recoveryCode: string }
+
+/** Accounts (docs/accounts.md): the session is an HttpOnly cookie the browser sends by itself. */
+export const accountApi = {
+  me: () => get<{ user: AccountUser | null; methods: { password: boolean; google: boolean } }>('/api/auth/me'),
+  register: (b: { email: string; password: string; name?: string }) => call<WithCode>('POST', '/api/auth/register', b),
+  login: (b: { email: string; password: string }) => call<SignedIn>('POST', '/api/auth/login', b),
+  recover: (b: { email: string; recoveryCode: string; newPassword: string }) => call<WithCode>('POST', '/api/auth/recover', b),
+  logout: (everywhere = false) => call<object>('POST', '/api/auth/logout', { everywhere }),
+  password: (b: { current?: string; next: string }) => call<{ recoveryCode?: string }>('POST', '/api/auth/password', b),
+  recoveryCode: (password?: string) => call<{ recoveryCode: string }>('POST', '/api/auth/recovery-code', { password }),
+  remove: (password?: string) => call<object>('DELETE', '/api/auth/account', { password }),
+  progress: () => get<{ data: unknown; revision: number }>('/api/progress'),
+  saveProgress: (data: unknown, revision: number) => call<{ revision: number }>('PUT', '/api/progress', { data, revision }),
 }

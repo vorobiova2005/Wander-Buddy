@@ -35,12 +35,14 @@ the search and look broken.
 | Пошук | where from (station suggestions from `/api/stations`, or "Я тут" - the browser's location), this weekend's days or another date, departure time, travel limit 30 min - 3 h. The form starts from the search of this tab's last results (origin, "Я тут" point and day included; a day already past is not taken), else from the last visit's town, time and limit. On a device not set to German time a "за часом Німеччини" hint stands next to the departure time - it is always read as Europe/Berlin |
 | Результати | the towns appear first, then Вандер's verdict; the map shows the start, the top 3 (orange) and two more; the other towns only when their list is open; pointing at a card highlights its pin; a card or a pin opens the town's quest |
 | Квест | the AI's plan for its first town, for any other town a plan from its places (arrival, sights, a café, the way back); a step is done by tapping it (tap again to undo), "+XP" pops up; the way back opens on bahn.de |
-| Прогрес | level and title, XP to the next level, towns, quests, the visited towns on a map, 6 badges |
+| Прогрес | level and title, XP to the next level, towns, quests, the visited towns on a map, 6 badges; "Увійти" (signed out) or the account and its sync state (signed in) |
+| Акаунт (`/account`, from Прогрес) | signed out: Вхід / Реєстрація, "Не пам'ятаєш пароль?" (email + recovery code + new password), Google when configured; after sign-up or recovery the recovery code, once ("Далі" only after "Код збережено"); signed in: the sync state, Вийти, Вийти на всіх пристроях, password, a new recovery code, deleting the account |
 
-Clean URLs (History API): `/`, `/results?from=Fulda&date=…`, `/quest/<town>?…`, `/progress` - back works, a reload
+Clean URLs (History API): `/`, `/results?from=Fulda&date=…`, `/quest/<town>?…`, `/progress`, `/account` - back works, a reload
 keeps the screen, a link can be shared; Next.js answers every screen path with the app. Old `/#/…` links are moved to
 the clean URL on load.
-Progress lives only in this browser (localStorage, no accounts). On load it is checked field by field
+Progress lives in this browser (localStorage); signed in, also in the account ([accounts.md](accounts.md#in-the-browser)).
+On load it is checked field by field
 (`cleanProgress` in `web/src/lib/progress.ts`): a broken quest record (edited by hand, cut off, an old format) is
 dropped, the rest is kept. When the browser does not store anything (private mode, blocked or full storage), the
 Квест and Прогрес screens say that the progress ends with the tab. If a screen still crashes, an error screen

@@ -9,6 +9,7 @@ import { lastResults, navigate, rememberResults, routeUrl, useRoute, type Route 
 import { useTrip } from './lib/trip'
 import { pickLine } from './lib/mood'
 import { screenTitle } from './lib/titles'
+import { AccountScreen } from './screens/AccountScreen'
 import { ProgressScreen } from './screens/ProgressScreen'
 import { QuestScreen } from './screens/QuestScreen'
 import { ResultsScreen } from './screens/ResultsScreen'
@@ -26,7 +27,7 @@ export default function App() {
   const { level } = levelOf(xp)
   const [levelUp, setLevelUp] = useState<number | null>(null)
 
-  const tab: Tab = route.name === 'progress' ? 'progress' : route.name === 'search' ? 'search' : 'map'
+  const tab: Tab = route.name === 'progress' || route.name === 'account' ? 'progress' : route.name === 'search' ? 'search' : 'map'
   // The Map tab exists once there is a map to show: a search on screen, or one earlier in this browser tab.
   // Before the first search it would lead nowhere (back to the search) and look broken.
   const hasMap = route.name === 'results' || route.name === 'quest' || lastResults() !== null
@@ -87,6 +88,8 @@ function Screen({ route, onLevelUp }: { route: Route; onLevelUp: (level: number)
       return <SearchScreen />
     case 'progress':
       return <ProgressScreen />
+    case 'account':
+      return <AccountScreen />
     case 'results':
     case 'quest':
       return <TripScreens route={route} onLevelUp={onLevelUp} />

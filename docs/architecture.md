@@ -9,7 +9,7 @@
  🔀 server's reverse proxy  →  host port SERVER_PORT
     ▼
  🌐 wander-buddy-web  (Next.js 16, node web/server.js, port 3000, unprivileged user)
-    ├─ / · /results · /quest/<town> · /progress
+    ├─ / · /results · /quest/<town> · /progress · /account
     │                     → a page per screen (web/app/(screens)/): the server renders its title, description
     │                       and Open Graph tags; the app (the group's layout, client only) draws the screen
     ├─ /<anything else>   → 307 to /

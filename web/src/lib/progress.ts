@@ -3,8 +3,9 @@ import type { Coordinates, PlaceCategory, QuestStep } from '../api/types'
 import { todayBerlin } from './time'
 
 /**
- * The player's progress - experience, level, visited towns, badges. Only in this browser (localStorage), no
- * accounts (coursework scope). A step can be undone: a misclick must not cost or give XP for good.
+ * The player's progress - experience, level, visited towns, badges. Kept in this browser (localStorage); with an
+ * account it is also kept on the server and merged between devices (lib/sync.ts). A step can be undone: a misclick
+ * must not cost or give XP for good.
  */
 
 export type DoneStep = { xp: number; at: string; category?: PlaceCategory }
@@ -22,6 +23,8 @@ export type QuestRecord = {
   early: boolean
   /** The plan the ticks belong to (step numbers point into it); kept so a later AI answer cannot reshuffle them. */
   plan?: { title: string; byAi: boolean; steps: QuestStep[] }
+  /** The last tick or undo (ISO): of two devices' versions of a quest, the later one wins - an undo too. */
+  updatedAt?: string
 }
 
 export type Progress = {
@@ -120,9 +123,30 @@ export function toggleStep(
   return {
     ...p,
     since: p.since ?? todayBerlin(now),
-    quests: { ...p.quests, [info.key]: { ...info, ...facts, done } },
+    quests: { ...p.quests, [info.key]: { ...info, ...facts, done, updatedAt: now.toISOString() } },
   }
 }
+
+/** When a quest was last changed; records from before `updatedAt` - by their latest tick. */
+const changedAt = (q: QuestRecord) => q.updatedAt ?? Object.values(q.done).reduce((m, d) => (d.at > m ? d.at : m), '')
+
+/**
+ * Two versions of the progress (this browser's and the account's) as one. Quest by quest the later change wins -
+ * so an undo on the phone is not brought back by the laptop; quests only one side has are kept. Pure.
+ */
+export function mergeProgress(server: Progress, local: Progress): Progress {
+  const quests = { ...server.quests }
+  for (const [key, q] of Object.entries(local.quests)) {
+    const theirs = quests[key]
+    if (!theirs || changedAt(q) > changedAt(theirs)) quests[key] = q
+  }
+  const since = [server.since, local.since].filter((s): s is string => s !== null).sort()[0] ?? null
+  const best = Math.max(server.best ?? 0, local.best ?? 0)
+  return { v: 1, since, quests, ...(best > 0 ? { best } : {}) }
+}
+
+/** Do two progresses hold the same (to skip a save that would change nothing)? */
+export const sameProgress = (a: Progress, b: Progress) => JSON.stringify(a) === JSON.stringify(b)
 
 // ---- storage ----------------------------------------------------------------------------------------
 
@@ -163,6 +187,7 @@ function cleanQuest(key: string, x: unknown): QuestRecord | null {
     rainy: x.rainy === true,
     early: x.early === true,
     ...(plan ? { plan } : {}),
+    ...(isText(x.updatedAt) ? { updatedAt: x.updatedAt } : {}),
   }
 }
 
@@ -195,7 +220,10 @@ function read(): Progress {
 let stored = true
 export const progressIsStored = () => stored
 
-/** Start over: the way out of a progress that breaks the app (the error screen offers it). */
+/**
+ * Start over: the way out of a progress that breaks the app (the error screen offers it). Signed in, the empty
+ * progress is saved to the account too - otherwise the next visit would merge the broken one back.
+ */
 export function resetProgress() {
   try {
     localStorage.removeItem(KEY)
@@ -204,6 +232,7 @@ export function resetProgress() {
   }
   current = EMPTY
   listeners.forEach((l) => l())
+  localChanges.forEach((l) => l(EMPTY))
 }
 
 let current: Progress | null = null
@@ -214,7 +243,17 @@ function snapshot(): Progress {
   return current
 }
 
-export function saveProgress(next: Progress) {
+/** Who wants to hear of the player's own changes (not of ones that came from the account): the sync. */
+const localChanges = new Set<(p: Progress) => void>()
+export function onLocalChange(listener: (p: Progress) => void) {
+  localChanges.add(listener)
+  return () => void localChanges.delete(listener)
+}
+
+export const currentProgress = (): Progress => snapshot()
+
+/** Keeps the progress. `fromAccount`: it came from the server - not sent back. */
+export function saveProgress(next: Progress, fromAccount = false) {
   current = next
   try {
     localStorage.setItem(KEY, JSON.stringify(next))
@@ -224,6 +263,7 @@ export function saveProgress(next: Progress) {
     stored = false
   }
   listeners.forEach((l) => l())
+  if (!fromAccount) localChanges.forEach((l) => l(next))
 }
 
 function subscribe(listener: () => void) {

@@ -17,6 +17,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
   Connect + PKCE); a session cookie with no refresh tokens (30 days from the last use, ended at once on sign-out);
   without mail - a recovery code instead of a reset link; the progress stored per account by revision, so two devices
   never overwrite each other. PostgreSQL 17 as a third container (`wander-buddy-db`); without `DATABASE_URL` nothing changes.
+- 🔐 The Акаунт screen (`/account`, from Прогрес): sign in, sign up, a new password by the recovery code (shown once),
+  sign out (also everywhere), password, a new code, deleting the account. Signed in, the progress follows the player:
+  a guest's quests move into the account, every tick is saved to it, two devices are merged quest by quest (the later
+  change wins - an undo too); signing out clears this browser only once everything is saved.
 
 ### 🔧 Changed
 - ⚡ The web app is served by **Next.js 16** (a standalone Node server) instead of Vite + nginx: the same screens and

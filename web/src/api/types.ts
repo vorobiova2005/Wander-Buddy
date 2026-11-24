@@ -93,3 +93,13 @@ export type VerdictAnswer = {
   fallback: string[]
   ai: { status: AiStatus; provider: string | null; model: string | null; problems: string[] }
 }
+
+/** A signed-in user as the server describes them. */
+export type AccountUser = {
+  id: string
+  email: string
+  emailVerified: boolean
+  name: string | null
+  hasPassword: boolean
+  google: boolean
+}

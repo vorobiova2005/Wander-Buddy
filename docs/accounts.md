@@ -125,6 +125,29 @@ All under `/api`, JSON as everywhere ([architecture.md](architecture.md#api-cont
 the newer progress, merges and saves again - two devices never silently overwrite each other. The body is at most
 512 KB.
 
+## In the browser
+
+`web/src/lib/account.ts` - who is signed in (`useAccount`: `loading` · `off` (no accounts on this server) · `out` ·
+`in` with the sync state) and the progress sync; `web/src/screens/AccountScreen.tsx` - the screen. No token is ever
+in the page's code or storage: the cookie is HttpOnly.
+
+| Moment | What happens to the progress |
+| --- | --- |
+| sign-in or sign-up | the account's and this browser's are merged (`mergeProgress`): a guest's quests move into the account |
+| a tick or an undo | kept in localStorage at once, sent ~0.8 s later (`saving` → `saved`) |
+| another device saved meanwhile | 409 → its progress is merged in → sent again (up to 5 tries) |
+| a tick during a send | sent right after it; the send counts as done only when nothing is left |
+| no network | `offline`, tried again in 30 s and on the next tick |
+| the server refuses it (not the network) | `failed`, not tried again by itself |
+| sign-out | waits until everything is sent - if it cannot be, the sign-out stops and says so (`not_saved`); then this browser forgets the progress |
+| the session ended elsewhere | signed out here, the progress stays in this browser |
+| "Почати прогрес заново" (error screen) | the empty progress is saved to the account too - else the next visit would merge the broken one back |
+| the server does not answer at start | no account for now, asked again in 30 s (only a 404 means "no accounts here") |
+
+**Merging** (`web/src/lib/progress.ts`): quest by quest the later change wins (`updatedAt`, set by every tick and
+undo; older records - their latest tick), so an undo on the phone is not brought back by the laptop. Quests only one
+side has are kept; `since` - the earlier; the celebrated level - the higher.
+
 ## Variables
 
 `DATABASE_URL` (compose builds it from `POSTGRES_PASSWORD`, a hex string), `PUBLIC_URL`, `GOOGLE_CLIENT_ID`,

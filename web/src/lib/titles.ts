@@ -37,7 +37,7 @@ export function screenTitle(route: Route, t: TFunction, town?: string): string {
 
 /** One sentence about a screen - the description search engines and messengers show under the title. */
 export function screenDescription(route: Route, t: TFunction): string {
-  if (route.name === 'search' || route.name === 'progress') return t(`app.descriptions.${route.name}`)
+  if (route.name === 'search' || route.name === 'progress' || route.name === 'account') return t(`app.descriptions.${route.name}`)
   const { search } = route
   const day = shortDay(search.date)
   if (route.name === 'quest') {
