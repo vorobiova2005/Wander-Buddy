@@ -1,0 +1,219 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { api } from '../api/client'
+import type { PlannedStep } from '../api/types'
+import { Wander } from '../components/Wander'
+import { Button, Card, Chip, ScreenTitle } from '../components/ui'
+import { saveProgress, setSettlingProfile, toggleSettlingStep, useProgress, type SettlingProfile } from '../lib/progress'
+import { addDays, shortDay, todayBerlin } from '../lib/time'
+
+/**
+ * "The first 30 days": the settling-in steps in the order the server's graph gives (docs/settling.md), each with its
+ * deadline and why it is due then. The ticks live in the progress - signed in, on every device.
+ */
+export function SettleScreen() {
+  const { t } = useTranslation()
+  const progress = useProgress()
+  const profile = progress.settling?.profile
+  const [editing, setEditing] = useState(false)
+
+  return (
+    <div className="mx-auto max-w-[720px] space-y-4">
+      <ScreenTitle sub={t('settle.sub')}>{t('settle.title')}</ScreenTitle>
+      {!profile || editing ? (
+        <ProfileForm
+          initial={profile}
+          onSave={(p) => {
+            saveProgress(setSettlingProfile(progress, p))
+            setEditing(false)
+          }}
+          onCancel={profile ? () => setEditing(false) : undefined}
+        />
+      ) : (
+        <Plan profile={profile} onEdit={() => setEditing(true)} />
+      )}
+    </div>
+  )
+}
+
+// ---- the profile ------------------------------------------------------------------------------------
+
+function ProfileForm({ initial, onSave, onCancel }: { initial?: SettlingProfile; onSave: (p: SettlingProfile) => void; onCancel?: () => void }) {
+  const { t } = useTranslation()
+  const today = todayBerlin()
+  const [arrival, setArrival] = useState(initial?.arrival ?? today)
+  const [semesterStart, setSemesterStart] = useState(initial?.semesterStart ?? addDays(today, 14))
+  const [citizenship, setCitizenship] = useState<SettlingProfile['citizenship']>(initial?.citizenship ?? 'non_eu')
+  const [visaEnd, setVisaEnd] = useState(initial?.visaEnd ?? '')
+  const [erasmus, setErasmus] = useState(initial?.erasmus ?? true)
+  const date = 'min-h-11 w-full rounded-md border-2 border-line bg-bg px-3 font-bold'
+
+  return (
+    <Card as="section" className="p-5">
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          onSave({ arrival, semesterStart, citizenship, erasmus, ...(citizenship === 'non_eu' && visaEnd ? { visaEnd } : {}) })
+        }}
+      >
+        <h2 className="text-[17px] leading-[22px] font-medium">{t('settle.form.title')}</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block space-y-1">
+            <span className="label block">{t('settle.form.arrival')}</span>
+            <input type="date" required value={arrival} onChange={(e) => setArrival(e.target.value)} className={date} />
+          </label>
+          <label className="block space-y-1">
+            <span className="label block">{t('settle.form.semesterStart')}</span>
+            <input type="date" required value={semesterStart} onChange={(e) => setSemesterStart(e.target.value)} className={date} />
+          </label>
+        </div>
+        <fieldset className="space-y-2">
+          <legend className="label mb-1">{t('settle.form.citizenship')}</legend>
+          {(['eu', 'non_eu'] as const).map((c) => (
+            <label key={c} className="flex min-h-11 items-center gap-3">
+              <input type="radio" name="citizenship" className="size-5" checked={citizenship === c} onChange={() => setCitizenship(c)} />
+              {t(c === 'eu' ? 'settle.form.eu' : 'settle.form.nonEu')}
+            </label>
+          ))}
+        </fieldset>
+        {citizenship === 'non_eu' && (
+          <label className="block space-y-1">
+            <span className="label block">{t('settle.form.visaEnd')}</span>
+            <input type="date" value={visaEnd} onChange={(e) => setVisaEnd(e.target.value)} aria-describedby="visa-hint" className={date} />
+            <span id="visa-hint" className="block text-[12px] text-ink-muted">
+              {t('settle.form.visaEndHint')}
+            </span>
+          </label>
+        )}
+        <label className="flex min-h-11 items-center gap-3">
+          <input type="checkbox" className="size-5" checked={erasmus} onChange={(e) => setErasmus(e.target.checked)} />
+          {t('settle.form.erasmus')}
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit">{t('settle.form.save')}</Button>
+          {onCancel && (
+            <Button variant="secondary" onClick={onCancel}>
+              {t('settle.form.cancel')}
+            </Button>
+          )}
+        </div>
+      </form>
+    </Card>
+  )
+}
+
+// ---- the plan ---------------------------------------------------------------------------------------
+
+type Load = { status: 'loading' } | { status: 'error' } | { status: 'ok'; steps: PlannedStep[] }
+
+/** The plan of a profile from the server; an answer counts only for the request it belongs to (`key`). */
+function usePlan(profile: SettlingProfile) {
+  const [attempt, setAttempt] = useState(0)
+  const key = JSON.stringify([profile.arrival, profile.semesterStart, profile.citizenship, profile.visaEnd, profile.erasmus, attempt])
+  const [answer, setAnswer] = useState<{ key: string; load: Load } | null>(null)
+  useEffect(() => {
+    const ctrl = new AbortController()
+    api.settlingPlan(profile, ctrl.signal).then(
+      (steps) => setAnswer({ key, load: { status: 'ok', steps } }),
+      (err: Error) => err.name !== 'AbortError' && setAnswer({ key, load: { status: 'error' } }),
+    )
+    return () => ctrl.abort()
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  const load: Load = answer?.key === key ? answer.load : { status: 'loading' }
+  return { load, retry: () => setAttempt((a) => a + 1) }
+}
+
+function Plan({ profile, onEdit }: { profile: SettlingProfile; onEdit: () => void }) {
+  const { t } = useTranslation()
+  const progress = useProgress()
+  const { load, retry } = usePlan(profile)
+  const done = (id: string) => progress.settling?.steps[id]?.done === true
+  const title = (id: string) => t(`settle.steps.${id}.title`)
+
+  if (load.status === 'loading') return <p className="text-ink-muted">{t('settle.loading')}</p>
+  if (load.status === 'error') {
+    return (
+      <div className="space-y-3">
+        <p role="alert">{t('settle.failed')}</p>
+        <Button variant="secondary" onClick={retry}>
+          {t('settle.retry')}
+        </Button>
+      </div>
+    )
+  }
+
+  const steps = load.steps
+  const finished = steps.filter((s) => done(s.id)).length
+  const next = steps.find((s) => !done(s.id))
+  const today = todayBerlin()
+
+  return (
+    <>
+      <Card as="section" className="flex items-center gap-4 p-4">
+        <Wander mood={next ? 'happy' : 'celebrating'} size={72} />
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className="font-bold">{t('settle.done', { done: finished, total: steps.length })}</p>
+          <div role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={finished} aria-label={t('settle.done', { done: finished, total: steps.length })} className="h-3 overflow-hidden rounded-full bg-surface-alt">
+            <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${(finished / steps.length) * 100}%` }} />
+          </div>
+          <p className="text-[13px] leading-[18px] text-ink-muted">
+            {next ? t('settle.next', { step: title(next.id) }) : t('settle.allDone')}
+          </p>
+        </div>
+      </Card>
+
+      <ol className="space-y-3">
+        {steps.map((s) => {
+          const isDone = done(s.id)
+          const waiting = s.needs.filter((n) => !done(n))
+          const overdue = !isDone && s.due < today
+          // The step that pulled this deadline earlier: one that needs this step and is due on the same day.
+          const puller = s.pulled ? steps.find((o) => o.needs.includes(s.id) && o.due === s.due) : undefined
+          return (
+            <li key={s.id}>
+              <Card className={`flex gap-3 p-4 ${isDone ? 'opacity-70' : ''}`}>
+                <button
+                  type="button"
+                  aria-pressed={isDone}
+                  aria-label={`${isDone ? t('settle.unmark') : t('settle.mark')}: ${title(s.id)}`}
+                  onClick={() => saveProgress(toggleSettlingStep(progress, s.id))}
+                  className={`grid size-11 shrink-0 place-items-center rounded-full border-2 text-[20px] font-bold
+                    ${isDone ? 'border-success bg-success text-on-primary' : 'border-line bg-surface hover:border-primary'}`}
+                >
+                  {isDone ? '✓' : ''}
+                </button>
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <h3 className={`font-bold ${isDone ? 'line-through decoration-2' : ''}`}>{title(s.id)}</h3>
+                  <p className="text-[13px] leading-[18px] text-ink-muted">{t(`settle.steps.${s.id}.text`)}</p>
+                  <div className="flex flex-wrap items-center gap-2 text-[13px] leading-[18px]">
+                    <Chip tone={s.kind === 'law' ? 'accent' : s.kind === 'programme' ? 'primary' : 'neutral'} title={t(`settle.kindHint.${s.kind}`)}>
+                      {t(`settle.kind.${s.kind}`)}
+                    </Chip>
+                    <span className={overdue ? 'font-bold text-danger-strong' : 'font-semibold'}>
+                      {overdue ? t('settle.overdue', { day: shortDay(s.due) }) : t('settle.due', { day: shortDay(s.due) })}
+                    </span>
+                    {s.source && (
+                      <a href={s.source} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">
+                        {t('settle.source')}
+                      </a>
+                    )}
+                  </div>
+                  {!isDone && puller && <p className="text-[12px] text-ink-muted">{t('settle.pulled', { step: title(puller.id) })}</p>}
+                  {!isDone && waiting.length > 0 && (
+                    <p className="text-[12px] text-ink-muted">{t('settle.waiting', { steps: waiting.map(title).join(', ') })}</p>
+                  )}
+                </div>
+              </Card>
+            </li>
+          )
+        })}
+      </ol>
+
+      <p className="text-[12px] text-ink-muted">{t('settle.guide')}</p>
+      <Button variant="secondary" onClick={onEdit}>
+        {t('settle.edit')}
+      </Button>
+    </>
+  )
+}

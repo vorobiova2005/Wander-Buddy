@@ -10,6 +10,7 @@ import { useTrip } from './lib/trip'
 import { pickLine } from './lib/mood'
 import { screenTitle } from './lib/titles'
 import { AccountScreen } from './screens/AccountScreen'
+import { SettleScreen } from './screens/SettleScreen'
 import { ProgressScreen } from './screens/ProgressScreen'
 import { QuestScreen } from './screens/QuestScreen'
 import { ResultsScreen } from './screens/ResultsScreen'
@@ -27,14 +28,22 @@ export default function App() {
   const { level } = levelOf(xp)
   const [levelUp, setLevelUp] = useState<number | null>(null)
 
-  const tab: Tab = route.name === 'progress' || route.name === 'account' ? 'progress' : route.name === 'search' ? 'search' : 'map'
+  const tab: Tab =
+    route.name === 'progress' || route.name === 'account'
+      ? 'progress'
+      : route.name === 'search'
+        ? 'search'
+        : route.name === 'settle'
+          ? 'settle'
+          : 'map'
   // The Map tab exists once there is a map to show: a search on screen, or one earlier in this browser tab.
   // Before the first search it would lead nowhere (back to the search) and look broken.
   const hasMap = route.name === 'results' || route.name === 'quest' || lastResults() !== null
-  const tabs: Tab[] = hasMap ? ['search', 'map', 'progress'] : ['search', 'progress']
+  const tabs: Tab[] = hasMap ? ['search', 'map', 'settle', 'progress'] : ['search', 'settle', 'progress']
   const select = (to: Tab) => {
     if (to === 'search') navigate({ name: 'search' })
     else if (to === 'progress') navigate({ name: 'progress' })
+    else if (to === 'settle') navigate({ name: 'settle' })
     else navigate(route.name === 'results' || route.name === 'quest' ? { name: 'results', search: route.search } : (lastResults() ?? { name: 'search' }))
   }
 
@@ -90,6 +99,8 @@ function Screen({ route, onLevelUp }: { route: Route; onLevelUp: (level: number)
       return <ProgressScreen />
     case 'account':
       return <AccountScreen />
+    case 'settle':
+      return <SettleScreen />
     case 'results':
     case 'quest':
       return <TripScreens route={route} onLevelUp={onLevelUp} />

@@ -50,6 +50,15 @@ earliest of its own and those of the steps that need it (the latest finish of pr
 student, arrived 20.09, semester 05.10, visa until 28.09: the residence permit is due 28.09, so the registration
 (own date 04.10) and the enrollment (own date 05.10) are due 28.09 too (`pulled: true`, `ownDue` keeps their own date).
 
+## In the app
+
+The screen **Перші 30 днів** (`/start`, the tab "30 днів"; `web/src/screens/SettleScreen.tsx`): first the profile
+(day of moving in, first lectures, EU or not, the visa's end, Erasmus+), then the plan from the server - each step
+with its kind (Закон / Програма / Порада), "до сб 28.11" or "прострочено", the source of a legal deadline, why a
+deadline came earlier ("від цього залежить «Дозвіл на проживання»") and what it still waits for ("Спершу: …").
+A tick can be taken back. Ticks and the profile live in the progress (`settling` in `web/src/lib/progress.ts`) -
+signed in, on every device: two devices are merged step by step, the later change wins (an untick too).
+
 ## API
 
 `GET /api/settling/plan?arrival=YYYY-MM-DD&semesterStart=YYYY-MM-DD&citizenship=eu|non_eu&erasmus=true[&visaEnd=YYYY-MM-DD]`

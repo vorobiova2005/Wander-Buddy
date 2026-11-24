@@ -103,3 +103,15 @@ export type AccountUser = {
   hasPassword: boolean
   google: boolean
 }
+
+/** One step of "the first 30 days" in order (server/src/settling.ts `PlannedStep`). */
+export type PlannedStep = {
+  id: string
+  needs: string[]
+  /** YYYY-MM-DD - its own deadline, or earlier when a step that needs it is due sooner (`pulled`). */
+  due: string
+  kind: 'law' | 'programme' | 'advice'
+  pulled: boolean
+  ownDue: string
+  source?: string
+}

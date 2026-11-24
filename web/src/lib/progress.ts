@@ -27,10 +27,29 @@ export type QuestRecord = {
   updatedAt?: string
 }
 
+/** "The first 30 days": who the student is (the plan depends on it) - server/src/settling.ts. */
+export type SettlingProfile = {
+  arrival: string
+  semesterStart: string
+  citizenship: 'eu' | 'non_eu'
+  visaEnd?: string
+  erasmus: boolean
+}
+
+/**
+ * The settling-in steps ticked and the profile. An unticked step keeps its record (`done: false`) with the time:
+ * of two devices the later change wins, as for quests.
+ */
+export type Settling = {
+  profile?: SettlingProfile & { updatedAt: string }
+  steps: Record<string, { done: boolean; at: string }>
+}
+
 export type Progress = {
   v: 1
   since: string | null
   quests: Record<string, QuestRecord>
+  settling?: Settling
   /** The highest level already celebrated - a level-up shows once, not again after an undo and redo. */
   best?: number
 }
@@ -142,7 +161,55 @@ export function mergeProgress(server: Progress, local: Progress): Progress {
   }
   const since = [server.since, local.since].filter((s): s is string => s !== null).sort()[0] ?? null
   const best = Math.max(server.best ?? 0, local.best ?? 0)
-  return { v: 1, since, quests, ...(best > 0 ? { best } : {}) }
+  const settling = mergeSettling(server.settling, local.settling)
+  return { v: 1, since, quests, ...(best > 0 ? { best } : {}), ...(settling ? { settling } : {}) }
+}
+
+function mergeSettling(a: Settling | undefined, b: Settling | undefined): Settling | undefined {
+  if (!a || !b) return a ?? b
+  const steps = { ...a.steps }
+  for (const [id, s] of Object.entries(b.steps)) if (!steps[id] || s.at > steps[id].at) steps[id] = s
+  const profile = !a.profile || (b.profile && b.profile.updatedAt > a.profile.updatedAt) ? b.profile : a.profile
+  return { ...(profile ? { profile } : {}), steps }
+}
+
+/** Saves who the student is; the plan is built from it. */
+export function setSettlingProfile(p: Progress, profile: SettlingProfile, now: Date = new Date()): Progress {
+  const settling = p.settling ?? { steps: {} }
+  return { ...p, settling: { ...settling, profile: { ...profile, updatedAt: now.toISOString() } } }
+}
+
+/** Ticks a settling-in step, or takes the tick back. Pure. */
+export function toggleSettlingStep(p: Progress, id: string, now: Date = new Date()): Progress {
+  const settling = p.settling ?? { steps: {} }
+  const done = !settling.steps[id]?.done
+  return { ...p, settling: { ...settling, steps: { ...settling.steps, [id]: { done, at: now.toISOString() } } } }
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** The stored settling made safe: a broken profile or step is dropped. */
+function cleanSettling(x: unknown): Settling | undefined {
+  if (!isObject(x) || !isObject(x.steps)) return undefined
+  const steps: Settling['steps'] = {}
+  for (const [id, s] of Object.entries(x.steps)) {
+    if (isObject(s) && typeof s.done === 'boolean' && isText(s.at)) steps[id] = { done: s.done, at: s.at }
+  }
+  const p = x.profile
+  const profile =
+    isObject(p) && isText(p.arrival) && DATE.test(p.arrival) && isText(p.semesterStart) && DATE.test(p.semesterStart) &&
+    (p.citizenship === 'eu' || p.citizenship === 'non_eu') && typeof p.erasmus === 'boolean' && isText(p.updatedAt) &&
+    (p.visaEnd === undefined || (isText(p.visaEnd) && DATE.test(p.visaEnd)))
+      ? {
+          arrival: p.arrival,
+          semesterStart: p.semesterStart,
+          citizenship: p.citizenship as SettlingProfile['citizenship'],
+          erasmus: p.erasmus,
+          updatedAt: p.updatedAt,
+          ...(isText(p.visaEnd) ? { visaEnd: p.visaEnd } : {}),
+        }
+      : undefined
+  return { ...(profile ? { profile } : {}), steps }
 }
 
 /** Do two progresses hold the same (to skip a save that would change nothing)? */
@@ -194,6 +261,7 @@ function cleanQuest(key: string, x: unknown): QuestRecord | null {
 /** The stored progress made safe to use: the screens can trust every field. Exported for tests. */
 export function cleanProgress(x: unknown): Progress {
   if (!isObject(x) || x.v !== 1 || !isObject(x.quests)) return EMPTY
+  const settling = cleanSettling(x.settling)
   const quests: Record<string, QuestRecord> = {}
   for (const [key, q] of Object.entries(x.quests)) {
     const clean = cleanQuest(key, q)
@@ -204,6 +272,7 @@ export function cleanProgress(x: unknown): Progress {
     since: isText(x.since) ? x.since : null,
     quests,
     ...(isNumber(x.best) ? { best: x.best } : {}),
+    ...(settling ? { settling } : {}),
   }
 }
 

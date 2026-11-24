@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatInt } from './ui'
 
-export type Tab = 'search' | 'map' | 'progress'
+export type Tab = 'search' | 'map' | 'settle' | 'progress'
 
 /** Icons of the "Нижнє меню" component, 24 px, stroke = currentColor. */
 const ICONS: Record<Tab, ReactNode> = {
@@ -16,6 +16,12 @@ const ICONS: Record<Tab, ReactNode> = {
     <>
       <path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z" />
       <path d="M9 4v13.5M15 6.5V20" />
+    </>
+  ),
+  settle: (
+    <>
+      <rect x="4" y="3.5" width="16" height="17" rx="2.5" />
+      <path d="m8 9 1.5 1.5L12 8M8 15l1.5 1.5L12 14M14.5 9.5H17M14.5 15.5H17" />
     </>
   ),
   progress: (

@@ -29,6 +29,12 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
 - 🗺️ The Map tab appears only after the first search, with a short pop - before it, it led back to the search and
   looked broken.
 
+- 🧳 **Перші 30 днів** (`/start`, the tab "30 днів"): 13 settling-in steps for Germany (registration, insurance,
+  enrollment, bank, Rundfunkbeitrag, the residence permit for non-EU students, the Erasmus+ learning agreement …)
+  as a graph - ordered by dependencies and urgency (Kahn's topological sort), each due by the law, the programme or
+  our advice, with sources; a deadline is pulled earlier when a step that needs it is due sooner. `GET /api/settling/plan`.
+  Ticks and the profile are kept with the progress (and in the account).
+
 ### 🐛 Fixed
 - 🚉 A station picked from the suggestions as is ("Kassel Hbf") is found: the station search answers it as
   "Kassel Hauptbahnhof", which the name check used to drop - "Не знайшов такої станції".

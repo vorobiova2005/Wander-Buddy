@@ -70,6 +70,14 @@ export function fakeApi(over: { verdict?: VerdictAnswer; destinations?: Destinat
       return json({ ok: true, ...(over.destinations ?? destinations) })
     }
     if (url.startsWith('/api/verdict')) return json({ ok: true, ...(over.verdict ?? verdict) })
+    if (url.startsWith('/api/settling/plan')) return json({ ok: true, steps: settlingSteps })
     return json({ ok: false, error: { code: 'not_found', message: url } }, 404)
   }
 }
+
+/** A short "first 30 days" plan as the server orders it (dates far ahead: never overdue in a test). */
+export const settlingSteps = [
+  { id: 'landlord-confirmation', needs: [], due: '2030-09-27', kind: 'advice', pulled: false, ownDue: '2030-09-27' },
+  { id: 'registration', needs: ['landlord-confirmation'], due: '2030-10-04', kind: 'law', pulled: false, ownDue: '2030-10-04', source: 'https://www.gesetze-im-internet.de/bmg/__17.html' },
+  { id: 'bank-account', needs: ['registration'], due: '2030-10-11', kind: 'advice', pulled: false, ownDue: '2030-10-11' },
+]

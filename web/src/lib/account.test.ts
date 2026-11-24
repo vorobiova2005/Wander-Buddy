@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeAccountServer } from '../test/fakeAccounts'
 import { loadAccount, login, logout, register, resetAccountForTests, useAccount } from './account'
-import { currentProgress, mergeProgress, resetProgress, resetProgressCache, saveProgress, toggleStep, totalXp, type Progress, type QuestInfo } from './progress'
+import { cleanProgress, currentProgress, mergeProgress, setSettlingProfile, toggleSettlingStep, resetProgress, resetProgressCache, saveProgress, toggleStep, totalXp, type Progress, type QuestInfo } from './progress'
 
 const info = (key: string, cityName = key): QuestInfo => ({
   key,
@@ -205,6 +205,32 @@ describe('mergeProgress', () => {
     const newer = tick(tick(empty, 'fulda', 0, '2026-11-20T09:00:00Z'), 'fulda', 1, '2026-11-21T09:00:00Z')
     expect(totalXp(mergeProgress(old, newer))).toBe(20)
     expect(totalXp(mergeProgress(newer, old))).toBe(20)
+  })
+
+  it('merges the first-30-days ticks step by step - the later change wins, an untick too', () => {
+    const profile = { arrival: '2026-09-20', semesterStart: '2026-10-05', citizenship: 'eu' as const, erasmus: true }
+    const phone = toggleSettlingStep(setSettlingProfile(empty, profile, new Date('2026-09-20T08:00:00Z')), 'registration', new Date('2026-09-21T09:00:00Z'))
+    const laptop = toggleSettlingStep(toggleSettlingStep(phone, 'sim-card', new Date('2026-09-21T10:00:00Z')), 'registration', new Date('2026-09-21T11:00:00Z'))
+    const m = mergeProgress(phone, laptop)
+    expect(m.settling?.steps.registration.done).toBe(false)
+    expect(m.settling?.steps['sim-card'].done).toBe(true)
+    expect(m.settling?.profile?.arrival).toBe('2026-09-20')
+    const moved = setSettlingProfile(phone, { ...profile, arrival: '2026-09-25' }, new Date('2026-09-22T00:00:00Z'))
+    expect(mergeProgress(moved, laptop).settling?.profile?.arrival).toBe('2026-09-25')
+    expect(mergeProgress(empty, laptop).settling).toEqual(laptop.settling)
+  })
+
+  it('drops a broken settling profile or step, keeps the rest', () => {
+    const clean = cleanProgress({
+      v: 1,
+      since: null,
+      quests: {},
+      settling: {
+        profile: { arrival: 'soon', semesterStart: '2026-10-05', citizenship: 'eu', erasmus: true, updatedAt: 'x' },
+        steps: { registration: { done: true, at: '2026-09-21T09:00:00Z' }, broken: { done: 'yes' } },
+      },
+    })
+    expect(clean.settling).toEqual({ steps: { registration: { done: true, at: '2026-09-21T09:00:00Z' } } })
   })
 
   it('keeps the higher celebrated level', () => {
