@@ -23,8 +23,9 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'phone', use: { ...devices['Pixel 7'], channel: 'chrome' } },
-    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
+    // No service worker in the screen tests: its requests would pass the API fakes by (e2e/pwa.spec.ts allows it).
+    { name: 'phone', use: { ...devices['Pixel 7'], channel: 'chrome', serviceWorkers: 'block' } },
+    { name: 'desktop', use: { viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' } },
   ],
   webServer: {
     // The production build, as the site serves it - not the dev server, which re-bundles and reloads pages on first use.

@@ -40,6 +40,13 @@
   Moving between screens uses the History API, which Next.js follows natively, so the app stays mounted.
   On the server a quest's town is named from its id ("bad-hersfeld" → "Bad Hersfeld", umlauts lost); the browser tab
   gets the real name once the towns have come - no Transitous request is made for a link preview.
+- **Installable app (PWA, diploma).** `app/manifest.ts` → `/manifest.webmanifest` (name, `standalone`, colours, icons
+  192/512 and a maskable one - `public/icons/`, drawn from `favicon.svg` by `web/scripts/pwa-icons.mjs`); iPhone:
+  `appleWebApp` + `apple-touch-icon`. `public/sw.js` - pages from the network, the last copy offline (any page carries
+  the app); `/_next/static` and icons kept for good; `/api` always live, except the "first 30 days" plan (last copy
+  offline). One cache per version (`/sw.js?v=X.Y.Z`), older ones dropped. Not registered in development. Checked:
+  Chrome's `Page.getInstallabilityErrors` - none; e2e `pwa.spec.ts` - manifest, icons, offline reload. A phone installs
+  it only over HTTPS (the production domain), `localhost` counts as secure on the computer.
 - **Development** has the same shape: Next.js serves the app on `:5173` and passes `/api` to the server on `:8080`.
 - **Keys stay on the server.** The browser only talks to `/api`; every external call and every AI call is made
   by the server. Keys come from environment variables (`.env` locally, GitHub Actions secrets in production).

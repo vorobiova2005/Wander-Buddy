@@ -38,6 +38,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
   the graph (needs first, deadlines, nothing due left out, ≤ 3 a day, Ukrainian) and asks once more, else plans by
   the rules. `GET /api/settling/week`; logged as `kind: "week"` in the AI research log (`npm run stats -w server -- 7 week`).
 
+- 📲 **Installable app (PWA):** a manifest, icons (also maskable and for iPhone), a theme colour, and a service worker -
+  once visited, the app opens without a network (the progress, the first 30 days); live trips need the network.
+
 ### 🐛 Fixed
 - 🚉 A station picked from the suggestions as is ("Kassel Hbf") is found: the station search answers it as
   "Kassel Hauptbahnhof", which the name check used to drop - "Не знайшов такої станції".
