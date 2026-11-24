@@ -278,12 +278,19 @@ function pointKey(p: Coordinates): string {
   return `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`
 }
 
+/** Station abbreviations the geocoder writes either way: "Kassel Hbf" comes back as "Kassel Hauptbahnhof". */
+const STATION_WORDS: Record<string, string> = { hbf: 'hauptbahnhof', bf: 'bahnhof', bhf: 'bahnhof' }
+
 /**
  * Does a station name really answer the query? Geocoders are fuzzy: "Atlantisxyz" comes back as
  * "Atlantic Av". Every word of the query (3+ letters) must start a word of the name.
  */
 export function namesMatch(query: string, name: string): boolean {
-  const words = (s: string) => slugify(s).split('-').filter(Boolean)
+  const words = (s: string) =>
+    slugify(s)
+      .split('-')
+      .filter(Boolean)
+      .map((w) => STATION_WORDS[w] ?? w)
   const nameWords = words(name)
   const queryWords = words(query).filter((w) => w.length >= 3)
   return queryWords.length > 0 && queryWords.every((q) => nameWords.some((n) => n.startsWith(q)))

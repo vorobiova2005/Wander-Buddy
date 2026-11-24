@@ -157,6 +157,11 @@ describe('namesMatch', () => {
     ['Bad Hersfeld', 'Bad Hersfeld Bahnhof', true],
     ['Atlantisxyz', 'Atlantic Av', false],
     ['Fulda Hbf', 'Fulda Paulustor', false],
+    // A suggestion picked as is must find itself: the geocoder answers "Kassel Hbf" with "Kassel Hauptbahnhof".
+    ['Kassel Hbf', 'Kassel Hauptbahnhof', true],
+    ['Kassel Hauptbahnhof', 'Kassel Hbf', true],
+    ['Frankfurt(Main)Hbf', 'Frankfurt (Main) Hauptbahnhof', true],
+    ['Kassel Hbf', 'Kassel Bahnhof', false],
     ['', 'Fulda', false],
   ])('%s ~ %s → %s', (query, name, expected) => {
     expect(namesMatch(query, name)).toBe(expected)
