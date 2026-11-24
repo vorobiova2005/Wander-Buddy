@@ -9,6 +9,7 @@ import type { DestinationService } from './destinations.js'
 import type { ReachabilityQuery, ReachabilityService } from './reachability.js'
 import type { VerdictService } from './verdict.js'
 import { BusyError } from './cache.js'
+import { settlingPlan } from './settling.js'
 import { addDays, isValidDateTime, todayIn, zonedTimeToUtc } from './time.js'
 import { UpstreamError } from './transit/types.js'
 import { APP_VERSION } from './version.js'
@@ -63,6 +64,25 @@ export function createApp(
 
   const api = new Hono()
   api.get('/health', (c) => c.json({ ok: true, version: APP_VERSION }))
+
+  // "The first 30 days": the settling-in steps for a profile, in order, with due dates (docs/settling.md).
+  // GET /api/settling/plan?arrival=YYYY-MM-DD&semesterStart=YYYY-MM-DD&citizenship=eu|non_eu&erasmus=true[&visaEnd=]
+  api.get('/settling/plan', (c) => {
+    const q = c.req.query()
+    const isDate = (d: string | undefined) => d !== undefined && isValidDateTime(d, '12:00')
+    if (!isDate(q.arrival) || !isDate(q.semesterStart) || (q.visaEnd !== undefined && !isDate(q.visaEnd))) {
+      return c.json(apiError('bad_request', 'arrival, semesterStart (and visaEnd) must be real YYYY-MM-DD dates'), 400)
+    }
+    if (q.citizenship !== 'eu' && q.citizenship !== 'non_eu') return c.json(apiError('bad_request', 'citizenship must be eu or non_eu'), 400)
+    const steps = settlingPlan({
+      arrival: q.arrival,
+      semesterStart: q.semesterStart,
+      citizenship: q.citizenship,
+      erasmus: q.erasmus === 'true',
+      ...(q.citizenship === 'non_eu' && q.visaEnd ? { visaEnd: q.visaEnd } : {}),
+    })
+    return c.json({ ok: true, steps })
+  })
 
   const reach = options.reachability
   const today = options.today ?? (() => todayIn())
