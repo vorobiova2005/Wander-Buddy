@@ -23,7 +23,7 @@ const apiError = (code: string, message: string): ApiError => ({ ok: false, erro
 const sameSecret = (a: string, b: string) =>
   timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest())
 
-/** Production site and the Vite dev server. Override with CORS_ORIGINS (comma-separated). */
+/** Production site and the web dev server (Next.js on :5173). Override with CORS_ORIGINS (comma-separated). */
 export const DEFAULT_CORS_ORIGINS = ['https://wander-buddy.zebaro.dev', 'http://localhost:5173']
 
 export const MAX_MINUTES = { min: 15, max: 180, default: 120 }
@@ -49,7 +49,7 @@ export function createApp(
 ) {
   const app = new Hono()
 
-  // The site normally reaches the API through its own origin (nginx proxies /api), so CORS only
+  // The site normally reaches the API through its own origin (Next.js passes /api on), so CORS only
   // matters for direct calls to the API from an allowed origin.
   app.use('/api/*', cors({ origin: options.corsOrigins ?? DEFAULT_CORS_ORIGINS, exposeHeaders: ['x-cache'] }))
 

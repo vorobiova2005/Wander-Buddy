@@ -57,7 +57,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   process.once(signal, () => {
     console.log(`${signal}: closing`)
     server.close(() => process.exit(0))
-    // nginx keeps idle keep-alive connections open; they would hold close() until the fallback below.
+    // The web container's proxy keeps idle keep-alive connections open; they would hold close() until the fallback below.
     ;(server as { closeIdleConnections?: () => void }).closeIdleConnections?.()
     // Docker kills after 10 s: a long verdict still running is cut off, its search simply asks again.
     setTimeout(() => process.exit(0), 8_000).unref()

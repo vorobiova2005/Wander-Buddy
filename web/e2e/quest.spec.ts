@@ -111,3 +111,15 @@ test('clean URLs: a deep link opens its screen, an old #/ link moves to the clea
   await expect(page).toHaveURL(/\/results\?/)
   await expect(page.getByRole('heading', { name: 'Топ-3 від Вандера' })).toBeVisible()
 })
+
+test('the server: a missing file is a real 404, any screen path is the app, the version is plain text', async ({ request }) => {
+  for (const path of ['/_next/static/chunks/gone.js', '/assets/index-old.js', '/robots.txt']) {
+    expect((await request.get(path)).status(), path).toBe(404)
+  }
+  for (const path of ['/', '/results?from=Fulda', '/quest/hunfeld', '/progress', '/unknown/screen']) {
+    expect((await request.get(path)).status(), path).toBe(200)
+  }
+  const version = await request.get('/VERSION')
+  expect(version.headers()['content-type']).toContain('text/plain')
+  expect((await version.text()).trim()).toMatch(/^\d+\.\d+\.\d+$/)
+})

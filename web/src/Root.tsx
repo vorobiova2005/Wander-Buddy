@@ -1,17 +1,15 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
 import './i18n'
-import './index.css'
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { upgradeHashUrl } from './lib/router'
 
+// A link from the hash days (/#/results?…) becomes the clean URL before the first screen is chosen.
 upgradeHashUrl()
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
+export default function Root() {
+  return (
     <ErrorBoundary>
       <App />
     </ErrorBoundary>
-  </StrictMode>,
-)
+  )
+}

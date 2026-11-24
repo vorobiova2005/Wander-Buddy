@@ -45,7 +45,7 @@ describe('search screen', () => {
     expect(screen.getByRole('link', { name: 'Погода: Open-Meteo.com' })).toHaveAttribute('href', 'https://open-meteo.com/')
     expect(screen.getByRole('link', { name: 'Місця: OpenTripMap' })).toHaveAttribute('href', 'https://opentripmap.io/')
     expect(screen.getByRole('link', { name: '© учасники OpenStreetMap' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright')
-    expect(screen.getByText(`Версія ${__APP_VERSION__}`)).toBeInTheDocument()
+    expect(screen.getByText(`Версія ${process.env.NEXT_PUBLIC_APP_VERSION}`)).toBeInTheDocument()
   })
 
   it('asks where from instead of searching for nothing', () => {

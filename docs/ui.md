@@ -38,7 +38,7 @@ the search and look broken.
 | Прогрес | level and title, XP to the next level, towns, quests, the visited towns on a map, 6 badges |
 
 Clean URLs (History API): `/`, `/results?from=Fulda&date=…`, `/quest/<town>?…`, `/progress` - back works, a reload
-keeps the screen, a link can be shared; nginx answers every path with `index.html`. Old `/#/…` links are moved to
+keeps the screen, a link can be shared; Next.js answers every screen path with the app. Old `/#/…` links are moved to
 the clean URL on load.
 Progress lives only in this browser (localStorage, no accounts). On load it is checked field by field
 (`cleanProgress` in `web/src/lib/progress.ts`): a broken quest record (edited by hand, cut off, an old format) is

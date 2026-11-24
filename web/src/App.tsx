@@ -136,7 +136,7 @@ function Footer() {
     // Required by the data licences: Transitous sources, Open-Meteo, OpenTripMap and OpenStreetMap credits.
     <footer className="border-t border-line pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-0">
       <div className="mx-auto flex max-w-[640px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-4 text-[12px] leading-4 text-ink-muted sm:px-6 lg:max-w-[1248px] lg:px-12">
-        <span>{t('app.version', { version: __APP_VERSION__ })}</span>
+        <span>{t('app.version', { version: process.env.NEXT_PUBLIC_APP_VERSION })}</span>
         {links.map(([href, label]) => (
           <a key={href} className="underline decoration-line underline-offset-2 hover:text-ink" href={href} target="_blank" rel="noreferrer">
             {label}

@@ -48,22 +48,22 @@ a free Saturday, and no idea which of the towns around you are worth the trip.
 
 | Part | Technology |
 | ---- | ---------- |
-| 🎨 Web app | [Vite](https://vite.dev) · [React](https://react.dev) · TypeScript · [Tailwind CSS](https://tailwindcss.com) · [react-i18next](https://react.i18next.com) · [Leaflet](https://leafletjs.com) + OpenStreetMap |
+| 🎨 Web app | [Next.js](https://nextjs.org) · [React](https://react.dev) · TypeScript · [Tailwind CSS](https://tailwindcss.com) · [react-i18next](https://react.i18next.com) · [Leaflet](https://leafletjs.com) + OpenStreetMap |
 | ⚙️ API server | [Node.js](https://nodejs.org) 24 · [Hono](https://hono.dev) · TypeScript |
-| 🌐 Web server | [nginx](https://nginx.org) - static files + `/api` proxy |
+| 🌐 Web server | Next.js (standalone Node server) - the site + `/api` proxy |
 | 🧪 Quality | ESLint · `tsc --strict` · [Vitest](https://vitest.dev) · Testing Library · [Playwright](https://playwright.dev) (phone + desktop) |
 | 🐳 Delivery | Docker · GitHub Actions · GitHub Container Registry · `docker compose` over SSH |
 
 ## 🏗️ How it fits together
 
 ```
- 📱 Browser ──► 🌐 wander-buddy-web (nginx)
+ 📱 Browser ──► 🌐 wander-buddy-web (Next.js)
                    ├─ /          the built React app
                    └─ /api/*  ──► ⚙️ wander-buddy-server (Node + Hono)
                                      └─► 🚆 Transitous · 🌤️ Open-Meteo · 📍 OpenTripMap · 🤖 AI
 ```
 
-Two containers, one entry point: nginx serves the site and proxies `/api` to the server, so the browser
+Two containers, one entry point: Next.js serves the site and proxies `/api` to the server, so the browser
 sees a single origin. The server is not published on the host at all.
 All calls to external services and to the AI go **through the server**, so API keys never reach the browser. 🔐
 
@@ -81,8 +81,8 @@ The [`VERSION`](VERSION) file is the only place the version lives:
 
 ```
 .
-├── 🎨 web/                  React app (Vite)
-│   ├── nginx.conf           production web server: static files + /api proxy
+├── 🎨 web/                  React app (Next.js)
+│   ├── next.config.mjs      Next.js: standalone server, /api rewrite, version
 │   ├── e2e/                 Playwright: search → results → quest → XP, on a phone and a desktop
 │   └── src/
 │       ├── App.tsx          the shell: navigation, routes, footer credits, level-up

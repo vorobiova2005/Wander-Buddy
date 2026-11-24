@@ -1,5 +1,5 @@
 # Two images from one file:
-#   docker build --target web    → nginx: the built site + proxy of /api to the server container
+#   docker build --target web    → Next.js: the site + proxy of /api to the server container
 #   docker build --target server → Node + Hono: the JSON API
 # Both carry the same VERSION file (the one version of the app).
 
@@ -11,6 +11,9 @@ COPY server/package.json server/
 RUN npm ci
 COPY web web
 COPY server server
+# The web's /api rewrite points at the server container (service name in docker-compose.yml); fixed at build time.
+ENV API_URL=http://wander-buddy-server:8080 \
+    NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 # Production dependencies of the server only (no Vite, React or test tools).
@@ -39,10 +42,18 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -qO- http://localhost:8080/api/health || exit 1
 CMD ["node", "dist/index.js"]
 
-FROM nginx:1.29-alpine AS web
-COPY web/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/web/dist /usr/share/nginx/html
-COPY --from=build /app/VERSION /usr/share/nginx/html/VERSION
-EXPOSE 80
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-  CMD wget -qO- http://localhost/VERSION || exit 1
+FROM node:24-alpine AS web
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+WORKDIR /app
+# Next.js standalone: server.js with only the traced dependencies; the hashed static files and public/ beside it.
+COPY --from=build --chown=node:node /app/web/.next/standalone ./
+COPY --from=build --chown=node:node /app/web/.next/static ./web/.next/static
+COPY --from=build --chown=node:node /app/web/public ./web/public
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3000/VERSION || exit 1
+CMD ["node", "web/server.js"]

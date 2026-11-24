@@ -8,12 +8,11 @@
     ▼
  🔀 server's reverse proxy  →  host port SERVER_PORT
     ▼
- 🌐 wander-buddy-web  (nginx, port 80)
-    ├─ /             → index.html (React app, built by Vite; no-cache)
-    ├─ /assets/*     → hashed build files (cached for a year; missing → 404)
-    ├─ /VERSION      → the version file (health check of this container)
-    ├─ /<any path>   → index.html (single-page app)
-    └─ /api/*        → proxy ─┐
+ 🌐 wander-buddy-web  (Next.js 16, node web/server.js, port 3000, unprivileged user)
+    ├─ /<any path>        → the React app (screens chosen in the browser - step D04a; file routes - D04b)
+    ├─ /_next/static/*    → hashed build files (cached for a year; missing → 404, as any path with a file extension)
+    ├─ /VERSION           → the version as plain text (health check of this container)
+    └─ /api/*             → rewrite (proxy) ─┐
                               ▼
                      ⚙️ wander-buddy-server  (Node 24 + Hono, port 8080, not published on the host)
                               ├─► 🚆 Transitous      reachability by regional transport   (step 03)
@@ -22,12 +21,15 @@
                               └─► 🤖 AI (Groq)       verdict as JSON                       (step 06)
 ```
 
-- **Two containers, one entry point.** nginx serves the site and proxies `/api` to the server by its compose
-  service name. The browser sees one origin, so the site itself needs no CORS. nginx re-resolves the server's
-  address through Docker's DNS, so a restarted server container does not leave it answering 502. The proxy waits
-  up to **90 s** for an answer (`proxy_read_timeout`): a verdict may take the towns' lookups plus the AI's 40 s
-  budget ([ai-verdict.md](ai-verdict.md)).
-- **Development** has the same shape: Vite serves the app on `:5173` and proxies `/api` to the server on `:8080`.
+- **Two containers, one entry point.** Next.js serves the site and passes `/api/*` on to the server by its compose
+  service name (`rewrites` in `web/next.config.mjs`; `API_URL` is fixed at build time in the Dockerfile). The browser
+  sees one origin, so the site itself needs no CORS. The proxy waits up to **90 s** (`experimental.proxyTimeout`): a
+  verdict may take the towns' lookups plus the AI's 40 s budget ([ai-verdict.md](ai-verdict.md)). A restarted server
+  container is reached again at once (checked: no 502).
+- **Why no nginx (diploma, 24.11.2026).** The host already has a reverse proxy (TLS, the domain); Next.js serves its
+  hashed files with `immutable` caching itself. A third container would add a hop and a config to deploy, nothing else.
+  The deploy keeps its shape: the same two images and names; `docker-compose.yml` travels with every release.
+- **Development** has the same shape: Next.js serves the app on `:5173` and passes `/api` to the server on `:8080`.
 - **Keys stay on the server.** The browser only talks to `/api`; every external call and every AI call is made
   by the server. Keys come from environment variables (`.env` locally, GitHub Actions secrets in production).
 - **Swappable data sources.** Transport data comes through `TransitProvider` / `LocalityResolver`
@@ -42,9 +44,9 @@
 
 | Who | How |
 | --- | --- |
-| web | `vite.config.ts` reads `../VERSION` at build time → `__APP_VERSION__`, shown on the screen |
+| web | `next.config.mjs` reads `../VERSION` at build time → `NEXT_PUBLIC_APP_VERSION`, shown on the screen and at `/VERSION` |
 | server | `server/src/version.ts` reads `../../VERSION` at start → `GET /api/health` returns it |
-| images | both Docker targets copy the same file (`/app/VERSION`, `/usr/share/nginx/html/VERSION`) |
+| images | the server image copies the file (`/app/VERSION`); the web image has it built in |
 | release | CD stops if the tag `vX.Y.Z` differs from `VERSION` |
 
 ## API contract

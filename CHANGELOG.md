@@ -12,6 +12,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
 - 🏷️ Flag `unknown_name`: a German name in the verdict that is not in the data - logged, not rejected yet.
 
 ### 🔧 Changed
+- ⚡ The web app is served by **Next.js 16** (a standalone Node server) instead of Vite + nginx: the same screens and
+  URLs; `/api` is passed on to the server by Next.js (90 s, as before); a missing file is still a real 404; the web
+  container listens on 3000 as an unprivileged user.
 - 🗺️ The Map tab appears only after the first search, with a short pop - before it, it led back to the search and
   looked broken.
 

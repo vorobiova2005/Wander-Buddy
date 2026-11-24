@@ -28,7 +28,7 @@ export default defineConfig({
   ],
   webServer: {
     // The production build, as the site serves it - not the dev server, which re-bundles and reloads pages on first use.
-    command: `npx vite build --logLevel warn && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command: `npx next build && npx next start --hostname 127.0.0.1 --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

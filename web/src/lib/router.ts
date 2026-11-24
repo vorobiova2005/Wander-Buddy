@@ -5,7 +5,7 @@ import { searchParams } from '../api/client'
 /**
  * Screens live in clean URLs (/results?from=Fulda&date=…, /quest/hunfeld?…, /progress) through the History API:
  * the back button works, a reload keeps the screen, a search can be sent to a friend. The web server answers every
- * path with index.html (web/nginx.conf, Vite in development); the server caches the answers, so coming back is
+ * path with the app (the catch-all route web/app/[[...path]], also in development); the server caches the answers, so coming back is
  * instant. Old links with "#/" are moved to the clean URL on load.
  */
 export type Route =

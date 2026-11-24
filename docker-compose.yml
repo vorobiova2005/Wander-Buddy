@@ -31,8 +31,9 @@ services:
     depends_on:
       wander-buddy-server:
         condition: service_healthy
+    # Next.js listens on 3000 as an unprivileged user; the server's reverse proxy talks to SERVER_PORT.
     ports:
-      - "${SERVER_PORT:-8080}:80"
+      - "${SERVER_PORT:-8080}:3000"
 
 volumes:
   wander-buddy-state:
