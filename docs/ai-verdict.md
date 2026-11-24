@@ -56,6 +56,17 @@ route) answers the summary: verdicts by status, answers and rejected answers (`r
 / second try, reason codes (once per answer), flags, and the latest 20 verdicts worth reading by hand. From the shell:
 `npm run stats -w server [-- days]` (`BASE=` for another server; the token from `Code/.env`).
 
+## The language (diploma, D07)
+
+The AI writes in the app's language: `GET /api/verdict?…&lang=uk|en` (default `uk`; the web app sends its own).
+`systemPrompt(lang)` swaps only the language rule and the examples of the imperative; everything else - ids, names
+as on the map, the schema - is the same. The language is checked like an id (`wrongLanguage`): Ukrainian - no ё, ы,
+э, ъ; English - no Cyrillic at all. Temperatures are read in both ("мінус 3 градуси", "minus 3 degrees"). The flag
+`unknown_name` (a capitalised Latin word = a German name) only makes sense in a Cyrillic text: Ukrainian answers
+only. The language is part of the cache key and of every line of the research log (`lang`), so the numbers of the two
+languages are counted apart (`/api/admin/ai-stats?lang=en`, `npm run stats -w server -- 7 verdict en`; Ukrainian by
+default, so the series from before English stays comparable). First English answer (24.11.2026, `openai/gpt-oss-120b`): accepted at the first try, 2.2 s.
+
 ## The answer schema
 
 `VerdictSchema` (zod) in `server/src/ai/types.ts`; the same schema goes to the model as JSON Schema
@@ -70,7 +81,7 @@ route) answers the summary: verdicts by status, answers and rejected answers (`r
 | `quest.steps[]` | `{ time, title, placeId?, description, xp }` | `time` HH:MM; `placeId` - a place of that city; `xp` 5-100 |
 | `character` | `{ mood, line }` | mood: `happy` · `excited` · `thoughtful` · `worried` |
 
-All texts in Ukrainian (the UI language).
+All texts in the UI language (Ukrainian; English with `lang=en` - [above](#the-language-diploma-d07)).
 
 ## The prompt
 

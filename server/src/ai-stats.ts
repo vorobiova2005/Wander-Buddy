@@ -10,6 +10,8 @@ import type { AiStatus } from './verdict.js'
 export type AiStatsEntry = {
   /** What was asked: a trip verdict (absent - the older lines) or the week plan of "the first 30 days". */
   kind?: 'verdict' | 'week'
+  /** The language the AI was asked to write in (absent - the older lines, Ukrainian). */
+  lang?: 'uk' | 'en'
   at: string
   provider: string | null
   model: string | null
@@ -43,6 +45,7 @@ const REASONS: [RegExp, string][] = [
   [/must fit into/, 'too_long'],
   [/an id in the text/, 'id_in_text'],
   [/not Ukrainian/, 'not_ukrainian'],
+  [/not English/, 'not_english'],
   [/temperature/, 'temperature'],
   [/did not answer in time/, 'timeout'],
   // The week plans of "the first 30 days" (kind: "week").

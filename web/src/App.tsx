@@ -110,8 +110,8 @@ function Screen({ route, onLevelUp }: { route: Route; onLevelUp: (level: number)
 
 /** Results and quests share the data of one search. */
 function TripScreens({ route, onLevelUp }: { route: Extract<Route, { search: Search }>; onLevelUp: (level: number) => void }) {
-  const { t } = useTranslation()
-  const trip = useTrip(route.search)
+  const { t, i18n } = useTranslation()
+  const trip = useTrip(route.search, i18n.language)
   const searchUrl = routeUrl({ name: 'results', search: route.search })
   // Opened from a link or reloaded: still the search the form and the Map tab come back to.
   useEffect(() => rememberResults(route.search), [searchUrl]) // eslint-disable-line react-hooks/exhaustive-deps

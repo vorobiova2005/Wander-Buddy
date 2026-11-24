@@ -36,6 +36,10 @@ export type Candidate = {
 /** ok - verdict checked; disabled - no AI configured; unavailable - the AI failed; invalid - it answered wrongly twice. */
 export type AiStatus = 'ok' | 'disabled' | 'unavailable' | 'invalid' | 'no_candidates'
 
+/** The language the AI writes its texts in - the app's language (D07). */
+export type Lang = 'uk' | 'en'
+export const parseLang = (value: string | undefined): Lang => (value === 'en' ? 'en' : 'uk')
+
 export type VerdictAnswer = {
   origin: Destinations['origin']
   date: string
@@ -91,8 +95,9 @@ export class VerdictService {
     return (this.deps.now ?? Date.now)()
   }
 
-  async verdict(query: ReachabilityQuery): Promise<{ result: VerdictAnswer; cached: boolean }> {
+  async verdict(query: ReachabilityQuery, lang: Lang = 'uk'): Promise<{ result: VerdictAnswer; cached: boolean }> {
     const key = [
+      lang,
       this.deps.ai ? `${this.deps.ai.name}:${this.deps.ai.model}` : 'none',
       `${query.origin.lat.toFixed(3)},${query.origin.lon.toFixed(3)}`,
       query.departure.toISOString(),
@@ -102,12 +107,12 @@ export class VerdictService {
     if (hit) return { result: hit, cached: true }
     const running = this.inflight.get(key)
     if (running) return { result: await running, cached: false }
-    const work = this.compute(query, key).finally(() => this.inflight.delete(key))
+    const work = this.compute(query, key, lang).finally(() => this.inflight.delete(key))
     this.inflight.set(key, work)
     return { result: await work, cached: false }
   }
 
-  private async compute(query: ReachabilityQuery, key: string): Promise<VerdictAnswer> {
+  private async compute(query: ReachabilityQuery, key: string, lang: Lang): Promise<VerdictAnswer> {
     const { result: dest } = await this.deps.destinations.destinations(query, { villages: false })
     const candidates = dest.cities.slice(0, this.deps.candidates ?? 5).map(toCandidate)
     const answer: VerdictAnswer = {
@@ -136,7 +141,7 @@ export class VerdictService {
       return this.keep(key, { ...answer, ai: { ...answer.ai, status: 'unavailable', problems: ['the AI is paused after a failure'] } }, false)
     }
 
-    const messages = buildMessages(dest, candidates)
+    const messages = buildMessages(dest, candidates, lang)
     let problems: string[] = []
     const started = this.now()
     const deadline = started + (this.deps.aiBudgetMs ?? 40_000)
@@ -156,6 +161,7 @@ export class VerdictService {
         status,
         tries,
         flags,
+        lang,
         ms: this.now() - started,
       })
     // Two tries: the second one is told what was wrong with the first.
@@ -191,10 +197,11 @@ export class VerdictService {
         record('unavailable')
         return this.keep(key, { ...answer, ai: { ...answer.ai, status: 'unavailable', problems: [] } }, false)
       }
-      const checked = checkVerdict(raw, candidates)
+      const checked = checkVerdict(raw, candidates, lang)
       tries.push(checked.problems)
       if (checked.verdict) {
-        record('ok', verdictFlags(checked.verdict, candidates, dest.origin.locality ?? dest.origin.name))
+        // The "unknown German name" heuristic needs a text that is not itself in Latin letters: Ukrainian only.
+        record('ok', lang === 'uk' ? verdictFlags(checked.verdict, candidates, dest.origin.locality ?? dest.origin.name) : [])
         return this.keep(key, { ...answer, verdict: checked.verdict, ai: { ...answer.ai, status: 'ok', problems: [] } }, complete)
       }
       problems = checked.problems
@@ -214,7 +221,7 @@ export class VerdictService {
  * Is the raw answer a verdict we can show? JSON, the schema, and every id from the candidates: the top towns,
  * the quest city (= the first of the top), the quest's places (of that city), the warnings.
  */
-export function checkVerdict(raw: string, candidates: Candidate[]): { verdict: Verdict | null; problems: string[] } {
+export function checkVerdict(raw: string, candidates: Candidate[], lang: Lang = 'uk'): { verdict: Verdict | null; problems: string[] } {
   let data: unknown
   try {
     data = JSON.parse(raw)
@@ -256,7 +263,7 @@ export function checkVerdict(raw: string, candidates: Candidate[]): { verdict: V
   }
   if (offsets.at(-1)! > MAX_QUEST_MINUTES) problems.push(`the quest must fit into ${MAX_QUEST_MINUTES / 60} hours after the arrival`)
   problems.push(...idsInTexts(v, candidates))
-  problems.push(...nonUkrainianLetters(v))
+  problems.push(...wrongLanguage(verdictTexts(v), lang))
   problems.push(...wrongTemperatures(v, candidates))
   return problems.length ? { verdict: null, problems } : { verdict: v, problems: [] }
 }
@@ -264,8 +271,9 @@ export function checkVerdict(raw: string, candidates: Candidate[]): { verdict: V
 /** A temperature in a text may be off the forecast by this much (rounding, "about"). */
 const TEMPERATURE_SLACK = 2
 
-/** "8°", "-3 °C", "−1°", "1,5 °C", "3...-1°", "12 градусів", "мінус 3 градуси" → the number. */
-const TEMPERATURE = /(?<!\d[,.]?)(?:([МмПп])(?:інус|люс)\s+)?([+\-−]?\d{1,2}(?:[.,]\d)?)\s?(?:°|градус)/gu
+/** "8°", "-3 °C", "−1°", "1,5 °C", "3...-1°", "12 градусів", "мінус 3 градуси", "minus 3 degrees" → the number. */
+// Not a difference: "2 degrees warmer", "на 2 градуси тепліше".
+const TEMPERATURE = /(?<!\d[,.]?)(?:(мінус|плюс|minus|plus)\s+)?([+\-−]?\d{1,2}(?:[.,]\d)?)\s?(?:°|градус|degree)(?![\p{L}]*\s*[CС]?\s*(?:warmer|colder|higher|lower|тепліш|холодніш|вищ|нижч))/giu
 
 /** Beyond this it is an angle ("поворот на 90°"), not a German day's temperature. */
 const MAX_TEMPERATURE = 50
@@ -281,7 +289,7 @@ function wrongTemperatures(v: Verdict, candidates: Candidate[]): string[] {
   const high = Math.round(Math.max(...forecasts.map((w) => w.tempMax)))
   return verdictTexts(v).flatMap(([field, text]) =>
     [...text.matchAll(TEMPERATURE)]
-      .map((m) => Number(m[2].replace('−', '-').replace(',', '.')) * (m[1] && /[Мм]/.test(m[1]) ? -1 : 1))
+      .map((m) => Number(m[2].replace('−', '-').replace(',', '.')) * (m[1] && /^(мінус|minus)$/i.test(m[1]) ? -1 : 1))
       .filter((t) => Math.abs(t) <= MAX_TEMPERATURE)
       .filter((t) => t < low - TEMPERATURE_SLACK || t > high + TEMPERATURE_SLACK)
       .map((t) => `${field}: temperature ${t}° is not in the forecast (${low}..${high}°) - use the given weather`),
@@ -314,11 +322,18 @@ export function verdictFlags(v: Verdict, candidates: Candidate[], origin?: strin
 /** Letters of Russian that Ukrainian has not (ё ы э ъ): a text with them is not Ukrainian ("Лаутершлёсчен"). */
 export const NOT_UKRAINIAN = /[ёЁыЫэЭъЪ]/
 
-/** The fields whose text has letters that Ukrainian does not use - asked again, like a wrong id. */
-function nonUkrainianLetters(v: Verdict): string[] {
-  return verdictTexts(v)
-    .filter(([, text]) => NOT_UKRAINIAN.test(text))
-    .map(([field]) => `${field}: letters that are not Ukrainian (ё, ы, э, ъ) - write in Ukrainian, place names as given`)
+const CYRILLIC = /[\u0400-\u04FF]/
+
+/**
+ * The fields written in a language other than the one asked for - asked again, like a wrong id. Ukrainian: no letters
+ * Ukrainian has not (ё, ы, э, ъ); English: no Cyrillic at all (German names are Latin anyway).
+ */
+export function wrongLanguage(texts: [string, string][], lang: Lang): string[] {
+  return lang === 'uk'
+    ? texts
+        .filter(([, text]) => NOT_UKRAINIAN.test(text))
+        .map(([field]) => `${field}: letters that are not Ukrainian (ё, ы, э, ъ) - write in Ukrainian, place names as given`)
+    : texts.filter(([, text]) => CYRILLIC.test(text)).map(([field]) => `${field}: Cyrillic letters, not English - write in English`)
 }
 
 /** Every text field of a verdict that people read, with its path. */
@@ -368,15 +383,24 @@ function idsInTexts(v: Verdict, candidates: Candidate[]): string[] {
     .map(([field]) => `${field}: an id in the text - write the name of the place or town, ids go only into the id fields`)
 }
 
-export const SYSTEM_PROMPT = `You are Wander Buddy, a cheerful travel companion for international exchange students in Germany.
+const LANGUAGE_RULES: Record<Lang, string> = {
+  uk: `- Write every text in Ukrainian: friendly, short, concrete. The character line may be playful. Use Ukrainian
+  words ("кава", not "кофе") and never the letters ё, ы, э, ъ.`,
+  en: `- Write every text in English: friendly, short, concrete. The character line may be playful. No Cyrillic letters.`,
+}
+const IMPERATIVE: Record<Lang, string> = {
+  uk: '("Загляньте до музею…", "Піднімемося на…"), never in the past tense ("Відвідали…")',
+  en: '("Look inside the museum…", "We\'ll climb up to…"), never in the past tense ("We visited…")',
+}
+
+export const systemPrompt = (lang: Lang) => `You are Wander Buddy, a cheerful travel companion for international exchange students in Germany.
 You help to choose a day trip by regional transport (Deutschland-Ticket) and turn the day into a small quest.
 
 You get the candidates already ranked by a scoring formula: score 0-100 with parts trip, weather and places (0-1 each).
 Rules:
 - Choose ONLY among the candidates. In the id fields ("id", "cityId", "placeId") use ONLY the ids given.
 - Texts are read by people: in every text write the NAMES of towns and places, never an id (no "otm:…", no "hunfeld").
-- Write every text in Ukrainian: friendly, short, concrete. The character line may be playful. Use Ukrainian
-  words ("кава", not "кофе") and never the letters ё, ы, э, ъ.
+${LANGUAGE_RULES[lang]}
 - Names of towns and places: write them exactly as given in the candidates (the original German name, as on the
   map: "Kloster Schlüchtern", "Lauterschlösschen"). Do not translate or transliterate them - people look for them
   on signs and in maps.
@@ -387,12 +411,15 @@ Rules:
   given for that city, local times HH:MM in order, 3-8 steps. Put "placeId" on a step at one of that city's places.
   Include a lunch or coffee break (a café if the city has one). "xp" 5-100 per step - more for a bigger effort.
   The quest is a plan for the coming day: write step titles and descriptions as invitations in the imperative or the future tense
-  ("Загляньте до музею…", "Піднімемося на…"), never in the past tense ("Відвідали…").
+  ${IMPERATIVE[lang]}.
 - "character": "mood" one of happy, excited, thoughtful, worried, and one "line" the companion says.
 Answer with ONE JSON object that matches this JSON Schema exactly, and nothing else:
 ${JSON.stringify(VERDICT_JSON_SCHEMA)}`
 
-export function buildMessages(dest: Destinations, candidates: Candidate[]): ChatMessage[] {
+/** The Ukrainian prompt, as documented in docs/ai-verdict.md. */
+export const SYSTEM_PROMPT = systemPrompt('uk')
+
+export function buildMessages(dest: Destinations, candidates: Candidate[], lang: Lang = 'uk'): ChatMessage[] {
   const context = {
     origin: dest.origin.locality ?? dest.origin.name,
     date: dest.date,
@@ -401,7 +428,7 @@ export function buildMessages(dest: Destinations, candidates: Candidate[]): Chat
     candidates,
   }
   return [
-    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'system', content: systemPrompt(lang) },
     { role: 'user', content: JSON.stringify(context) },
   ]
 }

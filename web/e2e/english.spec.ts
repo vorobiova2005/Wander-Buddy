@@ -47,6 +47,11 @@ test('the switch turns every screen English, and the choice is kept', async ({ p
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByText(/Hi, I'm Wander!/)).toBeVisible()
 
+  // The AI is asked in English too.
+  const asked = page.waitForRequest((r) => r.url().includes('/api/verdict'))
+  await page.goto(`/results?${SEARCH}`)
+  expect((await asked).url()).toContain('lang=en')
+
   const screens: [string, RegExp][] = [
     ['/', /Where to go this weekend\?/],
     [`/results?${SEARCH}`, /Top 3 by points/],

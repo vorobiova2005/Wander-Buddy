@@ -228,24 +228,25 @@ function Plan({ profile, onEdit }: { profile: SettlingProfile; onEdit: () => voi
 
 // ---- the week ---------------------------------------------------------------------------------------
 
-type WeekLoad = { status: 'idle' } | { status: 'loading' } | { status: 'error' } | { status: 'ok'; answer: WeekAnswer; done: string }
+type WeekLoad = { status: 'idle' } | { status: 'loading' } | { status: 'error' } | { status: 'ok'; answer: WeekAnswer; done: string; lang: string }
 
 /**
  * The next seven days, laid out by the AI and checked by the server (or by the rules when the AI cannot help).
  * Asked on a tap - an AI call is not made just by opening the screen. Ticks made since → "Оновити план".
  */
 function Week({ profile, done, title }: { profile: SettlingProfile; done: string[]; title: (id: string) => string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [load, setLoad] = useState<WeekLoad>({ status: 'idle' })
   const doneKey = done.join(',')
   const ask = () => {
     setLoad({ status: 'loading' })
-    api.settlingWeek(profile, done).then(
-      (answer) => setLoad({ status: 'ok', answer, done: doneKey }),
+    api.settlingWeek(profile, done, i18n.language).then(
+      (answer) => setLoad({ status: 'ok', answer, done: doneKey, lang: i18n.language }),
       () => setLoad({ status: 'error' }),
     )
   }
-  const stale = load.status === 'ok' && load.done !== doneKey
+  // Ticked since, or another language now: the plan's tips are worth asking again.
+  const stale = load.status === 'ok' && (load.done !== doneKey || load.lang !== i18n.language)
   return (
     <section aria-labelledby="week">
       <Card className="space-y-4 p-5">

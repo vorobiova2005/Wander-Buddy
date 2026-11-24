@@ -3,7 +3,7 @@ import type { AiStatsRecorder } from './ai-stats.js'
 import type { AiProvider, ChatMessage } from './ai/types.js'
 import { RateLimiter, TtlCache } from './cache.js'
 import { addDays, settlingPlan, type PlannedStep, type SettlingProfile } from './settling.js'
-import { NOT_UKRAINIAN, type AiStatus } from './verdict.js'
+import { wrongLanguage, type AiStatus, type Lang } from './verdict.js'
 
 /**
  * "The first 30 days": the AI lays the open steps out over the next days. Its answer is checked against the graph
@@ -112,7 +112,7 @@ export function weekIsPossible(open: PlannedStep[], done: Set<string>, win: Week
 /**
  * Is this week plan possible? The rules a plan must keep - the AI's and ours alike.
  */
-export function checkWeek(week: WeekPlan, open: PlannedStep[], done: Set<string>, win: WeekWindow): string[] {
+export function checkWeek(week: WeekPlan, open: PlannedStep[], done: Set<string>, win: WeekWindow, lang: Lang = 'uk'): string[] {
   const problems: string[] = []
   const days = new Set(win.days)
   const byId = new Map(open.map((s) => [s.id, s]))
@@ -143,9 +143,7 @@ export function checkWeek(week: WeekPlan, open: PlannedStep[], done: Set<string>
   for (const s of open) {
     if (s.due <= win.last && !placed.has(s.id)) problems.push(`step "${s.id}" is due by ${s.due} but is not planned`)
   }
-  if (NOT_UKRAINIAN.test([week.line, ...week.days.map((d) => d.tip)].join(' '))) {
-    problems.push('tips and line: letters that are not Ukrainian (ё, ы, э, ъ) - write in Ukrainian')
-  }
+  problems.push(...wrongLanguage([['line', week.line], ...week.days.map((d, i): [string, string] => [`days.${i}.tip`, d.tip])], lang))
   return problems
 }
 
@@ -237,15 +235,15 @@ export class SettlingWeekService {
     return (this.deps.now ?? Date.now)()
   }
 
-  async week(profile: SettlingProfile, done: Set<string>): Promise<WeekAnswer> {
+  async week(profile: SettlingProfile, done: Set<string>, lang: Lang = 'uk'): Promise<WeekAnswer> {
     const today = this.deps.today()
-    const key = JSON.stringify([today, profile, [...done].sort()])
+    const key = JSON.stringify([today, lang, profile, [...done].sort()])
     const hit = this.cache.get(key)
     if (hit) return hit
     const open = openSteps(settlingPlan(profile), done)
     const win = weekWindow(today, profile.arrival)
     const answer = win
-      ? await this.compute(open, done, win)
+      ? await this.compute(open, done, win, lang)
       : { week: { days: [], line: '' }, by: 'rules' as const, ai: { status: 'not_yet' as const, problems: [] } }
     // A plan by the rules because the AI failed is kept briefly: the next ask may get the AI's.
     this.cache.set(key, answer, answer.by === 'ai' || answer.ai.status === 'not_yet' ? undefined : 2 * 60_000)
@@ -256,7 +254,7 @@ export class SettlingWeekService {
     return { week: rulesWeek(open, done, win), by: 'rules', ai }
   }
 
-  private async compute(open: PlannedStep[], done: Set<string>, win: WeekWindow): Promise<WeekAnswer> {
+  private async compute(open: PlannedStep[], done: Set<string>, win: WeekWindow, lang: Lang): Promise<WeekAnswer> {
     const ai = this.deps.ai
     if (open.length === 0) return { week: { days: [], line: '' }, by: 'rules', ai: { status: 'no_candidates', problems: [] } }
     if (!ai) return this.rules(open, done, win, { status: 'disabled', problems: [] })
@@ -268,6 +266,7 @@ export class SettlingWeekService {
     const record = (status: AiStatus) =>
       this.deps.stats?.record({
         kind: 'week',
+        lang,
         at: new Date(started).toISOString(),
         provider: ai.name,
         model: ai.model,
@@ -281,7 +280,7 @@ export class SettlingWeekService {
         flags: [],
         ms: this.now() - started,
       })
-    const messages = weekMessages(open, done, win)
+    const messages = weekMessages(open, done, win, lang)
     let problems: string[] = []
     const deadline = started + (this.deps.aiBudgetMs ?? 30_000)
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -299,7 +298,7 @@ export class SettlingWeekService {
         record('unavailable')
         return this.rules(open, done, win, { status: 'unavailable', problems: [] })
       }
-      problems = parseAndCheck(raw, open, done, win)
+      problems = parseAndCheck(raw, open, done, win, lang)
       tries.push(problems)
       if (problems.length === 0) {
         record('ok')
@@ -314,7 +313,7 @@ export class SettlingWeekService {
 }
 
 /** JSON, the schema, then the rules of the graph. */
-export function parseAndCheck(raw: string, open: PlannedStep[], done: Set<string>, win: WeekWindow): string[] {
+export function parseAndCheck(raw: string, open: PlannedStep[], done: Set<string>, win: WeekWindow, lang: Lang = 'uk'): string[] {
   let data: unknown
   try {
     data = JSON.parse(raw)
@@ -323,7 +322,7 @@ export function parseAndCheck(raw: string, open: PlannedStep[], done: Set<string
   }
   const parsed = WeekSchema.safeParse(data)
   if (!parsed.success) return parsed.error.issues.slice(0, 8).map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`)
-  return checkWeek(parsed.data, open, done, win)
+  return checkWeek(parsed.data, open, done, win, lang)
 }
 
 const retry = (problems: string[]): ChatMessage => ({
@@ -331,7 +330,7 @@ const retry = (problems: string[]): ChatMessage => ({
   content: `Your previous answer could not be used: ${problems.join('; ')}. Answer again with one JSON object that follows the schema and keeps every rule.`,
 })
 
-function weekMessages(open: PlannedStep[], done: Set<string>, win: WeekWindow): ChatMessage[] {
+function weekMessages(open: PlannedStep[], done: Set<string>, win: WeekWindow, lang: Lang): ChatMessage[] {
   const steps = open.map((s) => ({
     id: s.id,
     what: STEP_NAMES[s.id] ?? s.id,
@@ -349,8 +348,9 @@ function weekMessages(open: PlannedStep[], done: Set<string>, win: WeekWindow): 
         `no step after its "due" date; a step already overdue (due before ${win.first}) goes this week, as early as you can; every step due by ${win.last} must be planned;`,
         `at most ${PER_DAY} steps a day, spread them out; days in order.`,
         'For each day write one short practical tip and, for the whole week, one cheerful line of Wander, the companion -',
-        'in Ukrainian, addressing the student informally as «ти» (never «Ви») and without words that show a gender (not «готовий/готова»);',
-        'never the letters ё, ы, э, ъ; German names of offices as they are.',
+        lang === 'uk'
+          ? 'in Ukrainian, addressing the student informally as «ти» (never «Ви») and without words that show a gender (not «готовий/готова»); never the letters ё, ы, э, ъ; German names of offices as they are.'
+          : 'in English, friendly and short, no Cyrillic letters; German names of offices as they are.',
         'Answer with one JSON object: {"days":[{"date":"YYYY-MM-DD","steps":["id"],"tip":"..."}],"line":"..."}.',
       ].join(' '),
     },

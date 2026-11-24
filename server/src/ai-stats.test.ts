@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AiStatsLog, reasonOf, summarize, type AiStatsEntry } from './ai-stats.js'
 import type { AiProvider, Verdict } from './ai/types.js'
 import { createApp } from './app.js'
-import { checkVerdict, VerdictService, verdictFlags, type Candidate, type VerdictAnswer } from './verdict.js'
+import { checkVerdict, SYSTEM_PROMPT, systemPrompt, VerdictService, verdictFlags, type Candidate, type VerdictAnswer } from './verdict.js'
 
 const verdict: Verdict = {
   top: [{ id: 'hunfeld', reason: 'Найближче, є Konrad-Zuse-Museum.' }],
@@ -44,6 +44,36 @@ describe('reasons of the week plans', () => {
     ['step "a" is due by 2026-09-23 but is not planned', 'missing_step'],
     ['day 2026-11-31 is not a day of this week (2026-11-28..2026-12-04)', 'bad_day'],
   ])('%s → %s', (problem, reason) => expect(reasonOf(problem)).toBe(reason))
+})
+
+describe('checkVerdict - the language asked for (D07)', () => {
+  /** The fixture verdict with every Ukrainian text in English. */
+  const inEnglish = (comparison = 'Both are close, the first is warmer.') =>
+    JSON.stringify(JSON.parse(JSON.stringify(verdict), (_k, v) => (typeof v === 'string' && /[Ѐ-ӿ]/.test(v) ? 'A short English text.' : v)), null, 0)
+      .replace('"comparison":"A short English text."', `"comparison":${JSON.stringify(comparison)}`)
+
+  it('accepts English when English is asked, and refuses Cyrillic in it', () => {
+    expect(checkVerdict(inEnglish(), candidates, 'en').problems).toEqual([])
+    expect(checkVerdict(inEnglish('Обидва близькі.'), candidates, 'en').problems.join(' ')).toMatch(/comparison: Cyrillic letters, not English/)
+    // A Ukrainian answer to an English question: every text is wrong.
+    expect(checkVerdict(JSON.stringify(verdict), candidates, 'en').problems.length).toBeGreaterThan(3)
+  })
+
+  it('reads English temperatures: "minus 3 degrees", "about 20 degrees"', () => {
+    const frost = candidates.map((c) => ({ ...c, weather: { ...c.weather!, tempMin: -5, tempMax: -1 } }))
+    expect(checkVerdict(inEnglish('Minus 3 degrees in the morning.'), frost, 'en').problems).toEqual([])
+    expect(checkVerdict(inEnglish('About 20 degrees and sunny!'), candidates, 'en').problems.join(' ')).toMatch(/temperature 20°/)
+    // A difference is not a temperature.
+    expect(checkVerdict(inEnglish('Hünfeld is 12 degrees warmer than the hills.'), candidates, 'en').problems).toEqual([])
+    expect(checkVerdict(withComparison('Тут на 12 градусів тепліше.'), candidates).problems).toEqual([])
+  })
+
+  it('asks the AI in the language of the app', () => {
+    expect(systemPrompt('en')).toMatch(/Write every text in English/)
+    expect(systemPrompt('uk')).toMatch(/Write every text in Ukrainian/)
+    expect(SYSTEM_PROMPT).toBe(systemPrompt('uk'))
+    expect(reasonOf('comparison: Cyrillic letters, not English - write in English')).toBe('not_english')
+  })
 })
 
 describe('checkVerdict - temperatures as in the forecast', () => {

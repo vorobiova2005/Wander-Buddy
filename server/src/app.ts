@@ -7,7 +7,7 @@ import { ACCOUNT_STATUS, accountRoutes } from './auth-routes.js'
 import type { GoogleConfig } from './google.js'
 import type { DestinationService } from './destinations.js'
 import type { ReachabilityQuery, ReachabilityService } from './reachability.js'
-import type { VerdictService } from './verdict.js'
+import { parseLang, type VerdictService } from './verdict.js'
 import { BusyError } from './cache.js'
 import { settlingPlan, STEPS, type SettlingProfile } from './settling.js'
 import type { SettlingWeekService } from './settling-week.js'
@@ -98,7 +98,7 @@ export function createApp(
       const profile = settlingProfile(c.req.query())
       if ('ok' in profile) return c.json(profile, 400)
       const done = new Set((c.req.query('done') ?? '').split(',').filter((id) => known.has(id)))
-      return c.json({ ok: true, ...(await week.week(profile, done)) })
+      return c.json({ ok: true, ...(await week.week(profile, done, parseLang(c.req.query('lang')))) })
     })
   }
 
@@ -184,7 +184,7 @@ export function createApp(
       api.get('/verdict', async (c) => {
         const parsed = await parseSearch(c.req.query())
         if ('error' in parsed) return c.json(parsed.error, parsed.status)
-        const { result, cached } = await verdicts.verdict(parsed.query)
+        const { result, cached } = await verdicts.verdict(parsed.query, parseLang(c.req.query('lang')))
         c.header('x-cache', cached ? 'HIT' : 'MISS')
         return c.json({ ok: true, ...result })
       })
@@ -204,7 +204,10 @@ export function createApp(
       const from = new Date(Date.now() - days * 86_400_000).toISOString()
       // The trip verdicts (the research question) by default; ?kind=week - the week plans of "the first 30 days".
       const kind = c.req.query('kind') === 'week' ? 'week' : 'verdict'
-      return c.json({ ok: true, kind, ...summarize(aiStats.read(from).filter((e) => (e.kind ?? 'verdict') === kind), from) })
+      // One language at a time (Ukrainian by default - the series from before English stays comparable).
+      const lang = parseLang(c.req.query('lang'))
+      const entries = aiStats.read(from).filter((e) => (e.kind ?? 'verdict') === kind && (e.lang ?? 'uk') === lang)
+      return c.json({ ok: true, kind, lang, ...summarize(entries, from) })
     })
   }
 

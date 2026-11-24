@@ -39,7 +39,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
   the rules. `GET /api/settling/week`; logged as `kind: "week"` in the AI research log (`npm run stats -w server -- 7 week`).
 
 - 🇬🇧 **English:** the whole interface in English too - "Українська / English" in the footer, kept in the browser;
-  dates and numbers follow the language. A test keeps both languages complete.
+  dates and numbers follow the language. A test keeps both languages complete. The AI (the verdict, the quest,
+  the week plan) writes in the app's language (`lang=en`), and the server checks it did.
 - 📲 **Installable app (PWA):** a manifest, icons (also maskable and for iPhone), a theme colour, and a service worker -
   once visited, the app opens without a network (the progress, the first 30 days); live trips need the network.
 

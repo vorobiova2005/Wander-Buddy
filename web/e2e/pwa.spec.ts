@@ -32,3 +32,35 @@ test('opens without a network once visited', async ({ page, context }) => {
   await expect(page.getByText(/Привіт, я Вандер!/)).toBeVisible()
   await context.setOffline(false)
 })
+
+test('a new version keeps the app working offline (its files are not dropped with the old cache)', async ({ page, context }) => {
+  await page.goto('/')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+  // A deploy: the page registers the worker of the next version, which takes over and drops the old page cache.
+  await page.evaluate(async () => {
+    const changed = new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }))
+    await navigator.serviceWorker.register('/sw.js?v=next-version')
+    await changed
+  })
+  await expect.poll(() => page.evaluate(async () => (await caches.keys()).sort())).toEqual(['wb-next-version', 'wb-static'])
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByText(/Привіт, я Вандер!/)).toBeVisible()
+  await context.setOffline(false)
+})
+
+test('never stores an API answer, even one opened in the tab', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  await page.goto('/api/health').catch(() => undefined)
+  await page.goto('/')
+  const stored = await page.evaluate(async () => {
+    const urls: string[] = []
+    for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) urls.push(new URL(r.url).pathname)
+    return urls
+  })
+  expect(stored.filter((p) => p.startsWith('/api/'))).toEqual([])
+})

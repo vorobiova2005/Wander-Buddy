@@ -273,7 +273,7 @@
       "byRules": "This plan follows our rules: Wander could not help just now.",
       "notYet": "This week's plan appears once moving in ({{day}}) is less than a week away.",
       "tooMuch": "Not everything overdue fits into one week - here is a plan with the most urgent first. The rest goes into next week.",
-      "stale": "You have ticked something since this plan - update it."
+      "stale": "This plan was made before your new ticks or in another language - update it."
     },
     "steps": {
       "sim-card": {

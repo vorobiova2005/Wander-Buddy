@@ -98,6 +98,9 @@ the trip-verdict numbers stay separate. Answers are cached 6 h per
 2 of 3 asks failed twice - the model leaves a day of rest. The rule was ours, not the student's: dropped; then 5 of 5
 asks accepted at the first try, 1.5-2.4 s each.
 
+The week plan is written in the app's language too (`&lang=en`), checked the same way as the verdict (no Cyrillic in
+English; no ё, ы, э, ъ in Ukrainian).
+
 ## API
 
 `GET /api/settling/plan?arrival=YYYY-MM-DD&semesterStart=YYYY-MM-DD&citizenship=eu|non_eu&erasmus=true[&visaEnd=YYYY-MM-DD]`

@@ -43,8 +43,10 @@
 - **Installable app (PWA, diploma).** `app/manifest.ts` → `/manifest.webmanifest` (name, `standalone`, colours, icons
   192/512 and a maskable one - `public/icons/`, drawn from `favicon.svg` by `web/scripts/pwa-icons.mjs`); iPhone:
   `appleWebApp` + `apple-touch-icon`. `public/sw.js` - pages from the network, the last copy offline (any page carries
-  the app); `/_next/static` and icons kept for good; `/api` always live, except the "first 30 days" plan (last copy
-  offline). One cache per version (`/sw.js?v=X.Y.Z`), older ones dropped. Not registered in development. Checked:
+  the app; the last 30 kept); `/_next/static` and icons (hashed names) kept for good in one cache shared by every
+  version, so a new version never drops the files its page has just loaded; `/api` always live and never stored -
+  not even opened in a tab - except the "first 30 days" plan (last copy offline). Pages and the plan: one cache per
+  version (`/sw.js?v=X.Y.Z`), older ones dropped. Not registered in development. Checked:
   Chrome's `Page.getInstallabilityErrors` - none; e2e `pwa.spec.ts` - manifest, icons, offline reload. A phone installs
   it only over HTTPS (the production domain), `localhost` counts as secure on the computer.
 - **Development** has the same shape: Next.js serves the app on `:5173` and passes `/api` to the server on `:8080`.

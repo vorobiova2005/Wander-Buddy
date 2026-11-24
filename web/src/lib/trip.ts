@@ -33,8 +33,10 @@ export function clearTripCache() {
 
 const asApiError = (err: unknown) => (err instanceof ApiError ? err : new ApiError('network', String(err)))
 
-export function useTrip(search: Search) {
+/** `lang` - the app's language: another language asks the AI again (the towns stay). */
+export function useTrip(search: Search, lang = 'uk') {
   const key = searchParams(search).toString()
+  const verdictKey = `${key}|${lang}`
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<{ key: string; destinations: Loadable<Destinations>; verdict: Loadable<VerdictAnswer> }>(
     { key, destinations: { status: 'loading' }, verdict: { status: 'loading' } },
@@ -47,7 +49,7 @@ export function useTrip(search: Search) {
         if (!live) return
         setState({ key, destinations: { status: 'ok', data }, verdict: { status: 'loading' } })
         // The verdict uses the same towns; the server has them cached by now.
-        return cached(verdictCache, key, () => api.verdict(search)).then(
+        return cached(verdictCache, verdictKey, () => api.verdict(search, lang)).then(
           (v) => live && setState((s) => ({ ...s, verdict: { status: 'ok', data: v } })),
           (err) => live && setState((s) => ({ ...s, verdict: { status: 'error', error: asApiError(err) } })),
         )
@@ -62,21 +64,21 @@ export function useTrip(search: Search) {
     }
     // `search` is fully described by `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, attempt])
+  }, [key, lang, attempt])
 
   const retry = useCallback(() => {
     destinationsCache.delete(key)
-    verdictCache.delete(key)
+    verdictCache.delete(verdictKey)
     setState({ key, destinations: { status: 'loading' }, verdict: { status: 'loading' } })
     setAttempt((a) => a + 1)
-  }, [key])
+  }, [key, verdictKey])
 
   /** Ask only the AI again (the towns are fine). */
   const retryVerdict = useCallback(() => {
-    verdictCache.delete(key)
+    verdictCache.delete(verdictKey)
     setState((s) => (s.key === key ? { ...s, verdict: { status: 'loading' } } : s))
     setAttempt((a) => a + 1)
-  }, [key])
+  }, [key, verdictKey])
 
   // While the effect has not caught up with a new search, show loading rather than the old search's data.
   const current = state.key === key ? state : { key, destinations: { status: 'loading' } as const, verdict: { status: 'loading' } as const }

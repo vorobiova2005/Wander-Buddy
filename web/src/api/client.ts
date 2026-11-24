@@ -74,11 +74,12 @@ export const api = {
     get<{ stations: Station[] }>(`/api/stations?q=${encodeURIComponent(q)}`, signal).then((b) => b.stations),
   destinations: (s: Search, signal?: AbortSignal) =>
     get<Destinations>(`/api/destinations?${searchParams(s)}`, signal),
-  verdict: (s: Search, signal?: AbortSignal) => get<VerdictAnswer>(`/api/verdict?${searchParams(s)}`, signal),
+  /** `lang` - the app's language: the AI writes its texts in it. */
+  verdict: (s: Search, lang: string, signal?: AbortSignal) => get<VerdictAnswer>(`/api/verdict?${searchParams(s)}&lang=${lang}`, signal),
   settlingPlan: (p: SettlingProfile, signal?: AbortSignal) =>
     get<{ steps: PlannedStep[] }>(`/api/settling/plan?${profileParams(p)}`, signal).then((b) => b.steps),
-  settlingWeek: (p: SettlingProfile, done: string[], signal?: AbortSignal) =>
-    get<WeekAnswer>(`/api/settling/week?${profileParams(p)}&done=${encodeURIComponent(done.join(','))}`, signal),
+  settlingWeek: (p: SettlingProfile, done: string[], lang: string, signal?: AbortSignal) =>
+    get<WeekAnswer>(`/api/settling/week?${profileParams(p)}&done=${encodeURIComponent(done.join(','))}&lang=${lang}`, signal),
 }
 
 function profileParams(p: SettlingProfile): URLSearchParams {
