@@ -9,7 +9,10 @@
  🔀 server's reverse proxy  →  host port SERVER_PORT
     ▼
  🌐 wander-buddy-web  (Next.js 16, node web/server.js, port 3000, unprivileged user)
-    ├─ /<any path>        → the React app (screens chosen in the browser - step D04a; file routes - D04b)
+    ├─ / · /results · /quest/<town> · /progress
+    │                     → a page per screen (web/app/(screens)/): the server renders its title, description
+    │                       and Open Graph tags; the app (the group's layout, client only) draws the screen
+    ├─ /<anything else>   → 307 to /
     ├─ /_next/static/*    → hashed build files (cached for a year; missing → 404, as any path with a file extension)
     ├─ /VERSION           → the version as plain text (health check of this container)
     └─ /api/*             → rewrite (proxy) ─┐
@@ -29,6 +32,13 @@
 - **Why no nginx (diploma, 24.11.2026).** The host already has a reverse proxy (TLS, the domain); Next.js serves its
   hashed files with `immutable` caching itself. A third container would add a hop and a config to deploy, nothing else.
   The deploy keeps its shape: the same two images and names; `docker-compose.yml` travels with every release.
+- **Pages and the app.** Each screen is a Next.js page that only names itself on the server (`app/(screens)/metadata.ts`,
+  texts from the same `uk.json` - `src/i18n/server.ts`, `src/lib/titles.ts`): a shared link shows "Квест: Bad Hersfeld"
+  in a messenger and to a search engine. The screen itself is drawn in the browser by the app mounted in the screens' layout (a missing file's 404 has no app) -
+  it is built from what only the browser has (progress in `localStorage`, the last search, the location, Leaflet).
+  Moving between screens uses the History API, which Next.js follows natively, so the app stays mounted.
+  On the server a quest's town is named from its id ("bad-hersfeld" → "Bad Hersfeld", umlauts lost); the browser tab
+  gets the real name once the towns have come - no Transitous request is made for a link preview.
 - **Development** has the same shape: Next.js serves the app on `:5173` and passes `/api` to the server on `:8080`.
 - **Keys stay on the server.** The browser only talks to `/api`; every external call and every AI call is made
   by the server. Keys come from environment variables (`.env` locally, GitHub Actions secrets in production).

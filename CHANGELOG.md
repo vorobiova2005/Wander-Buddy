@@ -10,6 +10,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
 - 📊 A research log of every verdict asked of the AI (tries, problems, outcome, flags) and
   `GET /api/admin/ai-stats` behind `ADMIN_TOKEN`; `npm run stats -w server` prints it.
 - 🏷️ Flag `unknown_name`: a German name in the verdict that is not in the data - logged, not rejected yet.
+- 🔗 A page per screen (`/`, `/results`, `/quest/<town>`, `/progress`): the server puts the screen's title,
+  description and link-preview tags into the HTML - a quest link shows "Квест: Bad Hersfeld · Wander Buddy".
+  The quest's tab title gets the town's real name once loaded. Any other path → 307 to the search.
 
 ### 🔧 Changed
 - ⚡ The web app is served by **Next.js 16** (a standalone Node server) instead of Vite + nginx: the same screens and

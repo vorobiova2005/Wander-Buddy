@@ -8,6 +8,7 @@ import { levelOf, levelStart, totalXp, useProgress } from './lib/progress'
 import { lastResults, navigate, rememberResults, routeUrl, useRoute, type Route } from './lib/router'
 import { useTrip } from './lib/trip'
 import { pickLine } from './lib/mood'
+import { screenTitle } from './lib/titles'
 import { ProgressScreen } from './screens/ProgressScreen'
 import { QuestScreen } from './screens/QuestScreen'
 import { ResultsScreen } from './screens/ResultsScreen'
@@ -43,9 +44,11 @@ export default function App() {
     main.current?.focus({ preventScroll: true })
   }, [screenKey])
   // Each screen names the tab: history, bookmarks and screen readers tell the screens apart.
+  // The same title the server gives the page (lib/titles.ts); the quest's own (with the town's real name) - TripScreens.
+  const title = route.name === 'quest' ? null : screenTitle(route, t)
   useEffect(() => {
-    document.title = `${t(`app.titles.${route.name}`)} · ${t('app.title')}`
-  }, [route.name, t])
+    if (title) document.title = title
+  }, [title])
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -98,6 +101,12 @@ function TripScreens({ route, onLevelUp }: { route: Extract<Route, { search: Sea
   // Opened from a link or reloaded: still the search the form and the Map tab come back to.
   useEffect(() => rememberResults(route.search), [searchUrl]) // eslint-disable-line react-hooks/exhaustive-deps
   const d = trip.destinations
+  // The quest's town by its real name once the towns have come ("Hünfeld", not "Hunfeld" from the id).
+  const town = route.name === 'quest' && d.status === 'ok' ? d.data.cities.find((c) => c.id === route.cityId)?.name : undefined
+  const questTitle = route.name === 'quest' ? screenTitle(route, t, town) : null
+  useEffect(() => {
+    if (questTitle) document.title = questTitle
+  }, [questTitle])
   const towns = d.status === 'ok' ? t('unit.towns', { count: d.data.cities.length }) : ''
   // One quiet status line for screen readers - Вандер's jokes change every few seconds and are not announced.
   const status =

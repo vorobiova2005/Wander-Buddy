@@ -112,14 +112,37 @@ test('clean URLs: a deep link opens its screen, an old #/ link moves to the clea
   await expect(page.getByRole('heading', { name: 'Топ-3 від Вандера' })).toBeVisible()
 })
 
-test('the server: a missing file is a real 404, any screen path is the app, the version is plain text', async ({ request }) => {
+test('the server: a missing file is a real 404, every screen path answers, the version is plain text', async ({ request }) => {
   for (const path of ['/_next/static/chunks/gone.js', '/assets/index-old.js', '/robots.txt']) {
     expect((await request.get(path)).status(), path).toBe(404)
   }
-  for (const path of ['/', '/results?from=Fulda', '/quest/hunfeld', '/progress', '/unknown/screen']) {
+  for (const path of ['/', '/results?from=Fulda', '/quest/hunfeld', '/progress']) {
     expect((await request.get(path)).status(), path).toBe(200)
   }
   const version = await request.get('/VERSION')
   expect(version.headers()['content-type']).toContain('text/plain')
   expect((await version.text()).trim()).toMatch(/^\d+\.\d+\.\d+$/)
+})
+
+test('each screen has its own page: the server names it (title, description, link preview)', async ({ request }) => {
+  const html = async (path: string) => (await request.get(path)).text()
+  expect(await html('/')).toContain('<title>Куди поїхати · Wander Buddy</title>')
+  expect(await html('/progress')).toContain('<title>Мій прогрес · Wander Buddy</title>')
+  const results = await html('/results?from=Fulda&date=2026-11-28&time=09:00&maxMinutes=90')
+  expect(results).toContain('<title>Поїздки · Wander Buddy</title>')
+  expect(results).toContain('content="Куди поїхати з Fulda · сб 28.11 · 09:00 · до 1 год 30 хв: міста, погода і топ-3 від Вандера."')
+  const quest = await html('/quest/bad-hersfeld?from=Fulda&date=2026-11-28&time=09:00&maxMinutes=90')
+  expect(quest).toContain('<title>Квест: Bad Hersfeld · Wander Buddy</title>')
+  expect(quest).toContain('property="og:title" content="Квест: Bad Hersfeld · Wander Buddy"')
+  // Not a screen → the search; a broken search in a link → named as the search form it shows.
+  const other = await request.get('/somewhere/else', { maxRedirects: 0 })
+  expect(other.status()).toBe(307)
+  expect(other.headers().location).toBe('/')
+  expect(await html('/results?from=Fulda')).toContain('<title>Куди поїхати · Wander Buddy</title>')
+})
+
+test('a missing file opened in the browser is a plain 404, not the app', async ({ page }) => {
+  const res = await page.goto('/robots.txt')
+  expect(res?.status()).toBe(404)
+  await expect(page.getByRole('button', { name: 'Знайти поїздки' })).toHaveCount(0)
 })

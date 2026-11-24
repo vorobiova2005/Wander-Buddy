@@ -376,7 +376,9 @@ describe('tab title', () => {
     go(RESULTS)
     expect(document.title).toBe('Поїздки · Wander Buddy')
     go('/quest/hunfeld?from=Fulda&date=2026-11-21&time=09%3A00&maxMinutes=120')
-    expect(document.title).toBe('Квест · Wander Buddy')
+    // From the id at first (as the server's title), the real name once the towns have come.
+    expect(document.title).toBe('Квест: Hunfeld · Wander Buddy')
     await screen.findByRole('heading', { name: 'Квест: День у Hünfeld' })
+    expect(document.title).toBe('Квест: Hünfeld · Wander Buddy')
   })
 })
