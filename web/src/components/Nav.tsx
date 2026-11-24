@@ -34,11 +34,14 @@ function Icon({ tab }: { tab: Tab }) {
   )
 }
 
-type NavProps = { active: Tab; onSelect: (tab: Tab) => void }
-const TABS: Tab[] = ['search', 'map', 'progress']
+/** `tabs` - the tabs to show: the Map tab joins after the first search, popping in once (`animate-pop`). */
+type NavProps = { tabs: Tab[]; active: Tab; onSelect: (tab: Tab) => void }
+
+/** The Map tab appears after the first search; it pops in so the eye catches where the map now lives. */
+const appear = (tab: Tab) => (tab === 'map' ? 'animate-pop' : '')
 
 /** Phones and tablets: the bottom bar, above the system's home indicator. */
-export function BottomNav({ active, onSelect }: NavProps) {
+export function BottomNav({ tabs, active, onSelect }: NavProps) {
   const { t } = useTranslation()
   return (
     <nav
@@ -46,8 +49,8 @@ export function BottomNav({ active, onSelect }: NavProps) {
       className="fixed inset-x-0 bottom-0 z-[1000] border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
       <ul className="mx-auto flex max-w-[640px] justify-around">
-        {TABS.map((tab) => (
-          <li key={tab}>
+        {tabs.map((tab) => (
+          <li key={tab} className={appear(tab)}>
             <button
               type="button"
               onClick={() => onSelect(tab)}
@@ -66,7 +69,7 @@ export function BottomNav({ active, onSelect }: NavProps) {
 }
 
 /** From 1024 px: the "Верхнє меню (desktop)" component - logo, tabs, the player's level. */
-export function TopNav({ active, onSelect, level, xp }: NavProps & { level: number; xp: number }) {
+export function TopNav({ tabs, active, onSelect, level, xp }: NavProps & { level: number; xp: number }) {
   const { t } = useTranslation()
   return (
     <header className="sticky top-0 z-[1000] hidden border-b border-line bg-surface/95 backdrop-blur lg:block">
@@ -76,8 +79,8 @@ export function TopNav({ active, onSelect, level, xp }: NavProps & { level: numb
         </button>
         <nav aria-label={t('nav.label')}>
           <ul className="flex gap-2">
-            {TABS.map((tab) => (
-              <li key={tab}>
+            {tabs.map((tab) => (
+              <li key={tab} className={appear(tab)}>
                 <button
                   type="button"
                   onClick={() => onSelect(tab)}

@@ -26,6 +26,10 @@ export default function App() {
   const [levelUp, setLevelUp] = useState<number | null>(null)
 
   const tab: Tab = route.name === 'progress' ? 'progress' : route.name === 'search' ? 'search' : 'map'
+  // The Map tab exists once there is a map to show: a search on screen, or one earlier in this browser tab.
+  // Before the first search it would lead nowhere (back to the search) and look broken.
+  const hasMap = route.name === 'results' || route.name === 'quest' || lastResults() !== null
+  const tabs: Tab[] = hasMap ? ['search', 'map', 'progress'] : ['search', 'progress']
   const select = (to: Tab) => {
     if (to === 'search') navigate({ name: 'search' })
     else if (to === 'progress') navigate({ name: 'progress' })
@@ -48,7 +52,7 @@ export default function App() {
       <a href="#main" className="sr-only z-[2000] rounded bg-primary px-4 py-2 text-on-primary focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         {t('app.skip')}
       </a>
-      <TopNav active={tab} onSelect={select} level={level} xp={xp} />
+      <TopNav tabs={tabs} active={tab} onSelect={select} level={level} xp={xp} />
 
       <main
         id="main"
@@ -68,7 +72,7 @@ export default function App() {
       </main>
 
       <Footer />
-      <BottomNav active={tab} onSelect={select} />
+      <BottomNav tabs={tabs} active={tab} onSelect={select} />
       {levelUp !== null && <LevelUp level={levelUp} onClose={() => setLevelUp(null)} />}
     </div>
   )

@@ -24,6 +24,10 @@ Texts on screens 2-3 are a real `/api/verdict` answer from production (v0.4.0, F
 The same components and tokens on both; checked by the e2e test on a Pixel 7 and a 1440 × 900 desktop (no sideways
 scrolling, the right navigation).
 
+Tabs: Пошук, Мапа, Прогрес. **Мапа appears only once there is a map** - with results or a quest on screen, or a
+search earlier in this browser tab - and pops in (`animate-pop`); before the first search it would only lead back to
+the search and look broken.
+
 ## In the web app
 
 | Screen | What happens |

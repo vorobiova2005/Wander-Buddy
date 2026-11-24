@@ -11,6 +11,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
   `GET /api/admin/ai-stats` behind `ADMIN_TOKEN`; `npm run stats -w server` prints it.
 - 🏷️ Flag `unknown_name`: a German name in the verdict that is not in the data - logged, not rejected yet.
 
+### 🔧 Changed
+- 🗺️ The Map tab appears only after the first search, with a short pop - before it, it led back to the search and
+  looked broken.
+
 ## [0.6.1] - 2026-11-18
 
 ### 🐛 Fixed

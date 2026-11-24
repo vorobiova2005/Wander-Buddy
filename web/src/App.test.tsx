@@ -256,6 +256,28 @@ describe('broken or unsaved progress', () => {
   })
 })
 
+describe('the Map tab', () => {
+  const navs = () => screen.getAllByRole('navigation', { name: 'Розділи' })
+
+  it('is not there before the first search - it would lead nowhere', () => {
+    render(<App />)
+    for (const nav of navs()) {
+      expect(within(nav).queryByRole('button', { name: 'Мапа' })).not.toBeInTheDocument()
+      expect(within(nav).getByRole('button', { name: 'Пошук' })).toBeInTheDocument()
+    }
+  })
+
+  it('appears with the results and stays, leading back to them from the search', async () => {
+    render(<App />)
+    go(RESULTS)
+    await screen.findByRole('heading', { name: 'Топ-3 від Вандера' })
+    act(() => navigate({ name: 'search' }))
+    const map = within(navs()[0]).getByRole('button', { name: 'Мапа' })
+    fireEvent.click(map)
+    expect(window.location.pathname).toBe('/results')
+  })
+})
+
 describe('back to the search', () => {
   const day = weekendDays(todayBerlin())[0]
   const back = async (search: Search) => {
