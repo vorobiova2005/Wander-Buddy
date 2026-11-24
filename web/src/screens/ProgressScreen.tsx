@@ -5,7 +5,18 @@ import { Button, Card, ScreenTitle, formatInt } from '../components/ui'
 import { useAccount } from '../lib/account'
 import { navigate } from '../lib/router'
 import { appLocale } from '../lib/time'
-import { BADGES, completedQuests, earnedBadges, levelOf, progressIsStored, totalXp, useProgress, visitedTowns, type Badge } from '../lib/progress'
+import {
+  BADGES,
+  GADGETS,
+  completedQuests,
+  earnedBadges,
+  levelOf,
+  progressIsStored,
+  totalXp,
+  useProgress,
+  visitedTowns,
+  type Badge,
+} from '../lib/progress'
 
 const BADGE_ICON: Record<Badge, string> = {
   firstTrain: '🚆',
@@ -14,6 +25,10 @@ const BADGE_ICON: Record<Badge, string> = {
   earlyBird: '🌅',
   questDone: '🏁',
   tenTowns: '🗺️',
+  nature: '🌲',
+  fiveQuests: '🎒',
+  threeWeekends: '📅',
+  registered: '📋',
 }
 
 /** Screen 4 - the player: level, experience, visited towns on the map, badges. */
@@ -114,11 +129,38 @@ export function ProgressScreen() {
           )}
         </section>
 
+        <section aria-labelledby="gadgets" className="space-y-3">
+          <h2 id="gadgets" className="text-[17px] leading-[22px] font-medium">
+            {t('progress.gadgets')}
+          </h2>
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {GADGETS.map((g) => {
+              const has = lvl.level >= g.level
+              return (
+                <li
+                  key={g.id}
+                  className={`flex items-center gap-3 rounded-md border-2 p-2 ${has ? 'border-ink bg-surface' : 'border-dashed border-line'}`}
+                >
+                  {/* Вандер with only this gadget - what it looks like, before it is earned too. */}
+                  <Wander mood="happy" size={56} animated={false} gadgets={[g.id]} className={has ? '' : 'opacity-40 grayscale'} />
+                  <span className="text-[13px] leading-[18px]">
+                    <span className={`block font-bold ${has ? '' : 'text-ink-muted'}`}>{t(`progress.gadget.${g.id}.name`)}</span>
+                    <span className="block text-ink-muted">
+                      {has ? t(`progress.gadget.${g.id}.text`) : t('progress.gadgetAt', { level: g.level })}
+                      <span className="sr-only"> - {has ? t('progress.earned') : t('progress.locked')}.</span>
+                    </span>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+
         <section aria-labelledby="badges" className="space-y-3">
           <h2 id="badges" className="text-[17px] leading-[22px] font-medium">
             {t('progress.badges')}
           </h2>
-          <ul className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-6">
+          <ul className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-5">
             {BADGES.map((b) => {
               const has = badges.has(b)
               return (

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { Destination, Place } from '../api/types'
 import { bahnSearchUrl } from './bahn'
 import { chooseMood, pickLine } from './mood'
-import { earnedBadges, levelOf, levelStart, toggleStep, totalXp, visitedTowns, type Progress, type QuestInfo } from './progress'
+import { BADGES, GADGETS, earnedBadges, gadgetOfLevel, gadgetsAt, levelOf, levelStart, toggleStep, totalXp, visitedTowns, type Progress, type QuestInfo } from './progress'
+import { WANDER_ART, wearing, type WanderMood } from '../components/wanderArt'
+import uk from '../i18n/locales/uk.json'
 import { generatedQuest, isFoodStep, questFor, type QuestWords } from './quest'
 import { parseRoute, routeUrl } from './router'
 import { addMinutes, shortDay, todayBerlin, weekendDays } from './time'
@@ -79,6 +81,67 @@ describe('progress', () => {
     p = toggleStep(p, info({ rainy: true }), 1, { xp: 10 })
     expect(earnedBadges(p).has('questDone')).toBe(true)
     expect(earnedBadges(p).has('earlyBird')).toBe(false)
+  })
+
+  /** One step done in each of these quests, on these days (rainy/early off). */
+  const trips = (...days: string[]) =>
+    days.reduce((p, date, i) => toggleStep(p, info({ key: `${date}|t${i}`, cityId: `t${i}`, date, steps: 1 }), 0, { xp: 10 }), empty)
+
+  it('counts three weekends only when the weeks follow each other', () => {
+    // Saturday, the next Sunday (week 2), the Saturday after (week 3).
+    expect(earnedBadges(trips('2026-11-21', '2026-11-29', '2026-12-05')).has('threeWeekends')).toBe(true)
+    // Two trips in one week do not make two weeks; a gap breaks the row.
+    expect(earnedBadges(trips('2026-11-21', '2026-11-22', '2026-11-28')).has('threeWeekends')).toBe(false)
+    expect(earnedBadges(trips('2026-11-21', '2026-11-28', '2026-12-12')).has('threeWeekends')).toBe(false)
+    // Across the new year: Monday-to-Sunday weeks, not calendar weeks of a year.
+    expect(earnedBadges(trips('2026-12-26', '2027-01-02', '2027-01-09')).has('threeWeekends')).toBe(true)
+    // A broken date is no week at all - not three of them.
+    expect(earnedBadges(trips('oops')).has('threeWeekends')).toBe(false)
+  })
+
+  it('gives five quests, nature and the registration their badges - and takes them back on an undo', () => {
+    const five = trips('2026-10-03', '2026-10-17', '2026-10-31', '2026-11-14', '2026-11-28')
+    expect(earnedBadges(five).has('fiveQuests')).toBe(true)
+    const four = toggleStep(five, info({ key: '2026-11-28|t4', cityId: 't4', date: '2026-11-28', steps: 1 }), 0, { xp: 10 })
+    expect(earnedBadges(four).has('fiveQuests')).toBe(false)
+
+    expect(earnedBadges(toggleStep(empty, info(), 0, { xp: 10, category: 'nature' })).has('nature')).toBe(true)
+    expect(earnedBadges(toggleStep(empty, info(), 0, { xp: 10, category: 'museum' })).has('nature')).toBe(false)
+
+    const at = '2026-11-24T10:00:00Z'
+    expect(earnedBadges({ ...empty, settling: { steps: { registration: { done: true, at } } } }).has('registered')).toBe(true)
+    expect(earnedBadges({ ...empty, settling: { steps: { registration: { done: false, at } } } }).has('registered')).toBe(false)
+    expect(earnedBadges({ ...empty, settling: { steps: { 'sim-card': { done: true, at } } } }).size).toBe(0)
+  })
+
+  it('has a name and a hint for every badge, a name and a text for every gadget', () => {
+    for (const b of BADGES) expect(Object.keys(uk.progress.badge[b])).toEqual(['name', 'hint'])
+    for (const g of GADGETS) expect(Object.keys(uk.progress.gadget[g.id])).toEqual(['name', 'text'])
+  })
+})
+
+describe('gadgets', () => {
+  it('gives one gadget per level from 2 to 6 and keeps them', () => {
+    expect(gadgetsAt(1)).toEqual([])
+    expect(gadgetsAt(2)).toEqual(['compass'])
+    expect(gadgetsAt(4)).toEqual(['compass', 'hatScreen', 'rocketBoots'])
+    expect(gadgetsAt(9)).toEqual(GADGETS.map((g) => g.id))
+    expect([1, 2, 6, 7].map(gadgetOfLevel)).toEqual([undefined, 'compass', 'cape', undefined])
+    // From the XP: the first finished quest (~90 XP) already brings the compass.
+    expect(gadgetsAt(levelOf(90).level)).toEqual(['compass'])
+  })
+
+  it('puts every gadget on every mood', () => {
+    for (const mood of Object.keys(WANDER_ART) as WanderMood[]) {
+      const bare = wearing(mood, [])
+      expect(bare).toBe(WANDER_ART[mood])
+      let last = bare.length
+      for (const g of GADGETS) {
+        const worn = wearing(mood, GADGETS.filter((x) => x.level <= g.level).map((x) => x.id))
+        expect(worn.length, `${mood} + ${g.id}`).toBeGreaterThan(last)
+        last = worn.length
+      }
+    }
   })
 })
 

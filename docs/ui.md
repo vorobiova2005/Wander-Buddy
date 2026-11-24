@@ -59,9 +59,16 @@ and link previews the server renders stay Ukrainian; the tab title switches with
 **Levels:** level n starts at 25·n·(n−1) XP (0, 50, 150, 300, 500, 750 …) - the first quest (≈ 90 XP) brings
 level 2. Titles: Новачок, Пасажир, Мандрівник, Дослідник, Слідопит, Легенда D-Ticket.
 **Badges:** Перший потяг (a first step), Замки й мури (a historic or architecture place), Під дощем (a step on a
-rainy day), Рання пташка (departure before 07:00), Квест пройдено (all steps of one quest), 10 міст. Whether a quest
-day is rainy or early is fixed by its first tick: a newer forecast or the same quest opened with another departure
-time does not give or take away Під дощем / Рання пташка.
+rainy day), Рання пташка (departure before 07:00), Квест пройдено (all steps of one quest), 10 міст, На природі (a
+step at a nature place), П'ять квестів (five quests to the end), Три вихідні поспіль (trips in three Monday-to-Sunday
+weeks in a row), Прописка є (the registration ticked in "the first 30 days"). Whether a quest day is rainy or
+early is fixed by its first tick: a newer forecast or the same quest opened with another departure time does not give
+or take away Під дощем / Рання пташка. A tick that brings a badge says so by the XP counter ("🏅 Новий значок: …").
+**Gadgets:** one per level, worn by Вандер on every screen and in every mood - Компас (level 2), Екран на кепці (3),
+Реактивні черевики (4), Дрон-розвідник (5), Плащ Легенди (6). The level-up dialog names the new one; the progress
+screen shows all five, the ones still ahead with their level.
+Badges and gadgets are never stored: both are worked out from the stored progress (`earnedBadges`, `gadgetsAt` in
+`web/src/lib/progress.ts`), so an undone step takes them back and two devices cannot disagree.
 
 **Map:** OpenStreetMap tiles, toned down a little to the palette; attribution in the map corner and in the footer.
 Where pins overlap, the more important one is on top (highlighted, then start, top towns, steps…; among numbered

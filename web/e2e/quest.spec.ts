@@ -146,3 +146,33 @@ test('a missing file opened in the browser is a plain 404, not the app', async (
   expect(res?.status()).toBe(404)
   await expect(page.getByRole('button', { name: 'Знайти поїздки' })).toHaveCount(0)
 })
+
+test('the progress screen shows the gadgets of the level and the badges earned (D08)', async ({ page }) => {
+  // 160 XP = level 3; the registration ticked in "the first 30 days".
+  await page.addInitScript(() => {
+    if (localStorage.getItem('wb.progress.v1')) return
+    const quest = { key: 'q', cityId: 'x', cityName: 'Hünfeld', center: { lat: 50.67, lon: 9.77 }, date: '2026-11-21', steps: 2, rainy: false, early: false }
+    localStorage.setItem(
+      'wb.progress.v1',
+      JSON.stringify({
+        v: 1,
+        since: '2026-11-21',
+        quests: { q: { ...quest, done: { 0: { xp: 80, at: '2026-11-21T10:00:00Z', category: 'nature' }, 1: { xp: 80, at: '2026-11-21T12:00:00Z' } } } },
+        settling: { steps: { registration: { done: true, at: '2026-11-20T10:00:00Z' } } },
+        best: 3,
+      }),
+    )
+  })
+  await page.goto('/progress')
+  await expect(page.getByText('Рівень 3 · Мандрівник')).toBeVisible()
+  await expect(page.locator('svg[data-mood="happy"]').first()).toHaveAttribute('data-gadgets', 'compass hatScreen')
+  const gadgets = page.getByRole('region', { name: 'Гаджети Вандера' })
+  await expect(gadgets.getByRole('listitem')).toHaveCount(5)
+  await expect(gadgets.getByText('Реактивні черевики')).toBeVisible()
+  await expect(gadgets.getByText('з рівня 4')).toBeVisible()
+  await expect(gadgets.getByText('з рівня 2')).toHaveCount(0)
+  const badges = page.getByRole('region', { name: 'Значки' })
+  await expect(badges.getByText('На природі')).toContainText('отримано')
+  await expect(badges.getByText('Прописка є')).toContainText('отримано')
+  await expect(badges.getByText('Три вихідні поспіль')).toContainText('ще ні')
+})

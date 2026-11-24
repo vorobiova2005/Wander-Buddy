@@ -161,6 +161,8 @@ describe('quest and progress', () => {
     expect(screen.getByText('Перший потяг')).toHaveTextContent('отримано')
     expect(screen.getByText('Квест пройдено')).toHaveTextContent('отримано')
     expect(screen.getByText('10 міст')).toHaveTextContent('ще ні')
+    // Level 1: no gadget yet, each shows the level it comes at.
+    expect(screen.getByText('з рівня 2')).toHaveTextContent('ще ні')
     expect(JSON.parse(localStorage.getItem('wb.progress.v1')!).quests['2026-11-21|hunfeld'].done).toHaveProperty('2')
   })
 
@@ -182,6 +184,9 @@ describe('quest and progress', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Позначити крок виконаним' }))
     expect(screen.getByRole('heading', { name: 'Новий рівень!' })).toBeInTheDocument()
     expect(screen.getByText('Рівень 2 - твоє звання «Пасажир».')).toBeInTheDocument()
+    // The level's gadget: named in the dialog and already worn.
+    expect(screen.getByText('Вандер отримав: Компас!')).toBeInTheDocument()
+    expect(document.querySelector('dialog svg')).toHaveAttribute('data-gadgets', 'compass')
   })
 })
 

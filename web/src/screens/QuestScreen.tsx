@@ -10,7 +10,7 @@ import { WanderSays } from '../components/Wander'
 import { BackLink, Button, Chip, LinkButton, formatScore, useDuration } from '../components/ui'
 import { bahnSearchUrl } from '../lib/bahn'
 import { chooseMood, EARLY_BEFORE, pickLine } from '../lib/mood'
-import { levelOf, progressIsStored, saveProgress, toggleStep, totalXp, useProgress, type QuestInfo } from '../lib/progress'
+import { earnedBadges, levelOf, progressIsStored, saveProgress, toggleStep, totalXp, useProgress, type Badge, type QuestInfo } from '../lib/progress'
 import { isFoodStep, questFor, questKey, type QuestWords } from '../lib/quest'
 import { navigate } from '../lib/router'
 import { localTime } from '../lib/time'
@@ -69,7 +69,7 @@ function CityQuest({
   const { t } = useTranslation()
   const duration = useDuration()
   const progress = useProgress()
-  const [gain, setGain] = useState<{ xp: number; n: number } | null>(null)
+  const [gain, setGain] = useState<{ xp: number; n: number; badges: Badge[] } | null>(null)
   const gainTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(gainTimer.current), [])
   // The start by name; empty for "my place" without a known town - then nothing says "a train to my place".
@@ -119,10 +119,13 @@ function CityQuest({
     const category = city.places.find((p) => p.id === step.placeId)?.category
     const next = toggleStep(progress, info, i, { xp: step.xp, category })
     if (!done(i)) {
-      // A short "+20 XP" by the counter: the reward is seen, not only counted.
-      setGain((g) => ({ xp: step.xp, n: (g?.n ?? 0) + 1 }))
+      // A short "+20 XP" by the counter: the reward is seen, not only counted - and a badge this step brought. Unlike a
+      // level, a badge is noted again after an undo and redo: a short note, not a dialog, so nothing is kept for it.
+      const had = earnedBadges(progress)
+      const badges = [...earnedBadges(next)].filter((b) => !had.has(b))
+      setGain((g) => ({ xp: step.xp, n: (g?.n ?? 0) + 1, badges }))
       clearTimeout(gainTimer.current)
-      gainTimer.current = setTimeout(() => setGain(null), 1600)
+      gainTimer.current = setTimeout(() => setGain(null), badges.length > 0 ? 3200 : 1600)
     }
     // Celebrate a level only the first time it is reached - not again after an undo and redo.
     const best = Math.max(progress.best ?? 1, levelOf(totalXp(progress)).level)
@@ -234,6 +237,14 @@ function CityQuest({
                         className="block rounded-full bg-accent px-2 text-[13px] leading-5 font-extrabold text-ink motion-safe:animate-[rise_1.6s_ease-out_forwards]"
                       >
                         +{gain.xp} XP
+                      </span>
+                    )}
+                    {gain && gain.badges.length > 0 && (
+                      <span
+                        key={`b${gain.n}`}
+                        className="mt-1 block rounded-full border-2 border-ink bg-sun px-2 text-[13px] leading-5 font-bold whitespace-nowrap text-ink motion-safe:animate-pop"
+                      >
+                        {t('quest.newBadge', { name: gain.badges.map((b) => t(`progress.badge.${b}.name`)).join(', ') })}
                       </span>
                     )}
                   </span>

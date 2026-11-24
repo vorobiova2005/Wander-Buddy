@@ -5,7 +5,7 @@ import { BottomNav, TopNav, type Tab } from './components/Nav'
 import { LANGUAGES, setLanguage } from './i18n'
 import { Wander } from './components/Wander'
 import { Button } from './components/ui'
-import { levelOf, levelStart, totalXp, useProgress } from './lib/progress'
+import { gadgetOfLevel, levelOf, levelStart, totalXp, useProgress } from './lib/progress'
 import { lastResults, navigate, rememberResults, routeUrl, useRoute, type Route } from './lib/router'
 import { useTrip } from './lib/trip'
 import { pickLine } from './lib/mood'
@@ -193,6 +193,7 @@ function LevelUp({ level, onClose }: { level: number; onClose: () => void }) {
     if (d && !d.open) d.showModal?.()
   }, [])
   const title = t(`progress.levels.${levelOf(levelStart(level)).title}`)
+  const gadget = gadgetOfLevel(level)
   return (
     <dialog
       ref={dialog}
@@ -205,6 +206,7 @@ function LevelUp({ level, onClose }: { level: number; onClose: () => void }) {
         {t('progress.levelUp')}
       </h2>
       <p className="mt-1 text-ink-muted">{t('progress.levelUpText', { level, title })}</p>
+      {gadget && <p className="mt-2 font-bold">{t('progress.newGadget', { name: t(`progress.gadget.${gadget}.name`) })}</p>}
       <p className="mt-2 font-semibold">{pickLine(t('wander.lines.celebrating', { returnObjects: true }) as string[], String(level))}</p>
       <form method="dialog" className="mt-5">
         <Button type="submit" className="w-full" autoFocus>

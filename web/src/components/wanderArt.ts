@@ -159,3 +159,30 @@ export const WANDER_ART: Record<WanderMood, string> = {
     + body + arm(...L_UP) + hand(L_UP[1]) + arm(...R_UP) + gadget(...R_UP, { glow: true }) + hand(R_UP[1]) + head + cheeks() + happyEyes + bigGrin
     + sparkle(186, 110, 8) + sparkle(14, 100, 8, SCREEN)),
 };
+
+// ---- what he wears from the levels on (lib/progress.ts GADGETS); drawn into any mood
+/** The cape behind the body; the compass on the strap and the boots under the arms; the hat screen; the drone beside. */
+const WORN = {
+  cape: `<path d="M64 116 Q40 170 34 226 Q100 240 166 226 Q160 170 136 116 Z" fill="${RED}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+<path d="M50 190 Q100 204 150 190" stroke="${SUN}" stroke-width="3" stroke-linecap="round"/>`,
+  compass: `<circle cx="89" cy="176" r="8" fill="${CREAM}" stroke="${INK}" stroke-width="2.5"/>
+<path d="M89 170 L91.5 176 L89 182 L86.5 176 Z" fill="${RED}" stroke="${INK}" stroke-width="1"/>`,
+  rocketBoots: `<path d="M70 236 L60 230 L60 246 L70 244 Z M130 236 L140 230 L140 246 L130 244 Z" fill="${SCREEN}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M82 247 Q85 256 88 247 M112 247 Q115 256 118 247" fill="${ORANGE}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`,
+  hatScreen: `<rect x="90" y="68" width="20" height="11" rx="2.5" fill="${INK}"/><rect x="92.5" y="70.5" width="15" height="6" rx="1" fill="${SCREEN}"/>
+<path d="M95 73.5 h3 l1.5 -2 l2 4 l1.5 -2 h2" stroke="${INK}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+  drone: `<g transform="translate(176 202)"><path d="M-12 -6 L12 -6" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>
+<ellipse cx="-12" cy="-8" rx="7" ry="2" fill="${SCREEN}" stroke="${INK}" stroke-width="1.5"/><ellipse cx="12" cy="-8" rx="7" ry="2" fill="${SCREEN}" stroke="${INK}" stroke-width="1.5"/>
+<rect x="-8" y="-5" width="16" height="10" rx="4" fill="${TEAL}" stroke="${INK}" stroke-width="2.5"/><circle cx="0" cy="0" r="2" fill="${SUN}" stroke="${INK}" stroke-width="1"/></g>`,
+} as const
+export type Worn = keyof typeof WORN
+
+/** A mood's drawing with the gadgets he has earned put on (every mood draws `body` and `head` exactly once). */
+export function wearing(mood: WanderMood, gadgets: readonly Worn[]): string {
+  const has = (g: Worn) => (gadgets.includes(g) ? WORN[g] : '')
+  return (
+    WANDER_ART[mood]
+      .replace(body, () => has('cape') + body + has('compass') + has('rocketBoots'))
+      .replace(head, () => head + has('hatScreen')) + has('drone')
+  )
+}

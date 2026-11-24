@@ -103,21 +103,72 @@ export function visitedTowns(p: Progress) {
 export const completedQuests = (p: Progress) =>
   Object.values(p.quests).filter((q) => Object.keys(q.done).length === q.steps).length
 
-export const BADGES = ['firstTrain', 'castles', 'rain', 'earlyBird', 'questDone', 'tenTowns'] as const
+export const BADGES = [
+  'firstTrain',
+  'castles',
+  'nature',
+  'rain',
+  'earlyBird',
+  'questDone',
+  'fiveQuests',
+  'threeWeekends',
+  'tenTowns',
+  'registered',
+] as const
 export type Badge = (typeof BADGES)[number]
 
+/** Monday-to-Sunday weeks since 1970 (a Thursday): a Saturday and the Sunday after it share a number. */
+const weekNumber = (day: string) => Math.floor((Date.parse(`${day}T00:00:00Z`) / 86_400_000 + 3) / 7)
+
+/** Whether some three trips fall on three weeks in a row (a date that is not a day counts for no week). */
+function threeWeeksInRow(days: string[]) {
+  // NaN would be its own week, the next and the one after: NaN + 1 is NaN again.
+  const weeks = new Set(days.map(weekNumber).filter(Number.isFinite))
+  return [...weeks].some((w) => weeks.has(w + 1) && weeks.has(w + 2))
+}
+
+/**
+ * Badges come from what is stored, never stored themselves: an undone step takes its badge back, and two devices
+ * cannot disagree about them.
+ */
 export function earnedBadges(p: Progress): Set<Badge> {
   const quests = Object.values(p.quests)
   const steps = quests.flatMap((q) => Object.values(q.done).map((d) => ({ q, d })))
   const earned = new Set<Badge>()
   if (steps.length > 0) earned.add('firstTrain')
   if (steps.some(({ d }) => d.category === 'historic' || d.category === 'architecture')) earned.add('castles')
+  if (steps.some(({ d }) => d.category === 'nature')) earned.add('nature')
   if (steps.some(({ q }) => q.rainy)) earned.add('rain')
   if (steps.some(({ q }) => q.early)) earned.add('earlyBird')
-  if (completedQuests(p) > 0) earned.add('questDone')
+  const completed = completedQuests(p)
+  if (completed > 0) earned.add('questDone')
+  if (completed >= 5) earned.add('fiveQuests')
+  if (threeWeeksInRow(quests.filter((q) => Object.keys(q.done).length > 0).map((q) => q.date))) earned.add('threeWeekends')
   if (visitedTowns(p).length >= 10) earned.add('tenTowns')
+  // "The first 30 days": the registration (Anmeldung) - the step most of the rest waits for.
+  if (p.settling?.steps.registration?.done) earned.add('registered')
   return earned
 }
+
+// ---- gadgets ----------------------------------------------------------------------------------------
+
+/**
+ * What Вандер wears from which level on - one new thing per level up to the last title; the wrist gadget he has from
+ * the start. Like the badges, derived from the XP, so an undo that drops a level takes the gadget off again.
+ */
+export const GADGETS = [
+  { id: 'compass', level: 2 },
+  { id: 'hatScreen', level: 3 },
+  { id: 'rocketBoots', level: 4 },
+  { id: 'drone', level: 5 },
+  { id: 'cape', level: 6 },
+] as const
+export type Gadget = (typeof GADGETS)[number]['id']
+
+export const gadgetsAt = (level: number): Gadget[] => GADGETS.filter((g) => g.level <= level).map((g) => g.id)
+
+/** The gadget a level brings, if any - for the level-up dialog. */
+export const gadgetOfLevel = (level: number): Gadget | undefined => GADGETS.find((g) => g.level === level)?.id
 
 // ---- changes ----------------------------------------------------------------------------------------
 

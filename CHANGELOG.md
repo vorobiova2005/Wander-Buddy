@@ -5,6 +5,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
 ## [Unreleased]
 
 ### ✨ Added
+- 🧑‍🚀 Вандер grows with the player: a gadget per level from 2 to 6 (compass, cap screen, rocket boots, scout drone,
+  the Legend's cape), worn in every mood; four new badges (nature, five quests, three weekends in a row, the
+  registration done) and a "new badge" note on the tick that brings one.
 - 🌡️ The AI's verdict is checked against the forecast: a temperature in its texts outside the forecast is rejected
   and asked again.
 - 📊 A research log of every verdict asked of the AI (tries, problems, outcome, flags) and

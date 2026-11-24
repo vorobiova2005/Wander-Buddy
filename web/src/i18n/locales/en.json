@@ -146,6 +146,7 @@
     "count": "{{done}} / {{total}} · +{{xp}} XP",
     "markNext": "Mark the step done",
     "hint": "Step done? Tap it and the experience is yours. Tap again to undo.",
+    "newBadge": "🏅 New badge: {{name}}",
     "allDone": "Quest complete! 🎉",
     "status": {
       "towns": "Finding where you can go…",
@@ -214,7 +215,21 @@
       "rain": { "name": "In the rain", "hint": "Complete a quest step on a rainy day." },
       "earlyBird": { "name": "Early bird", "hint": "Set off on a quest before seven in the morning." },
       "questDone": { "name": "Quest complete", "hint": "Complete every step of one quest." },
-      "tenTowns": { "name": "10 towns", "hint": "Visit ten different towns." }
+      "tenTowns": { "name": "10 towns", "hint": "Visit ten different towns." },
+      "nature": { "name": "Into the wild", "hint": "Complete a quest step in a park, a forest or by a lake." },
+      "fiveQuests": { "name": "Five quests", "hint": "Complete five quests to the end." },
+      "threeWeekends": { "name": "Three weekends running", "hint": "Go on a quest three weeks in a row." },
+      "registered": { "name": "A local now", "hint": "Tick the address registration (Anmeldung) in “First 30 days”." }
+    },
+    "gadgets": "Wander's gadgets",
+    "gadgetAt": "from level {{level}}",
+    "newGadget": "Wander got: {{name}}!",
+    "gadget": {
+      "compass": { "name": "Compass", "text": "Never mixes up north with the north station." },
+      "hatScreen": { "name": "Cap screen", "text": "Shows the traveller's pulse and the train times." },
+      "rocketBoots": { "name": "Rocket boots", "text": "A 4-minute change? He'll make it." },
+      "drone": { "name": "Scout drone", "text": "Flies ahead and looks for the best view." },
+      "cape": { "name": "Legend's cape", "text": "Worn only by those who crossed half of Hesse on the D-Ticket." }
     },
     "earned": "earned",
     "locked": "not yet",

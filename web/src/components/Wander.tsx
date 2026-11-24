@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { WANDER_ART, type WanderMood } from './wanderArt'
+import { gadgetsAt, levelOf, totalXp, useProgress, type Gadget } from '../lib/progress'
+import { wearing, type WanderMood } from './wanderArt'
 
 export type { WanderMood }
 
@@ -10,22 +11,30 @@ type Props = {
   /** A gentle bob - off for people who asked the system for less motion (index.css). */
   animated?: boolean
   className?: string
+  /** What he wears; by default the gadgets of the player's level. */
+  gadgets?: readonly Gadget[]
 }
 
-/** Вандер in one of his 11 moods. The art is our own constant markup (wanderArt.ts), never user data. */
-export function Wander({ mood, size = 120, animated = true, className = '' }: Props) {
+/**
+ * Вандер in one of his 11 moods, with the gadgets earned so far. The art is our own constant markup (wanderArt.ts),
+ * never user data.
+ */
+export function Wander({ mood, size = 120, animated = true, className = '', gadgets }: Props) {
   const { t } = useTranslation()
+  const progress = useProgress()
+  const worn = gadgets ?? gadgetsAt(levelOf(totalXp(progress)).level)
   return (
     <svg
       role="img"
       aria-label={t(`wander.alt.${mood}`)}
       data-mood={mood}
+      data-gadgets={worn.join(' ') || undefined}
       viewBox="0 0 200 260"
       width={(size * 200) / 260}
       height={size}
       fill="none"
       className={`shrink-0 overflow-visible ${animated ? 'motion-safe:animate-bob' : ''} ${className}`}
-      dangerouslySetInnerHTML={{ __html: WANDER_ART[mood] }}
+      dangerouslySetInnerHTML={{ __html: wearing(mood, worn) }}
     />
   )
 }
