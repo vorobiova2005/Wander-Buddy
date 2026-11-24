@@ -71,6 +71,20 @@ export function fakeApi(over: { verdict?: VerdictAnswer; destinations?: Destinat
     }
     if (url.startsWith('/api/verdict')) return json({ ok: true, ...(over.verdict ?? verdict) })
     if (url.startsWith('/api/settling/plan')) return json({ ok: true, steps: settlingSteps })
+    if (url.startsWith('/api/settling/week')) {
+      return json({
+        ok: true,
+        by: 'ai',
+        ai: { status: 'ok', problems: [] },
+        week: {
+          line: 'Цей тиждень - для паперів, наступний - для пригод!',
+          days: [
+            { date: '2030-09-23', steps: ['landlord-confirmation'], tip: 'Попроси підтвердження в орендодавця одразу.' },
+            { date: '2030-09-24', steps: ['registration'], tip: 'Бронюй запис у Bürgerbüro зранку.' },
+          ],
+        },
+      })
+    }
     return json({ ok: false, error: { code: 'not_found', message: url } }, 404)
   }
 }

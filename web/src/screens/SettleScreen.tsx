@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
-import type { PlannedStep } from '../api/types'
+import type { PlannedStep, WeekAnswer } from '../api/types'
 import { Wander } from '../components/Wander'
 import { Button, Card, Chip, ScreenTitle } from '../components/ui'
 import { saveProgress, setSettlingProfile, toggleSettlingStep, useProgress, type SettlingProfile } from '../lib/progress'
@@ -136,9 +136,15 @@ function Plan({ profile, onEdit }: { profile: SettlingProfile; onEdit: () => voi
     return (
       <div className="space-y-3">
         <p role="alert">{t('settle.failed')}</p>
-        <Button variant="secondary" onClick={retry}>
-          {t('settle.retry')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={retry}>
+            {t('settle.retry')}
+          </Button>
+          {/* A profile the server refuses (an edited date) must not lock the screen. */}
+          <Button variant="secondary" onClick={onEdit}>
+            {t('settle.edit')}
+          </Button>
+        </div>
       </div>
     )
   }
@@ -210,10 +216,94 @@ function Plan({ profile, onEdit }: { profile: SettlingProfile; onEdit: () => voi
         })}
       </ol>
 
+      {next && <Week profile={profile} done={steps.filter((s) => done(s.id)).map((s) => s.id)} title={title} />}
+
       <p className="text-[12px] text-ink-muted">{t('settle.guide')}</p>
       <Button variant="secondary" onClick={onEdit}>
         {t('settle.edit')}
       </Button>
     </>
+  )
+}
+
+// ---- the week ---------------------------------------------------------------------------------------
+
+type WeekLoad = { status: 'idle' } | { status: 'loading' } | { status: 'error' } | { status: 'ok'; answer: WeekAnswer; done: string }
+
+/**
+ * The next seven days, laid out by the AI and checked by the server (or by the rules when the AI cannot help).
+ * Asked on a tap - an AI call is not made just by opening the screen. Ticks made since → "Оновити план".
+ */
+function Week({ profile, done, title }: { profile: SettlingProfile; done: string[]; title: (id: string) => string }) {
+  const { t } = useTranslation()
+  const [load, setLoad] = useState<WeekLoad>({ status: 'idle' })
+  const doneKey = done.join(',')
+  const ask = () => {
+    setLoad({ status: 'loading' })
+    api.settlingWeek(profile, done).then(
+      (answer) => setLoad({ status: 'ok', answer, done: doneKey }),
+      () => setLoad({ status: 'error' }),
+    )
+  }
+  const stale = load.status === 'ok' && load.done !== doneKey
+  return (
+    <section aria-labelledby="week">
+      <Card className="space-y-4 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="week" className="text-[17px] leading-[22px] font-medium">
+          {t('settle.week.title')}
+        </h2>
+        {/* Stays while loading (disabled), so a keyboard's focus is not lost. */}
+        <Button
+          variant={load.status === 'ok' && !stale ? 'secondary' : 'primary'}
+          onClick={ask}
+          disabled={load.status === 'loading'}
+          aria-busy={load.status === 'loading'}
+        >
+          {load.status === 'ok' ? t('settle.week.again') : t('settle.week.ask')}
+        </Button>
+      </div>
+      {load.status === 'idle' && <p className="text-[13px] leading-[18px] text-ink-muted">{t('settle.week.intro')}</p>}
+      {load.status === 'loading' && (
+        <p role="status" className="text-ink-muted">
+          {t('settle.week.loading')}
+        </p>
+      )}
+      {load.status === 'error' && <p role="alert">{t('settle.week.failed')}</p>}
+      {load.status === 'ok' && (
+        <>
+          {stale && <p className="text-[13px] font-semibold">{t('settle.week.stale')}</p>}
+          {load.answer.ai.status === 'not_yet' ? (
+            <p className="text-[13px] text-ink-muted">{t('settle.week.notYet', { day: shortDay(profile.arrival) })}</p>
+          ) : load.answer.ai.status === 'infeasible' ? (
+            <p className="text-[13px] font-semibold">{t('settle.week.tooMuch')}</p>
+          ) : (
+            load.answer.by === 'rules' && <p className="text-[13px] text-ink-muted">{t('settle.week.byRules')}</p>
+          )}
+          {load.answer.week.line && (
+            <div className="flex items-center gap-3">
+              <Wander mood="happy" size={56} />
+              <p className="font-semibold">{load.answer.week.line}</p>
+            </div>
+          )}
+          <ol className="space-y-3">
+            {load.answer.week.days.map((d) => (
+              <li key={d.date} className="space-y-1 border-l-4 border-primary-soft pl-3">
+                <h3 className="font-bold">{shortDay(d.date)}</h3>
+                <ul className="list-disc pl-5 text-[15px] leading-[20px]">
+                  {d.steps.map((id) => (
+                    <li key={id} className={done.includes(id) ? 'text-ink-muted line-through' : ''}>
+                      {title(id)}
+                    </li>
+                  ))}
+                </ul>
+                {d.tip && <p className="text-[13px] leading-[18px] text-ink-muted">{d.tip}</p>}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      </Card>
+    </section>
   )
 }

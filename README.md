@@ -43,7 +43,7 @@ a free Saturday, and no idea which of the towns around you are worth the trip.
 | 🤖 AI verdict | top 3, plan for the day as a quest, checked JSON with a fallback ([`docs/ai-verdict.md`](docs/ai-verdict.md)) | ✅ done |
 | 🗺️ UI | Figma mockups (phone + desktop) · web app: search, results on a map, quest with XP, progress; Вандер in 11 moods ([`docs/ui.md`](docs/ui.md)) | ✅ done |
 | 👤 Accounts | email + password or Google, progress on every device; PostgreSQL ([`docs/accounts.md`](docs/accounts.md)) | ✅ done (Google: setup pending) |
-| 🧳 The first 30 days | settling in Germany as a graph: topological order, deadlines from the law pulled back along dependencies ([`docs/settling.md`](docs/settling.md)) | 🚧 plan + screen done, AI week plan next |
+| 🧳 The first 30 days | settling in Germany as a graph: topological order, deadlines from the law pulled back along dependencies ([`docs/settling.md`](docs/settling.md)) | ✅ done |
 | 📏 Measurements | ~10 routes checked against bahn.de, response time with and without cache | 🔜 |
 
 ## 🛠️ Tech stack

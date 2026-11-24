@@ -312,7 +312,7 @@ export function verdictFlags(v: Verdict, candidates: Candidate[], origin?: strin
 }
 
 /** Letters of Russian that Ukrainian has not (ё ы э ъ): a text with them is not Ukrainian ("Лаутершлёсчен"). */
-const NOT_UKRAINIAN = /[ёЁыЫэЭъЪ]/
+export const NOT_UKRAINIAN = /[ёЁыЫэЭъЪ]/
 
 /** The fields whose text has letters that Ukrainian does not use - asked again, like a wrong id. */
 function nonUkrainianLetters(v: Verdict): string[] {

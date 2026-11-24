@@ -104,6 +104,13 @@ export type AccountUser = {
   google: boolean
 }
 
+/** The next seven days of "the first 30 days" (server/src/settling-week.ts). `by: 'rules'` - not the AI's. */
+export type WeekAnswer = {
+  week: { days: { date: string; steps: string[]; tip: string }[]; line: string }
+  by: 'ai' | 'rules'
+  ai: { status: string; problems: string[] }
+}
+
 /** One step of "the first 30 days" in order (server/src/settling.ts `PlannedStep`). */
 export type PlannedStep = {
   id: string

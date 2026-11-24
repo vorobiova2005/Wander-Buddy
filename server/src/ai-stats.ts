@@ -8,6 +8,8 @@ import type { AiStatus } from './verdict.js'
  * One JSON line per verdict in the state folder (a Docker volume in production); read back by /api/admin/ai-stats.
  */
 export type AiStatsEntry = {
+  /** What was asked: a trip verdict (absent - the older lines) or the week plan of "the first 30 days". */
+  kind?: 'verdict' | 'week'
   at: string
   provider: string | null
   model: string | null
@@ -43,6 +45,14 @@ const REASONS: [RegExp, string][] = [
   [/not Ukrainian/, 'not_ukrainian'],
   [/temperature/, 'temperature'],
   [/did not answer in time/, 'timeout'],
+  // The week plans of "the first 30 days" (kind: "week").
+  [/unknown step id/, 'unknown_step'],
+  [/is already done/, 'done_step'],
+  [/is planned twice/, 'duplicate_step'],
+  [/which it needs|neither done nor planned/, 'needs_order'],
+  [/after its deadline/, 'deadline'],
+  [/is due by .* but is not planned/, 'missing_step'],
+  [/not a day of this week|days must be in order/, 'bad_day'],
   [/^(\(root\)|[\w.]+): /, 'schema'],
 ]
 

@@ -9,7 +9,8 @@ import type { DestinationService } from './destinations.js'
 import type { ReachabilityQuery, ReachabilityService } from './reachability.js'
 import type { VerdictService } from './verdict.js'
 import { BusyError } from './cache.js'
-import { settlingPlan } from './settling.js'
+import { settlingPlan, STEPS, type SettlingProfile } from './settling.js'
+import type { SettlingWeekService } from './settling-week.js'
 import { addDays, isValidDateTime, todayIn, zonedTimeToUtc } from './time.js'
 import { UpstreamError } from './transit/types.js'
 import { APP_VERSION } from './version.js'
@@ -49,6 +50,8 @@ export function createApp(
     /** The AI research log and the token that guards it (ADMIN_TOKEN); both needed for /api/admin/ai-stats. */
     aiStats?: Pick<AiStatsLog, 'read'>
     adminToken?: string
+    /** The AI's week plan of "the first 30 days". */
+    settlingWeek?: SettlingWeekService
     /** Accounts (a database is configured): /api/auth/* and /api/progress; Google only with its client. */
     accounts?: AccountService
     google?: GoogleConfig
@@ -67,22 +70,37 @@ export function createApp(
 
   // "The first 30 days": the settling-in steps for a profile, in order, with due dates (docs/settling.md).
   // GET /api/settling/plan?arrival=YYYY-MM-DD&semesterStart=YYYY-MM-DD&citizenship=eu|non_eu&erasmus=true[&visaEnd=]
-  api.get('/settling/plan', (c) => {
-    const q = c.req.query()
+  const settlingProfile = (q: Record<string, string>): SettlingProfile | ApiError => {
     const isDate = (d: string | undefined) => d !== undefined && isValidDateTime(d, '12:00')
     if (!isDate(q.arrival) || !isDate(q.semesterStart) || (q.visaEnd !== undefined && !isDate(q.visaEnd))) {
-      return c.json(apiError('bad_request', 'arrival, semesterStart (and visaEnd) must be real YYYY-MM-DD dates'), 400)
+      return apiError('bad_request', 'arrival, semesterStart (and visaEnd) must be real YYYY-MM-DD dates')
     }
-    if (q.citizenship !== 'eu' && q.citizenship !== 'non_eu') return c.json(apiError('bad_request', 'citizenship must be eu or non_eu'), 400)
-    const steps = settlingPlan({
+    if (q.citizenship !== 'eu' && q.citizenship !== 'non_eu') return apiError('bad_request', 'citizenship must be eu or non_eu')
+    return {
       arrival: q.arrival,
       semesterStart: q.semesterStart,
       citizenship: q.citizenship,
       erasmus: q.erasmus === 'true',
       ...(q.citizenship === 'non_eu' && q.visaEnd ? { visaEnd: q.visaEnd } : {}),
-    })
-    return c.json({ ok: true, steps })
+    }
+  }
+  api.get('/settling/plan', (c) => {
+    const profile = settlingProfile(c.req.query())
+    if ('ok' in profile) return c.json(profile, 400)
+    return c.json({ ok: true, steps: settlingPlan(profile) })
   })
+
+  // The next seven days laid out by the AI, checked against the graph (or by the rules): GET /api/settling/week?<profile>&done=id,id
+  const week = options.settlingWeek
+  if (week) {
+    const known = new Set(STEPS.map((s) => s.id))
+    api.get('/settling/week', async (c) => {
+      const profile = settlingProfile(c.req.query())
+      if ('ok' in profile) return c.json(profile, 400)
+      const done = new Set((c.req.query('done') ?? '').split(',').filter((id) => known.has(id)))
+      return c.json({ ok: true, ...(await week.week(profile, done)) })
+    })
+  }
 
   const reach = options.reachability
   const today = options.today ?? (() => todayIn())
@@ -184,7 +202,9 @@ export function createApp(
       const days = c.req.query('days') === undefined ? 7 : Number(c.req.query('days'))
       if (!Number.isInteger(days) || days < 1 || days > 365) return c.json(apiError('bad_request', 'days must be an integer 1-365'), 400)
       const from = new Date(Date.now() - days * 86_400_000).toISOString()
-      return c.json({ ok: true, ...summarize(aiStats.read(from), from) })
+      // The trip verdicts (the research question) by default; ?kind=week - the week plans of "the first 30 days".
+      const kind = c.req.query('kind') === 'week' ? 'week' : 'verdict'
+      return c.json({ ok: true, kind, ...summarize(aiStats.read(from).filter((e) => (e.kind ?? 'verdict') === kind), from) })
     })
   }
 

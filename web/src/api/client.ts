@@ -1,5 +1,5 @@
 import type { SettlingProfile } from '../lib/progress'
-import type { AccountUser, Destinations, PlannedStep, Station, VerdictAnswer } from './types'
+import type { AccountUser, Destinations, PlannedStep, Station, VerdictAnswer, WeekAnswer } from './types'
 
 /** What the user searched for; it is also the URL of the results (lib/router.ts), so a search can be shared. */
 export type Search = {
@@ -75,11 +75,16 @@ export const api = {
   destinations: (s: Search, signal?: AbortSignal) =>
     get<Destinations>(`/api/destinations?${searchParams(s)}`, signal),
   verdict: (s: Search, signal?: AbortSignal) => get<VerdictAnswer>(`/api/verdict?${searchParams(s)}`, signal),
-  settlingPlan: (p: SettlingProfile, signal?: AbortSignal) => {
-    const q = new URLSearchParams({ arrival: p.arrival, semesterStart: p.semesterStart, citizenship: p.citizenship, erasmus: String(p.erasmus) })
-    if (p.citizenship === 'non_eu' && p.visaEnd) q.set('visaEnd', p.visaEnd)
-    return get<{ steps: PlannedStep[] }>(`/api/settling/plan?${q}`, signal).then((b) => b.steps)
-  },
+  settlingPlan: (p: SettlingProfile, signal?: AbortSignal) =>
+    get<{ steps: PlannedStep[] }>(`/api/settling/plan?${profileParams(p)}`, signal).then((b) => b.steps),
+  settlingWeek: (p: SettlingProfile, done: string[], signal?: AbortSignal) =>
+    get<WeekAnswer>(`/api/settling/week?${profileParams(p)}&done=${encodeURIComponent(done.join(','))}`, signal),
+}
+
+function profileParams(p: SettlingProfile): URLSearchParams {
+  const q = new URLSearchParams({ arrival: p.arrival, semesterStart: p.semesterStart, citizenship: p.citizenship, erasmus: String(p.erasmus) })
+  if (p.citizenship === 'non_eu' && p.visaEnd) q.set('visaEnd', p.visaEnd)
+  return q
 }
 
 type SignedIn = { user: AccountUser }

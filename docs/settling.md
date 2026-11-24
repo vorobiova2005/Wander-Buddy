@@ -59,7 +59,48 @@ deadline came earlier ("від цього залежить «Дозвіл на �
 A tick can be taken back. Ticks and the profile live in the progress (`settling` in `web/src/lib/progress.ts`) -
 signed in, on every device: two devices are merged step by step, the later change wins (an untick too).
 
+## The week plan - by the AI, checked against the graph
+
+"План на тиждень" (asked on a tap): the AI lays the open steps out over the next seven days with a tip per day and a
+line of Вандер (`server/src/settling-week.ts`). As with the trip verdict ([ai-verdict.md](ai-verdict.md)) its answer is
+**checked before anyone sees it** (`checkWeek`):
+
+| Rule | Problem text |
+| --- | --- |
+| JSON and the schema (`WeekSchema`: ≤ 7 days, ≤ 3 steps a day, a tip, a line) | `the answer is not JSON`, `days.0.steps: …` |
+| only open steps, each once | `unknown step id`, `already done`, `planned twice` |
+| a step after every step it needs (an earlier day, or earlier the same day) | `planned before "x", which it needs`, `neither done nor planned` |
+| no step after its deadline | `after its deadline` |
+| every step due this week is planned - an overdue one too | `due by … but is not planned` |
+| only real days of the window, in order (`2026-11-31` is between 28.11 and 04.12 as text - and no day) | `not a day of this week`, `in order` |
+| Ukrainian (no ё, ы, э, ъ) | `not Ukrainian` |
+
+**The window** is today … today + 6, but never before the moving-in day: steps are not planned while the student is
+still at home; moving in after this week → `not_yet`, nothing is asked.
+
+**Is any valid week possible?** Each step gets a deadline inside the window (its due day; an overdue one - this
+week; one due later - none) pulled back along its needs. Then *earliest deadline first* with three places a day is
+exact (one day per step, a need may come earlier the same day, a need is never due after its step). When even that
+fails - a late start, more overdue than three a day can hold - the AI is **not asked** (`infeasible`): no answer could
+pass, and its "failure" would distort the research numbers. The screen says what fits and that the rest is next week.
+
+A wrong answer is sent back once with its problems; a second wrong one, no AI, or too many calls → **our plan**
+(`rulesWeek`): day by day the overdue first, then by deadline, then what is due later while there is room - but a step
+is taken only if every deadline after it can still be kept, so the overdue never push out a step due today. Two a day,
+three only when the deadlines need it. A test walks ~5 000 states (profiles × semesters × visas × days × steps done):
+wherever a valid week exists, `checkWeek` accepts ours.
+An empty day is a day of rest: allowed, not shown. Each ask is logged in the AI research log with `kind: "week"`
+(`npm run stats -w server -- 7 week`, reasons `unknown_step`, `needs_order`, `deadline`, `missing_step`, `bad_day` …);
+the trip-verdict numbers stay separate. Answers are cached 6 h per
+(today, profile, steps done); a plan by the rules - 2 min. At most 10 AI calls a minute for week plans.
+
+**First real answers (24.11.2026, `openai/gpt-oss-120b`, Docker):** with "at least one step a day" in the schema,
+2 of 3 asks failed twice - the model leaves a day of rest. The rule was ours, not the student's: dropped; then 5 of 5
+asks accepted at the first try, 1.5-2.4 s each.
+
 ## API
 
 `GET /api/settling/plan?arrival=YYYY-MM-DD&semesterStart=YYYY-MM-DD&citizenship=eu|non_eu&erasmus=true[&visaEnd=YYYY-MM-DD]`
 → `{ ok, steps: [{ id, needs, due, kind, pulled, ownDue, source? }] }` in order; a malformed date or citizenship → 400.
+
+`GET /api/settling/week?<the same profile>&done=id,id` → `{ ok, week: { days: [{ date, steps, tip }], line }, by: "ai" | "rules", ai: { status, problems } }`.

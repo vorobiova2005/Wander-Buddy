@@ -36,6 +36,16 @@ const candidates: Candidate[] = [
 
 const withComparison = (comparison: string) => JSON.stringify({ ...verdict, comparison })
 
+describe('reasons of the week plans', () => {
+  it.each([
+    ['unknown step id "x"', 'unknown_step'],
+    ['step "a" is planned before "b", which it needs', 'needs_order'],
+    ['step "a" is planned on 2026-09-25, after its deadline 2026-09-23', 'deadline'],
+    ['step "a" is due by 2026-09-23 but is not planned', 'missing_step'],
+    ['day 2026-11-31 is not a day of this week (2026-11-28..2026-12-04)', 'bad_day'],
+  ])('%s → %s', (problem, reason) => expect(reasonOf(problem)).toBe(reason))
+})
+
 describe('checkVerdict - temperatures as in the forecast', () => {
   it('accepts temperatures within the forecast ± 2°', () => {
     expect(checkVerdict(JSON.stringify(verdict), candidates).problems).toEqual([])

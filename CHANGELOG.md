@@ -34,6 +34,9 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
   as a graph - ordered by dependencies and urgency (Kahn's topological sort), each due by the law, the programme or
   our advice, with sources; a deadline is pulled earlier when a step that needs it is due sooner. `GET /api/settling/plan`.
   Ticks and the profile are kept with the progress (and in the account).
+- 🗓️ "План на тиждень": the AI lays the open steps over the next 7 days with tips; the server checks the plan against
+  the graph (needs first, deadlines, nothing due left out, ≤ 3 a day, Ukrainian) and asks once more, else plans by
+  the rules. `GET /api/settling/week`; logged as `kind: "week"` in the AI research log (`npm run stats -w server -- 7 week`).
 
 ### 🐛 Fixed
 - 🚉 A station picked from the suggestions as is ("Kassel Hbf") is found: the station search answers it as

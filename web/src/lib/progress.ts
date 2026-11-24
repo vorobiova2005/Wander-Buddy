@@ -186,7 +186,9 @@ export function toggleSettlingStep(p: Progress, id: string, now: Date = new Date
   return { ...p, settling: { ...settling, steps: { ...settling.steps, [id]: { done, at: now.toISOString() } } } }
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/
+const DATE_TEXT = /^\d{4}-\d{2}-\d{2}$/
+/** A real day ("2026-02-30" is not): the server refuses the plan of a profile with a day that does not exist. */
+const isDay = (d: unknown): d is string => isText(d) && DATE_TEXT.test(d) && new Date(`${d}T12:00:00Z`).toISOString().slice(0, 10) === d
 
 /** The stored settling made safe: a broken profile or step is dropped. */
 function cleanSettling(x: unknown): Settling | undefined {
@@ -197,9 +199,9 @@ function cleanSettling(x: unknown): Settling | undefined {
   }
   const p = x.profile
   const profile =
-    isObject(p) && isText(p.arrival) && DATE.test(p.arrival) && isText(p.semesterStart) && DATE.test(p.semesterStart) &&
+    isObject(p) && isDay(p.arrival) && isDay(p.semesterStart) &&
     (p.citizenship === 'eu' || p.citizenship === 'non_eu') && typeof p.erasmus === 'boolean' && isText(p.updatedAt) &&
-    (p.visaEnd === undefined || (isText(p.visaEnd) && DATE.test(p.visaEnd)))
+    (p.visaEnd === undefined || isDay(p.visaEnd))
       ? {
           arrival: p.arrival,
           semesterStart: p.semesterStart,

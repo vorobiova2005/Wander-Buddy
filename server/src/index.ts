@@ -8,6 +8,8 @@ import { createAiProvider } from './ai/index.js'
 import { AccountService } from './accounts.js'
 import { AiStatsLog } from './ai-stats.js'
 import { createPgDb, migrate } from './db.js'
+import { SettlingWeekService } from './settling-week.js'
+import { todayIn } from './time.js'
 import { ReachabilityService } from './reachability.js'
 import { VerdictService } from './verdict.js'
 import { createLocalityResolver, createTransitProvider, type Locality } from './transit/index.js'
@@ -42,6 +44,7 @@ const ai = createAiProvider()
 // Every verdict asked of the AI - tries, problems, outcome (the diploma's research log); read via /api/admin/ai-stats.
 const aiStats = new AiStatsLog(join(stateDir, 'ai-stats.v1.jsonl'))
 const verdicts = new VerdictService({ destinations, ai, stats: aiStats })
+const settlingWeek = new SettlingWeekService({ ai, stats: aiStats, today: () => todayIn() })
 // Unset or empty: no admin routes at all.
 const adminToken = process.env.ADMIN_TOKEN?.trim() || undefined
 
@@ -71,6 +74,7 @@ const app = createApp({
   verdicts,
   aiStats,
   adminToken,
+  settlingWeek,
   accounts,
   google,
   publicOrigin: new URL(publicUrl).origin,
