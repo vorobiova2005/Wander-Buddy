@@ -49,6 +49,13 @@ dropped, the rest is kept. When the browser does not store anything (private mod
 Квест and Прогрес screens say that the progress ends with the tab. If a screen still crashes, an error screen
 (`ErrorBoundary`) offers "Оновити сторінку" and "Почати прогрес заново" (clears the stored progress).
 
+**Languages (diploma):** Ukrainian and English - `web/src/i18n/locales/{uk,en}.json`, the switch "Українська /
+English" in the footer of every screen; the choice is kept in this browser (`wb.lang`), Ukrainian for anyone new.
+Dates and numbers follow it (`appLocale()` in `web/src/lib/time.ts`: uk-UA / en-GB), `<html lang>` too. The page titles
+and link previews the server renders stay Ukrainian; the tab title switches with the app. Checked by
+`src/i18n/locales.test.ts` (the same texts, placeholders and plural forms in both, no Cyrillic in English) and
+`e2e/english.spec.ts` (every screen in English, not one Ukrainian word on the page or in its labels).
+
 **Levels:** level n starts at 25·n·(n−1) XP (0, 50, 150, 300, 500, 750 …) - the first quest (≈ 90 XP) brings
 level 2. Titles: Новачок, Пасажир, Мандрівник, Дослідник, Слідопит, Легенда D-Ticket.
 **Badges:** Перший потяг (a first step), Замки й мури (a historic or architecture place), Під дощем (a step on a

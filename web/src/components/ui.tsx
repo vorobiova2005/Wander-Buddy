@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { splitMinutes } from '../lib/time'
+import { appLocale, splitMinutes } from '../lib/time'
 
 /** Buttons, chips and cards of the Figma components page - the tokens live in index.css. */
 
@@ -76,8 +76,8 @@ export function useDuration() {
 }
 
 /** Numbers in the Ukrainian way: 62,8. */
-export const formatScore = (n: number) => new Intl.NumberFormat('uk-UA', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n)
-export const formatInt = (n: number) => new Intl.NumberFormat('uk-UA').format(n)
+export const formatScore = (n: number) => new Intl.NumberFormat(appLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n)
+export const formatInt = (n: number) => new Intl.NumberFormat(appLocale()).format(n)
 
 /** The page title of a screen, with an optional back link above it. */
 export function ScreenTitle({ children, sub }: { children: ReactNode; sub?: ReactNode }) {

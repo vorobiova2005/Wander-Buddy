@@ -1,0 +1,492 @@
+{
+  "app": {
+    "title": "Wander Buddy",
+    "tagline": "Where to go for the weekend by regional transport",
+    "version": "Version {{version}}",
+    "skip": "Skip to content",
+    "attribution": {
+      "transit": "Timetables: Transitous",
+      "weather": "Weather: Open-Meteo.com",
+      "places": "Places: OpenTripMap",
+      "osm": "© OpenStreetMap contributors"
+    },
+    "titles": { "search": "Where to go", "results": "Trips", "quest": "Quest", "questTown": "Quest: {{town}}", "progress": "My progress", "account": "Account", "settle": "First 30 days" },
+    "descriptions": {
+      "search": "A day trip with the Deutschland-Ticket: reachable towns, weather, places to see and a plan for the day by Wander.",
+      "results": "Where to go from {{origin}} · {{day}} · {{time}} · {{limit}}: towns, weather and Wander's top 3.",
+      "quest": "A day in {{town}} - a quest by Wander: {{day}}, leaving at {{time}}.",
+      "progress": "Level, experience, badges and the towns visited.",
+      "account": "Sign in to Wander Buddy: your progress on your phone and laptop.",
+      "settle": "Your first 30 days in Germany: registration, insurance, bank, enrollment - in the right order, with deadlines."
+    },
+    "error": {
+      "title": "Something broke",
+      "text": "The app ran into an error. Reload the page, and if that does not help, start your progress over.",
+      "reload": "Reload the page",
+      "reset": "Start progress over"
+    },
+    "language": "Language",
+    "languageName": { "uk": "Українська", "en": "English" }
+  },
+  "nav": {
+    "label": "Sections",
+    "search": "Search",
+    "map": "Map",
+    "settle": "30 days",
+    "progress": "Progress",
+    "level": "Level {{level}}",
+    "levelXp": "Level {{level}} · {{xp}} XP"
+  },
+  "unit": {
+    "minutes": "{{m}} min",
+    "hours": "{{h}} h",
+    "hoursMinutes": "{{h}} h {{m}} min",
+    "upTo": "up to {{value}}",
+    "transfers_zero": "no transfers",
+    "transfers_one": "{{count}} transfer",
+    "transfers_other": "{{count}} transfers",
+    "towns_one": "{{count}} town",
+    "towns_other": "{{count}} towns",
+    "places_one": "{{count}} place",
+    "places_other": "{{count}} places",
+    "sunshine": "{{h}} h of sun",
+    "score": "points",
+    "rain": "rain {{p}} %"
+  },
+  "weather": {
+    "unknown": "weather unknown",
+    "outOfRange": "no forecast yet",
+    "kind": {
+      "clear": "clear",
+      "partly": "partly cloudy",
+      "cloudy": "cloudy",
+      "fog": "fog",
+      "drizzle": "drizzle",
+      "rain": "rain",
+      "snow": "snow",
+      "showers": "showers",
+      "storm": "thunderstorm",
+      "unknown": "weather"
+    }
+  },
+  "search": {
+    "title": "Where to go this weekend?",
+    "lead": "Pick a town, a day and how long you want to travel - Wander finds where the Deutschland-Ticket gets you in time, compares the weather and the sights, and makes a quest for the day.",
+    "from": "From",
+    "fromPlaceholder": "E.g. Fulda",
+    "here": "I'm here",
+    "hereBusy": "Locating…",
+    "hereDenied": "No access to your location. Allow it in the browser or type a town.",
+    "hereTimeout": "Could not find you in time. Try again or type a town.",
+    "hereUnavailable": "Could not find where you are. Type a town.",
+    "hereUnsupported": "This browser does not share your location - type a town.",
+    "suggestions": "Stations",
+    "when": "When",
+    "todayDate": "Today · {{date}}",
+    "otherDate": "Another date",
+    "date": "Date",
+    "departAt": "Leave at",
+    "howLong": "Time on the way",
+    "submit": "Find trips",
+    "fromEmpty": "Type where we start from, or tap «I'm here».",
+    "berlinTime": "German time",
+    "note": "Regional transport: RE, RB, S-Bahn, buses - everything the Deutschland-Ticket covers.",
+    "how": {
+      "reach": { "title": "Where you get in time", "text": "Towns you reach by regional transport within your time." },
+      "weather": { "title": "Weather and sights", "text": "The forecast for the trip day and what to see there." },
+      "quest": { "title": "A quest for the day", "text": "Wander makes a plan with experience for every step." }
+    }
+  },
+  "results": {
+    "title": "Where to go",
+    "back": "New search",
+    "meta": "{{origin}} · {{day}} · {{time}} · {{limit}}",
+    "myPlace": "My location",
+    "top3": "Wander's top 3",
+    "top3Formula": "Top 3 by points",
+    "aiThinking": "Wander is comparing the towns and making a plan…",
+    "aiOff": "The AI's advice is not available right now - here are the best towns by the formula. Wander made the quest himself.",
+    "comparison": "How they differ",
+    "warnings": "Keep in mind",
+    "checkTrainBack": "Check the train back before you leave.",
+    "more_one": "{{count}} more town",
+    "more_other": "{{count}} more towns",
+    "less": "Show less",
+    "others": "Other options",
+    "arrival": "arrives {{time}}",
+    "openQuest": "Open the quest in {{city}}",
+    "rank": "Place {{rank}}:",
+    "aiFailed": "Wander could not reach the AI right now - here are the best towns by the formula.",
+    "aiRetry": "Ask the AI again",
+    "map": "Map of reachable towns",
+    "legend": {
+      "title": "On the map",
+      "origin": "where you start",
+      "top": "top 3",
+      "candidate": "more options",
+      "other": "other reachable towns",
+      "hint": "Tap a town to open its quest"
+    },
+    "empty": "Nowhere to go in this time. Allow more time on the way or pick another day.",
+    "error": {
+      "origin_not_found": "Could not find this station. Check the name or pick one from the list.",
+      "upstream_unavailable": "A data source is not answering right now. Try again in a minute.",
+      "network": "No connection to the server. Check your internet and try again.",
+      "origin_outside": "The search works within Germany only. Pick a town or station in Germany.",
+      "date_out_of_range": "This day is over or still too far ahead. Pick a date within 60 days.",
+      "busy": "Too many new searches right now. Try again in a minute.",
+      "other": "Something went wrong. Try again."
+    },
+    "retry": "Try again",
+    "dataGaps": "Some data could not be fetched - those towns were rated as average."
+  },
+  "quest": {
+    "back": "Top 3",
+    "title": "Quest: {{title}}",
+    "count": "{{done}} / {{total}} · +{{xp}} XP",
+    "markNext": "Mark the step done",
+    "hint": "Step done? Tap it and the experience is yours. Tap again to undo.",
+    "allDone": "Quest complete! 🎉",
+    "status": {
+      "towns": "Finding where you can go…",
+      "verdict": "Found: {{towns}}. Wander is preparing his advice…",
+      "ready": "Ready: {{towns}}, Wander's advice is on the screen.",
+      "readyNoAi": "Ready: {{towns}}. The AI's advice is not available.",
+      "failed": "Could not find any trips."
+    },
+    "bahn": "Timetable back on bahn.de",
+    "byAi": "The AI made this plan from the town's data.",
+    "byWander": "Wander made this plan from the town's sights.",
+    "byWanderNoAi": "The AI is not available right now - Wander made this plan from the town's sights.",
+    "done": "Done",
+    "notFound": "This town is not in the search results.",
+    "toResults": "To the results",
+    "map": "Quest map",
+    "generated": {
+      "title": "A day in {{city}}",
+      "arrival": "Arrival",
+      "arrivalText": "Get off at {{station}} and head for the centre.",
+      "food": "Coffee break",
+      "foodText": "Take a break: a warm drink and something tasty in a café nearby.",
+      "back": "Back to the station",
+      "backText": "Check the train to {{origin}} and don't be late.",
+      "backTextHome": "Check the train back and don't be late.",
+      "place": {
+        "museum": "Take a look inside - there is plenty to see.",
+        "historic": "Touch history: these old walls remember a lot.",
+        "architecture": "Look up at the facade - it's worth it.",
+        "nature": "Breathe some fresh air and take a photo of the view.",
+        "culture": "A place where local culture lives - drop in.",
+        "food": "Try something local.",
+        "other": "An interesting spot on the map - see what's there."
+      }
+    }
+  },
+  "progress": {
+    "title": "Progress",
+    "notStored": "This browser does not keep your progress (private mode or blocked storage): the experience is gone once the tab is closed.",
+    "together": "Wander and you",
+    "since": "together since {{date}}",
+    "newcomer": "the first trip is still ahead",
+    "levelLine": "Level {{level}} · {{title}}",
+    "xpOf": "{{into}} / {{need}} XP",
+    "towns_one": "town",
+    "towns_other": "towns",
+    "quests_one": "quest",
+    "quests_other": "quests",
+    "xp": "XP",
+    "visited": "Towns visited",
+    "visitedMap": "Map of the towns visited",
+    "visitedEmpty": "Towns appear here once you complete at least one quest step there.",
+    "findFirst": "Find your first trip",
+    "badges": "Badges",
+    "levels": {
+      "novice": "Newcomer",
+      "passenger": "Passenger",
+      "wanderer": "Wanderer",
+      "explorer": "Explorer",
+      "pathfinder": "Pathfinder",
+      "legend": "D-Ticket Legend"
+    },
+    "badge": {
+      "firstTrain": { "name": "First train", "hint": "Complete your first quest step." },
+      "castles": { "name": "Castles and walls", "hint": "Visit a historic site or a landmark of architecture." },
+      "rain": { "name": "In the rain", "hint": "Complete a quest step on a rainy day." },
+      "earlyBird": { "name": "Early bird", "hint": "Set off on a quest before seven in the morning." },
+      "questDone": { "name": "Quest complete", "hint": "Complete every step of one quest." },
+      "tenTowns": { "name": "10 towns", "hint": "Visit ten different towns." }
+    },
+    "earned": "earned",
+    "locked": "not yet",
+    "levelUp": "New level!",
+    "levelUpText": "Level {{level}} - you are now «{{title}}».",
+    "close": "Continue"
+  },
+  "settle": {
+    "title": "First 30 days",
+    "sub": "What to do after moving to Germany - in the right order.",
+    "form": {
+      "title": "Tell us about yourself - and the plan adapts",
+      "arrival": "Moving-in day",
+      "semesterStart": "First day of lectures",
+      "citizenship": "Citizenship",
+      "eu": "An EU country",
+      "nonEu": "Not EU - a residence permit is needed",
+      "visaEnd": "Visa valid until (if you know)",
+      "visaEndHint": "Don't know? Then it is 90 days from moving in, as with a usual national visa.",
+      "erasmus": "I'm on Erasmus+",
+      "save": "Make the plan",
+      "cancel": "Cancel"
+    },
+    "loading": "Making the plan…",
+    "failed": "Could not make the plan.",
+    "retry": "Try again",
+    "done": "{{done}} of {{total}} done",
+    "next": "Next: {{step}}",
+    "allDone": "All done! You're at home here now.",
+    "due": "by {{day}}",
+    "overdue": "overdue - was due {{day}}",
+    "kind": {
+      "law": "Law",
+      "programme": "Programme",
+      "advice": "Advice"
+    },
+    "kindHint": {
+      "law": "A deadline set by law",
+      "programme": "A deadline set by the exchange programme",
+      "advice": "The best time to do it - other steps wait for it"
+    },
+    "pulled": "Earlier than usual: «{{step}}» depends on it",
+    "waiting": "First: {{steps}}",
+    "source": "Where the deadline comes from",
+    "mark": "Mark as done",
+    "unmark": "Undo",
+    "edit": "Change details",
+    "guide": "This is a guide: your town and university may have their own deadlines - check their websites.",
+    "week": {
+      "title": "This week's plan",
+      "intro": "Wander lays the open steps out over the next seven days - no more than three a day and every deadline kept. The server checks his plan before you see it.",
+      "ask": "Make the plan",
+      "again": "Update the plan",
+      "loading": "Wander is sorting the steps into days…",
+      "failed": "Could not make this week's plan. Try again.",
+      "byRules": "This plan follows our rules: Wander could not help just now.",
+      "notYet": "This week's plan appears once moving in ({{day}}) is less than a week away.",
+      "tooMuch": "Not everything overdue fits into one week - here is a plan with the most urgent first. The rest goes into next week.",
+      "stale": "You have ticked something since this plan - update it."
+    },
+    "steps": {
+      "sim-card": {
+        "title": "SIM card",
+        "text": "A German number is needed for the bank, the university and booking appointments. A prepaid card works only after an ID check - bring your passport."
+      },
+      "landlord-confirmation": {
+        "title": "Landlord's confirmation",
+        "text": "Wohnungsgeberbestätigung - a paper from your landlord or hall of residence saying that you live there. Without it your address cannot be registered."
+      },
+      "registration": {
+        "title": "Address registration (Anmeldung)",
+        "text": "At your town's Bürgerbüro - with your passport and the landlord's confirmation. The law gives two weeks from moving in, and free appointments are often days away - book at once."
+      },
+      "health-insurance": {
+        "title": "Health insurance",
+        "text": "EU students usually need just their EHIC card, others a public insurer (TK, AOK…) or a recognised private insurance. The university asks for proof of it to enroll you."
+      },
+      "enrollment": {
+        "title": "Enrollment (Immatrikulation)",
+        "text": "At the international office or the Studierendensekretariat: passport, insurance, the exchange programme's papers. After it - the student card and the ticket."
+      },
+      "student-card": {
+        "title": "Student card",
+        "text": "Your student card: library, canteen, discounts."
+      },
+      "semester-ticket": {
+        "title": "Semester ticket",
+        "text": "At many universities it is already part of the semester fee - the Deutschlandsemesterticket for all regional transport in Germany. Activate it in the app or on the university portal."
+      },
+      "course-registration": {
+        "title": "Course registration",
+        "text": "Choose your courses and sign up for them (and for the exams) on the university portal. Every university has its own deadlines - check them in the first week."
+      },
+      "learning-agreement": {
+        "title": "Learning Agreement changes",
+        "text": "Courses turned out different from the plan? Update your Learning Agreement: under the Erasmus+ rules changes are requested within five weeks of the semester's start."
+      },
+      "bank-account": {
+        "title": "Bank account",
+        "text": "For rent, a side job and the Rundfunkbeitrag. Ordinary banks usually ask for your registration certificate, some online banks open an account without it."
+      },
+      "broadcasting-fee": {
+        "title": "Rundfunkbeitrag",
+        "text": "The public broadcasting fee - one per home: 18.36 € a month, shared between flatmates in a WG. Someone in your flat already pays? Take their contribution number and report it on rundfunkbeitrag.de."
+      },
+      "library-card": {
+        "title": "Library card",
+        "text": "Usually your student card - activate it at the library to borrow books and use the databases."
+      },
+      "residence-permit": {
+        "title": "Residence permit",
+        "text": "At the foreigners' office (Ausländerbehörde), before your visa ends: passport, photo, registration, proof of enrollment, insurance, proof of funds. Apply in time - your visa stays valid while they decide."
+      }
+    }
+  },
+  "account": {
+    "title": "Account",
+    "loading": "Checking your account…",
+    "off": "Accounts are not available right now - your progress is kept in this browser.",
+    "pitch": "Keep your progress in an account - and have it on your phone and your laptop.",
+    "pitchSaved": "The progress from this browser moves into the account.",
+    "signIn": "Sign in",
+    "login": "Sign in",
+    "register": "Sign up",
+    "email": "Email",
+    "password": "Password",
+    "passwordForm": {
+      "title": "Password",
+      "current": "Current password",
+      "next": "New password",
+      "change": "Change password",
+      "set": "Add a password",
+      "changed": "Password changed. You will need to sign in again on your other devices."
+    },
+    "passwordHint": "At least 8 characters",
+    "name": "Name (optional)",
+    "submitLogin": "Sign in",
+    "submitRegister": "Create account",
+    "forgot": "Forgot your password?",
+    "or": "or",
+    "google": "Sign in with Google",
+    "recover": {
+      "title": "New password",
+      "text": "We send no emails - a password is reset with the recovery code you got when you signed up.",
+      "code": "Recovery code",
+      "newPassword": "New password",
+      "submit": "Change password",
+      "back": "Back to sign in"
+    },
+    "code": {
+      "title": "Your recovery code",
+      "text": "We send no emails, so this is the only way back if you forget your password. Keep it - a screenshot, a password manager or a piece of paper. We will not show it again.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "saved": "I have saved the code",
+      "continue": "Continue"
+    },
+    "signedIn": "Account: {{email}}",
+    "sync": {
+      "saving": "Saving your progress…",
+      "saved": "Progress saved in your account",
+      "offline": "No connection - will save as soon as there is one",
+      "failed": "Could not save your progress in the account"
+    },
+    "logout": "Sign out",
+    "logoutEverywhere": "Sign out everywhere",
+    "newCode": {
+      "title": "Recovery code",
+      "text": "Lost your code? Get a new one - the old one stops working.",
+      "button": "Get a new code"
+    },
+    "remove": {
+      "title": "Delete account",
+      "text": "The account and its progress are gone for good. The progress in this browser is cleared too.",
+      "button": "Delete account",
+      "confirm": "Yes, delete for good",
+      "cancel": "Cancel"
+    },
+    "confirmPassword": "Password to confirm",
+    "notice": {
+      "password_cleared": "Google confirmed that the email is yours, so the password someone set for it earlier was removed. You can add a new one below.",
+      "google_failed": "Could not sign in with Google. Try again.",
+      "google_cancelled": "Signing in with Google was cancelled.",
+      "google_email_taken": "An account with this email exists - sign in with its password."
+    },
+    "errors": {
+      "email_taken": "An account with this email exists. Sign in or reset your password.",
+      "bad_credentials": "The email or password does not match.",
+      "no_password": "This account signs in with Google.",
+      "bad_recovery": "The email or recovery code does not match.",
+      "too_many_attempts": "Too many tries. Wait 15 minutes.",
+      "weak_password": "A password has 8 to 128 characters.",
+      "not_saved": "Your progress is not saved in the account yet - check your internet and try again.",
+      "reauth_required": "Sign in with Google again first.",
+      "busy": "Too many sign-ins right now - try again in a minute.",
+      "network": "No connection to the server.",
+      "other": "Something went wrong. Try again."
+    }
+  },
+  "wander": {
+    "alt": {
+      "happy": "Wander smiles",
+      "excited": "Wander waves, thrilled",
+      "thoughtful": "Wander is thinking",
+      "worried": "Wander looks a little worried",
+      "sleepy": "Wander yawns over a coffee",
+      "rainy": "Wander in the rain with an inside-out umbrella",
+      "cold": "Wander shivers in a scarf",
+      "hungry": "Wander holds a giant pretzel",
+      "lost": "Wander stares at an upside-down map",
+      "waiting": "Wander waits, watching his gadget",
+      "celebrating": "Wander celebrates with confetti"
+    },
+    "greeting": "Hi, I'm Wander! Where from and when do we set off? I'll find where the Deutschland-Ticket gets you in time.",
+    "lines": {
+      "happy": [
+        "A route, a good mood, a ticket. What else does happiness need?",
+        "I've packed my backpack already. Twice. Just in case.",
+        "Great plan! My gadget is practically winking."
+      ],
+      "excited": [
+        "What options! The bulb on my antenna is glowing!",
+        "Hold me back - I'm already running to the platform!",
+        "A day like this comes once in a... well, every weekend, but still!"
+      ],
+      "thoughtful": [
+        "Hmm... The towns are almost equal. Let me think while the tea is still warm.",
+        "The points are very close. Choose with your heart - I'm with you.",
+        "Counted three times. My gadget says «draw». My gadget is hiding something."
+      ],
+      "worried": [
+        "The weather won't be gentle. But we're not made of sugar, are we?",
+        "It's a long way - take a power bank and a sandwich. Two sandwiches.",
+        "I'm a little worried. Whatever you do, don't sleep through the train back."
+      ],
+      "sleepy": [
+        "Leaving before seven?! *yawns* Without coffee I'm just a backpack on legs.",
+        "The early bird catches the regional train... and I catch five more minutes of sleep.",
+        "Zzz... I'm not asleep, I'm charging my gadget. The inner one."
+      ],
+      "rainy": [
+        "The umbrella turned inside out. Again. I think it wants to go to a museum too.",
+        "Rain? Great: fewer people at the castle, more puddles for me.",
+        "A wet forecast, dry plans: raincoat on, museums it is."
+      ],
+      "cold": [
+        "Brrr! My gadget says «cold» and asks for a scarf.",
+        "Put on everything you have. Then a sweater. Then me.",
+        "Cold is just an excuse for hot chocolate. Two of them."
+      ],
+      "hungry": [
+        "Next stop - food! My favourite stop of any quest.",
+        "I see a pretzel the size of a wheel. That way.",
+        "Experience is experience, but lunch is on schedule."
+      ],
+      "lost": [
+        "Hmm, the map is upside down... No, turning it did not help.",
+        "I got lost between the timetables. Change the time or the town and I'll find the way.",
+        "Nothing turned up here. Even my gadget is blinking in confusion."
+      ],
+      "waiting": [
+        "Asking the timetables… Trains are so chatty!",
+        "Looking at the clouds over every town. Well, at the forecast.",
+        "Looking for castles, museums and the best cafés…",
+        "Counting points. No calculator. Almost.",
+        "One moment! My gadget shows --:--, which means «almost ready»."
+      ],
+      "celebrating": [
+        "New level! Confetti's on me!",
+        "Hooray! We're cooler than yesterday. And the day before.",
+        "A level up - a lighter backpack! Well, that's how it feels."
+      ]
+    }
+  }
+}

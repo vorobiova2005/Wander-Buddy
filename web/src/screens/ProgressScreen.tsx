@@ -4,6 +4,7 @@ import { Wander } from '../components/Wander'
 import { Button, Card, ScreenTitle, formatInt } from '../components/ui'
 import { useAccount } from '../lib/account'
 import { navigate } from '../lib/router'
+import { appLocale } from '../lib/time'
 import { BADGES, completedQuests, earnedBadges, levelOf, progressIsStored, totalXp, useProgress, visitedTowns, type Badge } from '../lib/progress'
 
 const BADGE_ICON: Record<Badge, string> = {
@@ -26,7 +27,7 @@ export function ProgressScreen() {
   const quests = completedQuests(progress)
   const badges = earnedBadges(progress)
   const since = progress.since
-    ? new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${progress.since}T12:00:00Z`))
+    ? new Intl.DateTimeFormat(appLocale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${progress.since}T12:00:00Z`))
     : null
 
   return (

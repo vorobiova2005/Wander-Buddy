@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Search } from './api/client'
 import { BottomNav, TopNav, type Tab } from './components/Nav'
+import { LANGUAGES, setLanguage } from './i18n'
 import { Wander } from './components/Wander'
 import { Button } from './components/ui'
 import { levelOf, levelStart, totalXp, useProgress } from './lib/progress'
@@ -148,7 +149,7 @@ function TripScreens({ route, onLevelUp }: { route: Extract<Route, { search: Sea
 }
 
 function Footer() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const links: [string, string][] = [
     ['https://transitous.org/sources/', t('app.attribution.transit')],
     ['https://open-meteo.com/', t('app.attribution.weather')],
@@ -160,6 +161,20 @@ function Footer() {
     <footer className="border-t border-line pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-0">
       <div className="mx-auto flex max-w-[640px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-4 text-[12px] leading-4 text-ink-muted sm:px-6 lg:max-w-[1248px] lg:px-12">
         <span>{t('app.version', { version: process.env.NEXT_PUBLIC_APP_VERSION })}</span>
+        <span role="group" aria-label={t('app.language')} className="flex gap-1">
+          {LANGUAGES.map((lang) => (
+            <button
+              key={lang}
+              type="button"
+              lang={lang}
+              aria-pressed={i18n.language === lang}
+              onClick={() => setLanguage(lang)}
+              className={`min-h-8 rounded-full px-2.5 font-bold ${i18n.language === lang ? 'bg-primary-soft text-primary-strong' : 'hover:text-ink'}`}
+            >
+              {t(`app.languageName.${lang}`)}
+            </button>
+          ))}
+        </span>
         {links.map(([href, label]) => (
           <a key={href} className="underline decoration-line underline-offset-2 hover:text-ink" href={href} target="_blank" rel="noreferrer">
             {label}

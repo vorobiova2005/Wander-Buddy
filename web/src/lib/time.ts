@@ -2,6 +2,16 @@
 
 const ZONE = 'Europe/Berlin'
 
+/**
+ * The language dates and numbers are written in ("uk-UA", "en-GB"): set by the app's language switch (i18n/index.ts).
+ * The server's titles never change it - Ukrainian.
+ */
+let locale = 'uk-UA'
+export const appLocale = () => locale
+export const setAppLocale = (next: string) => {
+  locale = next
+}
+
 /** Today in Berlin as YYYY-MM-DD. */
 export function todayBerlin(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
@@ -32,10 +42,10 @@ export function weekendDays(today: string): string[] {
 }
 
 /** "сб 21.11" */
-export function shortDay(date: string, locale = 'uk-UA'): string {
+export function shortDay(date: string, lang = locale): string {
   const [y, m, d] = date.split('-').map(Number)
   const day = new Date(Date.UTC(y, m - 1, d, 12))
-  const wd = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(day).replace('.', '')
+  const wd = new Intl.DateTimeFormat(lang, { weekday: 'short', timeZone: 'UTC' }).format(day).replace('.', '')
   return `${wd} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`
 }
 
