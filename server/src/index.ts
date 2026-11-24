@@ -5,7 +5,9 @@ import { PersistentMap } from './cache.js'
 import { DestinationService, PLACES_TTL_MS, type StoredPlaces } from './destinations.js'
 import { createPlacesProvider, createWeatherProvider } from './enrichment/index.js'
 import { createAiProvider } from './ai/index.js'
+import { AccountService } from './accounts.js'
 import { AiStatsLog } from './ai-stats.js'
+import { createPgDb, migrate } from './db.js'
 import { ReachabilityService } from './reachability.js'
 import { VerdictService } from './verdict.js'
 import { createLocalityResolver, createTransitProvider, type Locality } from './transit/index.js'
@@ -43,11 +45,40 @@ const verdicts = new VerdictService({ destinations, ai, stats: aiStats })
 // Unset or empty: no admin routes at all.
 const adminToken = process.env.ADMIN_TOKEN?.trim() || undefined
 
-const app = createApp({ corsOrigins, reachability, destinations, verdicts, aiStats, adminToken })
+// Accounts need the database (DATABASE_URL); without it the app runs as before, progress only in the browser.
+const databaseUrl = process.env.DATABASE_URL?.trim() || undefined
+const db = databaseUrl ? createPgDb(databaseUrl) : undefined
+if (db) console.log(`database: ${await migrate(db)} migration(s) applied`)
+const accounts = db ? new AccountService(db) : undefined
+if (accounts) {
+  await accounts.dropExpiredSessions()
+  setInterval(() => void accounts.dropExpiredSessions().catch((err: Error) => console.warn(`sessions: ${err.message}`)), 86_400_000).unref()
+}
+// The site's address as users see it: Google sends them back there (PUBLIC_URL, default the production site).
+const publicUrl = (process.env.PUBLIC_URL?.trim() || 'https://wander-buddy.zebaro.dev').replace(/\/$/, '')
+if (!URL.canParse(publicUrl)) throw new Error(`PUBLIC_URL must be a full address like https://example.org, got "${publicUrl}"`)
+const googleId = process.env.GOOGLE_CLIENT_ID?.trim()
+const googleSecret = process.env.GOOGLE_CLIENT_SECRET?.trim()
+const google =
+  googleId && googleSecret
+    ? { clientId: googleId, clientSecret: googleSecret, redirectUri: `${publicUrl}/api/auth/google/callback` }
+    : undefined
+
+const app = createApp({
+  corsOrigins,
+  reachability,
+  destinations,
+  verdicts,
+  aiStats,
+  adminToken,
+  accounts,
+  google,
+  publicOrigin: new URL(publicUrl).origin,
+})
 const server = serve({ fetch: app.fetch, port }, (info) => {
   console.log(
     `Wander Buddy server v${APP_VERSION} on :${info.port} · transit=${transit.name} locality=${locality.name} ` +
-      `weather=${weather.name} places=${places.name} ai=${ai ? `${ai.name}:${ai.model}` : 'none'} · ` +
+      `weather=${weather.name} places=${places.name} ai=${ai ? `${ai.name}:${ai.model}` : 'none'} · accounts=${accounts ? (google ? 'password+google' : 'password') : 'off'} · ` +
       `${localityStore.size} known station localities`,
   )
 })
@@ -56,7 +87,7 @@ const server = serve({ fetch: app.fetch, port }, (info) => {
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   process.once(signal, () => {
     console.log(`${signal}: closing`)
-    server.close(() => process.exit(0))
+    server.close(() => void (db?.end() ?? Promise.resolve()).finally(() => process.exit(0)))
     // The web container's proxy keeps idle keep-alive connections open; they would hold close() until the fallback below.
     ;(server as { closeIdleConnections?: () => void }).closeIdleConnections?.()
     // Docker kills after 10 s: a long verdict still running is cut off, its search simply asks again.

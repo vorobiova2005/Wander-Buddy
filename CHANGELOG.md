@@ -13,6 +13,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
 - 🔗 A page per screen (`/`, `/results`, `/quest/<town>`, `/progress`): the server puts the screen's title,
   description and link-preview tags into the HTML - a quest link shows "Квест: Bad Hersfeld · Wander Buddy".
   The quest's tab title gets the town's real name once loaded. Any other path → 307 to the search.
+- 👤 Accounts on the server ([`docs/accounts.md`](docs/accounts.md)): email + password (scrypt) or Google (OpenID
+  Connect + PKCE); a session cookie with no refresh tokens (30 days from the last use, ended at once on sign-out);
+  without mail - a recovery code instead of a reset link; the progress stored per account by revision, so two devices
+  never overwrite each other. PostgreSQL 17 as a third container (`wander-buddy-db`); without `DATABASE_URL` nothing changes.
 
 ### 🔧 Changed
 - ⚡ The web app is served by **Next.js 16** (a standalone Node server) instead of Vite + nginx: the same screens and
@@ -20,6 +24,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
   container listens on 3000 as an unprivileged user.
 - 🗺️ The Map tab appears only after the first search, with a short pop - before it, it led back to the search and
   looked broken.
+
+### 🐛 Fixed
+- 🚉 A station picked from the suggestions as is ("Kassel Hbf") is found: the station search answers it as
+  "Kassel Hauptbahnhof", which the name check used to drop - "Не знайшов такої станції".
 
 ## [0.6.1] - 2026-11-18
 

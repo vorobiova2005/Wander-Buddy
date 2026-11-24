@@ -1,7 +1,10 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
+import { AccountError, type AccountService } from './accounts.js'
 import { summarize, type AiStatsLog } from './ai-stats.js'
+import { ACCOUNT_STATUS, accountRoutes } from './auth-routes.js'
+import type { GoogleConfig } from './google.js'
 import type { DestinationService } from './destinations.js'
 import type { ReachabilityQuery, ReachabilityService } from './reachability.js'
 import type { VerdictService } from './verdict.js'
@@ -45,6 +48,11 @@ export function createApp(
     /** The AI research log and the token that guards it (ADMIN_TOKEN); both needed for /api/admin/ai-stats. */
     aiStats?: Pick<AiStatsLog, 'read'>
     adminToken?: string
+    /** Accounts (a database is configured): /api/auth/* and /api/progress; Google only with its client. */
+    accounts?: AccountService
+    google?: GoogleConfig
+    /** The site's own origin (PUBLIC_URL), for changing requests to accounts; the CORS origins are allowed too. */
+    publicOrigin?: string
   } = {},
 ) {
   const app = new Hono()
@@ -160,6 +168,11 @@ export function createApp(
     })
   }
 
+  if (options.accounts) {
+    const origins = [...(options.corsOrigins ?? DEFAULT_CORS_ORIGINS), ...(options.publicOrigin ? [options.publicOrigin] : [])]
+    api.route('/', accountRoutes({ accounts: options.accounts, origins, google: options.google }))
+  }
+
   api.all('*', (c) => c.json(apiError('not_found', `No route ${c.req.method} ${c.req.path}`), 404))
   app.route('/api', api)
 
@@ -168,6 +181,7 @@ export function createApp(
     if (err instanceof BusyError) {
       return c.json(apiError('busy', 'Too many new searches right now, try again in a minute'), 429)
     }
+    if (err instanceof AccountError) return c.json(apiError(err.code, err.message), ACCOUNT_STATUS[err.code])
     if (err instanceof UpstreamError) {
       console.warn(err.message)
       return c.json(apiError('upstream_unavailable', 'A data source did not answer'), 502)

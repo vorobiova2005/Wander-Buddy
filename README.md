@@ -42,6 +42,7 @@ a free Saturday, and no idea which of the towns around you are worth the trip.
 | 🧮 Scoring | own formula: trip, weather, places → 0-100 ([`docs/scoring.md`](docs/scoring.md)) | ✅ done |
 | 🤖 AI verdict | top 3, plan for the day as a quest, checked JSON with a fallback ([`docs/ai-verdict.md`](docs/ai-verdict.md)) | ✅ done |
 | 🗺️ UI | Figma mockups (phone + desktop) · web app: search, results on a map, quest with XP, progress; Вандер in 11 moods ([`docs/ui.md`](docs/ui.md)) | ✅ done |
+| 👤 Accounts | email + password or Google, progress on every device; PostgreSQL ([`docs/accounts.md`](docs/accounts.md)) | 🚧 server done |
 | 📏 Measurements | ~10 routes checked against bahn.de, response time with and without cache | 🔜 |
 
 ## 🛠️ Tech stack
@@ -50,6 +51,7 @@ a free Saturday, and no idea which of the towns around you are worth the trip.
 | ---- | ---------- |
 | 🎨 Web app | [Next.js](https://nextjs.org) · [React](https://react.dev) · TypeScript · [Tailwind CSS](https://tailwindcss.com) · [react-i18next](https://react.i18next.com) · [Leaflet](https://leafletjs.com) + OpenStreetMap |
 | ⚙️ API server | [Node.js](https://nodejs.org) 24 · [Hono](https://hono.dev) · TypeScript |
+| 🗄️ Database | [PostgreSQL](https://www.postgresql.org) 17 (accounts, progress) · [PGlite](https://pglite.dev) in tests |
 | 🌐 Web server | Next.js (standalone Node server) - the site + `/api` proxy |
 | 🧪 Quality | ESLint · `tsc --strict` · [Vitest](https://vitest.dev) · Testing Library · [Playwright](https://playwright.dev) (phone + desktop) |
 | 🐳 Delivery | Docker · GitHub Actions · GitHub Container Registry · `docker compose` over SSH |
@@ -60,11 +62,12 @@ a free Saturday, and no idea which of the towns around you are worth the trip.
  📱 Browser ──► 🌐 wander-buddy-web (Next.js)
                    ├─ /          the built React app
                    └─ /api/*  ──► ⚙️ wander-buddy-server (Node + Hono)
+                                     ├─► 🗄️ wander-buddy-db (PostgreSQL)
                                      └─► 🚆 Transitous · 🌤️ Open-Meteo · 📍 OpenTripMap · 🤖 AI
 ```
 
-Two containers, one entry point: Next.js serves the site and proxies `/api` to the server, so the browser
-sees a single origin. The server is not published on the host at all.
+Three containers, one entry point: Next.js serves the site and proxies `/api` to the server, so the browser
+sees a single origin. Neither the server nor the database is published on the host.
 All calls to external services and to the AI go **through the server**, so API keys never reach the browser. 🔐
 
 More: [`docs/architecture.md`](docs/architecture.md).
@@ -198,6 +201,10 @@ A tag on a red commit never reaches the server.
 | `SERVER_USER` | secret | SSH user |
 | `SSH_PRIVATE_KEY` | secret | SSH key for that user |
 | `GROQ_API_KEY`, `OPENTRIPMAP_API_KEY` | secret | API keys (from the enrichment / AI steps) |
+| `ADMIN_TOKEN` | secret | guards `/api/admin/*` (the AI stats); unset = no admin routes |
+| `POSTGRES_PASSWORD` | secret | the database password (hex); read only when the database volume is first created |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | secret | "Sign in with Google" ([`docs/accounts.md`](docs/accounts.md#google)); unset = email + password only |
+| `PUBLIC_URL` | variable | the site's address (default `https://wander-buddy.zebaro.dev`): Google's redirect, allowed origin |
 | `SERVER_PORT` | variable | host port of the web container |
 
 ## 🎓 About

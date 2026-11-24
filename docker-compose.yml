@@ -1,4 +1,23 @@
 services:
+  # Accounts and progress. Not published on the host: only the server reaches it.
+  wander-buddy-db:
+    image: postgres:17-alpine
+    container_name: wander-buddy-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=wander
+      - POSTGRES_DB=wander
+      # Read only when the volume is created; changing it later means ALTER USER in the database.
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set}
+    volumes:
+      - wander-buddy-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wander -d wander"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   wander-buddy-server:
     build:
       context: .
@@ -13,7 +32,15 @@ services:
       - GROQ_API_KEY
       - OPENTRIPMAP_API_KEY
       - ADMIN_TOKEN
+      - GOOGLE_CLIENT_ID
+      - GOOGLE_CLIENT_SECRET
+      - PUBLIC_URL
+      # A hex password (openssl rand -hex 32) needs no escaping in the URL.
+      - DATABASE_URL=postgres://wander:${POSTGRES_PASSWORD}@wander-buddy-db:5432/wander
       - TZ=Europe/Berlin
+    depends_on:
+      wander-buddy-db:
+        condition: service_healthy
     volumes:
       # Known station → town answers; a named volume keeps the image's owner (node).
       - wander-buddy-state:/app/state
@@ -37,3 +64,4 @@ services:
 
 volumes:
   wander-buddy-state:
+  wander-buddy-db:

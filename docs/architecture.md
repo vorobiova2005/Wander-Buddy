@@ -18,6 +18,7 @@
     └─ /api/*             → rewrite (proxy) ─┐
                               ▼
                      ⚙️ wander-buddy-server  (Node 24 + Hono, port 8080, not published on the host)
+                              ├─► 🗄️ wander-buddy-db  PostgreSQL 17: accounts, sessions, progress (not published)
                               ├─► 🚆 Transitous      reachability by regional transport   (step 03)
                               ├─► 🌤️ Open-Meteo      weather                              (step 04)
                               ├─► 📍 OpenTripMap     places of interest                   (step 04)
@@ -46,7 +47,9 @@
   (`server/src/transit/`); switching the source is one new file and an env variable - [data-sources.md](data-sources.md).
 - **Lasting cache.** Station → town answers and found places live in the `wander-buddy-state` volume (`/app/state`)
   and survive deploys (details: [data-sources.md](data-sources.md#caching)).
-- **No accounts.** Player progress (experience, level, visited towns) lives in the browser's `localStorage`.
+- **Accounts (diploma).** With a database (`DATABASE_URL`) a player can sign in - email + password or Google - and the
+  progress is kept on the server ([accounts.md](accounts.md)); without one, progress lives in the browser's
+  `localStorage` only, as in the coursework.
 
 ## One version
 
