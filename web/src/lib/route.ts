@@ -30,7 +30,8 @@ export function readSearch(p: URLSearchParams): Search | null {
   if (lat !== null && lon !== null) {
     const la = lat.trim() ? Number(lat) : NaN, lo = lon.trim() ? Number(lon) : NaN
     if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return null
-    return { from: '', lat: la, lon: lo, date, time, maxMinutes }
+    const country = p.get('country') ?? ''
+    return { from: '', lat: la, lon: lo, date, time, maxMinutes, ...(/^[A-Z]{2}$/.test(country) ? { country } : {}) }
   }
   const from = (p.get('from') ?? '').trim()
   return from ? { from, date, time, maxMinutes } : null

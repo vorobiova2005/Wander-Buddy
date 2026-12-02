@@ -229,12 +229,20 @@ Fulda, Sat 21.11.2026 09:00, 120 min → 31 towns, every one with weather and pl
 ## Origin search safety
 
 Geocoders are fuzzy: "Atlantisxyz" once came back as "Atlantic Av" in New York and started a search there.
-So an origin must be in `ORIGIN_COUNTRIES` (default `DE`) and every word of the query (3+ letters) must start a
+So an origin must be in `ORIGIN_COUNTRIES` (default `DE,AT` since D12) and every word of the query (3+ letters) must start a
 word of the station name. Otherwise the API answers `404 origin_not_found` without a routing request.
 
 A start given as `lat`/`lon` is checked against rough boxes of the `ORIGIN_COUNTRIES` (`COUNTRY_BOXES` in
 `reachability.ts`: DE, AT, CH, NL, BE, LU, DK, CZ, PL, FR): a point outside every allowed country's box gets
 `400 origin_outside` before any request; a country without a box is not checked. An empty `lat=` or `lon=` is
 `400 bad_request` (it must not become the point 0,0).
+
+**The origin's country decides the transport** (D12, the owner's decision 02.12.2026): from Germany - regional
+transport only (`transitModes` = regional, the Deutschland-Ticket, as in the coursework); from anywhere else (Austria)
+- every train and coach (no `transitModes`: ICE, Railjet, long-distance coaches). A named origin has its country from
+the geocoder; a point - from the boxes, and where they overlap (Salzburg, Passau) from `country=` the app sends from
+the student's profile, else Germany. The answer says `transport: regional | all`; caches of reachability and of the
+verdict keep the two apart; the AI is told which. Live, 02.12.2026: from Wien, Sat 09:00, 120 min - 55 towns
+(St. Pölten 46 min), 45 s cold.
 
 `/api/stations` takes `q` of 2-100 characters (anything else is `400 bad_request`).

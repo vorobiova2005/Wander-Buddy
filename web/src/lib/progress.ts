@@ -45,11 +45,31 @@ export type Settling = {
   steps: Record<string, { done: boolean; at: string }>
 }
 
+/** The countries the app is set up for (D12): Germany as before, then Austria. */
+export const PROFILE_COUNTRIES = ['DE', 'AT'] as const
+export type ProfileCountry = (typeof PROFILE_COUNTRIES)[number]
+
+/**
+ * Who the student is and where (D12, the owner's decision 02.12.2026): optional - without it the app is set up for
+ * Germany, as before; with it the search, the map and "the first 30 days" are for the given country and city.
+ * Kept with the progress, so it follows the account; of two devices the later change wins.
+ */
+export type StudentProfile = {
+  country: ProfileCountry
+  /** The study city: the search starts there and the map opens there. */
+  city?: { name: string; lat: number; lon: number; country?: string }
+  /** The study period, YYYY-MM-DD: "the first 30 days" start on `from`. */
+  from?: string
+  to?: string
+  updatedAt: string
+}
+
 export type Progress = {
   v: 1
   since: string | null
   quests: Record<string, QuestRecord>
   settling?: Settling
+  profile?: StudentProfile
   /** The highest level already celebrated - a level-up shows once, not again after an undo and redo. */
   best?: number
 }
@@ -213,8 +233,17 @@ export function mergeProgress(server: Progress, local: Progress): Progress {
   const since = [server.since, local.since].filter((s): s is string => s !== null).sort()[0] ?? null
   const best = Math.max(server.best ?? 0, local.best ?? 0)
   const settling = mergeSettling(server.settling, local.settling)
-  return { v: 1, since, quests, ...(best > 0 ? { best } : {}), ...(settling ? { settling } : {}) }
+  const profile = !server.profile || (local.profile && local.profile.updatedAt > server.profile.updatedAt) ? local.profile : server.profile
+  return { v: 1, since, quests, ...(best > 0 ? { best } : {}), ...(settling ? { settling } : {}), ...(profile ? { profile } : {}) }
 }
+
+/** Saves the student's profile (country, city, study period). Pure. */
+export function setProfile(p: Progress, profile: Omit<StudentProfile, 'updatedAt'>, now: Date = new Date()): Progress {
+  return { ...p, profile: { ...profile, updatedAt: now.toISOString() } }
+}
+
+/** The country the app is set up for: the profile's, Germany without one. */
+export const profileCountry = (p: Progress): ProfileCountry => p.profile?.country ?? 'DE'
 
 function mergeSettling(a: Settling | undefined, b: Settling | undefined): Settling | undefined {
   if (!a || !b) return a ?? b
@@ -240,6 +269,19 @@ export function toggleSettlingStep(p: Progress, id: string, now: Date = new Date
 const DATE_TEXT = /^\d{4}-\d{2}-\d{2}$/
 /** A real day ("2026-02-30" is not): the server refuses the plan of a profile with a day that does not exist. */
 const isDay = (d: unknown): d is string => isText(d) && DATE_TEXT.test(d) && new Date(`${d}T12:00:00Z`).toISOString().slice(0, 10) === d
+
+/** The stored profile made safe: an unknown country drops it; a broken city or day drops only that field. */
+function cleanProfile(x: unknown): StudentProfile | undefined {
+  if (!isObject(x) || !PROFILE_COUNTRIES.includes(x.country as ProfileCountry) || !isText(x.updatedAt)) return undefined
+  const c = x.city
+  const city =
+    isObject(c) && isText(c.name) && isNumber(c.lat) && isNumber(c.lon) && Math.abs(c.lat) <= 90 && Math.abs(c.lon) <= 180
+      ? { name: c.name, lat: c.lat, lon: c.lon, ...(isText(c.country) && /^[A-Z]{2}$/.test(c.country) ? { country: c.country } : {}) }
+      : undefined
+  const from = isDay(x.from) ? x.from : undefined
+  const to = isDay(x.to) && (!from || x.to >= from) ? x.to : undefined
+  return { country: x.country as ProfileCountry, ...(city ? { city } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}), updatedAt: x.updatedAt }
+}
 
 /** The stored settling made safe: a broken profile or step is dropped. */
 function cleanSettling(x: unknown): Settling | undefined {
@@ -315,6 +357,7 @@ function cleanQuest(key: string, x: unknown): QuestRecord | null {
 export function cleanProgress(x: unknown): Progress {
   if (!isObject(x) || x.v !== 1 || !isObject(x.quests)) return EMPTY
   const settling = cleanSettling(x.settling)
+  const profile = cleanProfile(x.profile)
   const quests: Record<string, QuestRecord> = {}
   for (const [key, q] of Object.entries(x.quests)) {
     const clean = cleanQuest(key, q)
@@ -326,6 +369,7 @@ export function cleanProgress(x: unknown): Progress {
     quests,
     ...(isNumber(x.best) ? { best: x.best } : {}),
     ...(settling ? { settling } : {}),
+    ...(profile ? { profile } : {}),
   }
 }
 

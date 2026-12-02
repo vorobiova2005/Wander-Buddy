@@ -2,7 +2,7 @@ import type { AiStatsRecorder } from './ai-stats.js'
 import { RateLimiter, TtlCache } from './cache.js'
 import { VERDICT_JSON_SCHEMA, VerdictSchema, type AiProvider, type ChatMessage, type Verdict } from './ai/types.js'
 import type { Destination, DestinationService, Destinations } from './destinations.js'
-import type { ReachabilityQuery } from './reachability.js'
+import { transportOf, type ReachabilityQuery, type Transport } from './reachability.js'
 import type { Weights } from './scoring.js'
 
 /**
@@ -102,6 +102,7 @@ export class VerdictService {
       `${query.origin.lat.toFixed(3)},${query.origin.lon.toFixed(3)}`,
       query.departure.toISOString(),
       query.maxMinutes,
+      transportOf(query.origin.country),
     ].join('|')
     const hit = this.cache.get(key)
     if (hit) return { result: hit, cached: true }
@@ -393,8 +394,13 @@ const IMPERATIVE: Record<Lang, string> = {
   en: '("Look inside the museum…", "We\'ll climb up to…"), never in the past tense ("We visited…")',
 }
 
-export const systemPrompt = (lang: Lang) => `You are Wander Buddy, a cheerful travel companion for international exchange students in Germany.
-You help to choose a day trip by regional transport (Deutschland-Ticket) and turn the day into a small quest.
+const TRANSPORT_LINE: Record<Transport, string> = {
+  regional: 'You help to choose a day trip by regional transport (Deutschland-Ticket) and turn the day into a small quest.',
+  all: 'You help to choose a day trip by train or coach (any, long-distance too) and turn the day into a small quest.',
+}
+
+export const systemPrompt = (lang: Lang, transport: Transport = 'regional') => `You are Wander Buddy, a cheerful travel companion for international exchange students in Europe.
+${TRANSPORT_LINE[transport]}
 
 You get the candidates already ranked by a scoring formula: score 0-100 with parts trip, weather and places (0-1 each).
 Rules:
@@ -428,7 +434,7 @@ export function buildMessages(dest: Destinations, candidates: Candidate[], lang:
     candidates,
   }
   return [
-    { role: 'system', content: systemPrompt(lang) },
+    { role: 'system', content: systemPrompt(lang, dest.transport) },
     { role: 'user', content: JSON.stringify(context) },
   ]
 }

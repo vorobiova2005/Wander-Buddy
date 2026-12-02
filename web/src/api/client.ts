@@ -12,6 +12,8 @@ export type Search = {
   /** HH:MM, Europe/Berlin. */
   time: string
   maxMinutes: number
+  /** For "my place" near a border (Salzburg, Passau): the student's country - it decides the transport (D12). */
+  country?: string
 }
 
 /** A failed call: `code` is the server's error code, or `network` / `bad_answer`. */
@@ -37,6 +39,7 @@ export function searchParams(s: Search): URLSearchParams {
   p.set('date', s.date)
   p.set('time', s.time)
   p.set('maxMinutes', String(s.maxMinutes))
+  if (s.country && s.lat !== undefined) p.set('country', s.country)
   return p
 }
 

@@ -1,6 +1,7 @@
 import L from 'leaflet'
 import { useEffect, useMemo } from 'react'
 import { MapContainer, Marker, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { useProgress } from '../lib/progress'
 
 /**
  * Leaflet + OpenStreetMap. Pins are drawn with the design tokens (index.css .wb-pin): the origin dark, the top
@@ -74,7 +75,9 @@ export function TripMap({
   const icons = useMemo(() => new Map(points.map((p) => [p.id, icon(p, p.id === activeId)])), [signature])
   // Draw the dots first, the important pins on top.
   const ordered = useMemo(() => [...points].sort((a, b) => order(a) - order(b)), [points])
-  const centre: [number, number] = points.length ? [points[0].lat, points[0].lon] : [50.55, 9.68]
+  // nothing to show yet: the study city of the profile (D12), else Fulda as before
+  const home = useProgress().profile?.city
+  const centre: [number, number] = points.length ? [points[0].lat, points[0].lon] : home ? [home.lat, home.lon] : [50.55, 9.68]
   return (
     <div role="region" aria-label={label} className={`isolate overflow-hidden rounded-lg border-2 border-line bg-primary-soft ${className}`}>
       <MapContainer center={centre} zoom={9} scrollWheelZoom={false} dragging={!L.Browser.mobile} className="size-full">

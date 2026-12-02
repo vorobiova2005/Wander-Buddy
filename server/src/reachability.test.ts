@@ -167,3 +167,27 @@ describe('namesMatch', () => {
     expect(namesMatch(query, name)).toBe(expected)
   })
 })
+
+describe('Austria (D12): every train and coach; Germany: regional transport', () => {
+  it('asks the provider for every mode from Austria, regional modes from Germany, and caches them apart', async () => {
+    const { transit, locality } = fakes([stop('Schlüchtern', 50.3412, 9.51, 42, 1)])
+    const service = new ReachabilityService({ transit, locality, countries: ['DE', 'AT'] })
+    const wien = { id: 'wien', name: 'Wien Hbf', lat: 48.185, lon: 16.376, country: 'AT' }
+    const at = await service.reachable({ ...query, origin: wien })
+    const de = await service.reachable({ ...query, origin: { ...FULDA, country: 'DE' } })
+    expect(at.result.transport).toBe('all')
+    expect(de.result.transport).toBe('regional')
+    const calls = vi.mocked(transit.reachableStops).mock.calls.map((c) => c[0].allModes)
+    expect(calls).toEqual([true, false])
+  })
+
+  it('tells the country of a point; near a border the profile decides, else Germany', () => {
+    const { transit, locality } = fakes([])
+    const service = new ReachabilityService({ transit, locality, countries: ['DE', 'AT'] })
+    expect(service.countryOfPoint({ lat: 48.2, lon: 16.37 })).toBe('AT') // Wien: only in the Austrian box
+    expect(service.countryOfPoint({ lat: 50.55, lon: 9.68 })).toBe('DE') // Fulda
+    expect(service.countryOfPoint({ lat: 47.8, lon: 13.04 })).toBe('DE') // Salzburg: both boxes, no profile
+    expect(service.countryOfPoint({ lat: 47.8, lon: 13.04 }, 'AT')).toBe('AT') // with an Austrian profile
+    expect(service.countryOfPoint({ lat: 40.7, lon: -74 })).toBeNull() // New York
+  })
+})

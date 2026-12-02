@@ -97,7 +97,8 @@ export class Transitous implements TransitProvider, LocalityResolver, JourneyPla
       time: query.departure.toISOString(),
       maxTravelTime: String(query.maxMinutes),
       arriveBy: 'false',
-      transitModes: REGIONAL_MODES.join(','),
+      // every mode: no filter (MOTIS's default is all transit)
+      ...(query.allModes ? {} : { transitModes: REGIONAL_MODES.join(',') }),
     })
     return (body.all ?? []).map(({ place, duration, k }) => ({
       id: place.stopId ?? `${place.lat},${place.lon}`,

@@ -28,12 +28,22 @@ export type Reachability = {
   origin: Station & { locality: string | null }
   departure: string
   maxMinutes: number
+  /** What the search went by: regional transport only (Germany, the Deutschland-Ticket) or every train and coach. */
+  transport: Transport
   cities: City[]
   /** How much raw data became the answer - for the measurements chapter. */
   stats: { stops: number; railStops: number; stations: number; localityLookups: number; localityFailures: number }
 }
 
 export type ReachabilityQuery = { origin: Station; departure: Date; maxMinutes: number }
+
+/**
+ * Regional transport only in Germany (the Deutschland-Ticket, as in the coursework); every train and coach elsewhere -
+ * the owner's decision 02.12.2026 (D12): outside Germany there is no one ticket for all regional transport.
+ */
+export type Transport = 'regional' | 'all'
+const REGIONAL_ONLY = new Set(['DE'])
+export const transportOf = (country: string | undefined): Transport => (REGIONAL_ONLY.has((country ?? 'DE').toUpperCase()) ? 'regional' : 'all')
 
 type Deps = {
   transit: TransitProvider
@@ -99,6 +109,23 @@ export class ReachabilityService {
     this.searches = new RateLimiter(deps.searchesPerMinute ?? 30, 60_000, deps.now)
   }
 
+  /**
+   * The allowed country a point is in, by the boxes: the only one whose box holds it; where boxes overlap (Salzburg,
+   * Passau) - the given guess (the student's profile), else Germany. Null outside every allowed country.
+   */
+  countryOfPoint(p: Coordinates, guess?: string): string | null {
+    const inside = [...this.countries].filter((c) => {
+      const box = COUNTRY_BOXES[c]
+      if (!box) return false
+      const [south, west, north, east] = box
+      return p.lat >= south && p.lat <= north && p.lon >= west && p.lon <= east
+    })
+    if (inside.length === 0) return this.isAllowedPoint(p) ? (guess ?? 'DE') : null
+    if (inside.length === 1) return inside[0]
+    const g = guess?.toUpperCase()
+    return g && inside.includes(g) ? g : inside.includes('DE') ? 'DE' : inside[0]
+  }
+
   /** Is a point inside one of the allowed countries (by their rough boxes)? */
   isAllowedPoint(p: Coordinates): boolean {
     return [...this.countries].some((c) => {
@@ -146,6 +173,7 @@ export class ReachabilityService {
       pointKey(query.origin),
       query.departure.toISOString(),
       query.maxMinutes,
+      transportOf(query.origin.country),
     ].join('|')
     const hit = this.cache.get(key)
     if (hit) return { result: hit, cached: true }
@@ -161,6 +189,7 @@ export class ReachabilityService {
       origin: query.origin,
       departure: query.departure,
       maxMinutes: query.maxMinutes,
+      allModes: transportOf(query.origin.country) === 'all',
     })
     const railStops = stops.filter((s) => s.rail)
     const stations = mergeNearbyStops(railStops, this.radius)
@@ -226,6 +255,7 @@ export class ReachabilityService {
       origin: { ...query.origin, locality: originTown?.name ?? null },
       departure: query.departure.toISOString(),
       maxMinutes: query.maxMinutes,
+      transport: transportOf(query.origin.country),
       cities: byTown.sort((a, b) => a.minutes - b.minutes || a.name.localeCompare(b.name)),
       stats: {
         stops: stops.length,

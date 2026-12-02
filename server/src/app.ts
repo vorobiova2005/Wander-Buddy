@@ -190,8 +190,10 @@ export function createApp(
         if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
           return bad('lat and lon must be valid coordinates')
         }
-        if (!reach.isAllowedPoint({ lat, lon })) return bad('The point is outside the supported countries', 'origin_outside')
-        origin = { id: `${lat},${lon}`, name: '', lat, lon }
+        // the country decides the transport (D12); a point near a border - the student's profile country, if sent
+        const country = reach.countryOfPoint({ lat, lon }, q.country)
+        if (!country) return bad('The point is outside the supported countries', 'origin_outside')
+        origin = { id: `${lat},${lon}`, name: '', lat, lon, country }
       } else if (q.from?.trim()) {
         origin = await reach.findOrigin(q.from)
         if (!origin) return { error: apiError('origin_not_found', `No station matches "${q.from}"`), status: 404 }

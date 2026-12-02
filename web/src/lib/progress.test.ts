@@ -2,6 +2,9 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   cleanProgress,
+  mergeProgress,
+  profileCountry,
+  setProfile,
   progressIsStored,
   resetProgress,
   resetProgressCache,
@@ -215,5 +218,29 @@ describe('visitedTowns', () => {
       ['neuhof-5045-961', '2026-11-28'],
       ['neuhof-5135-961', '2026-11-22'],
     ])
+  })
+})
+
+describe('the student profile (D12)', () => {
+  const base = { v: 1, since: null, quests: {} }
+
+  it('keeps a good profile and drops only the broken fields', () => {
+    const p = cleanProgress({
+      ...base,
+      profile: { country: 'AT', city: { name: 'Wien', lat: 48.2, lon: 16.37 }, from: '2027-03-01', to: '2027-02-01', updatedAt: '2026-12-02T10:00:00Z' },
+    })
+    // "to" before "from" is no period
+    expect(p.profile).toEqual({ country: 'AT', city: { name: 'Wien', lat: 48.2, lon: 16.37 }, from: '2027-03-01', updatedAt: '2026-12-02T10:00:00Z' })
+    expect(cleanProgress({ ...base, profile: { country: 'XX', updatedAt: 'x' } }).profile).toBeUndefined()
+    expect(cleanProgress({ ...base, profile: { country: 'DE', city: { name: 'X' }, updatedAt: 'x' } }).profile).toEqual({ country: 'DE', updatedAt: 'x' })
+  })
+
+  it('without a profile the app is for Germany; of two devices the later profile wins', () => {
+    expect(profileCountry(cleanProgress(base))).toBe('DE')
+    const phone = setProfile(cleanProgress(base), { country: 'AT' }, new Date('2026-12-02T10:00:00Z'))
+    const laptop = setProfile(cleanProgress(base), { country: 'DE' }, new Date('2026-12-01T10:00:00Z'))
+    expect(mergeProgress(laptop, phone).profile?.country).toBe('AT')
+    expect(mergeProgress(phone, laptop).profile?.country).toBe('AT')
+    expect(profileCountry(phone)).toBe('AT')
   })
 })

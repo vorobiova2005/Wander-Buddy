@@ -67,6 +67,8 @@ export type Destinations = {
   departure: string
   date: string
   maxMinutes: number
+  /** Regional transport only (Germany) or every train and coach (Austria) - D12. */
+  transport?: 'regional' | 'all'
   cities: Destination[]
   enrichment: Enrichment
 }

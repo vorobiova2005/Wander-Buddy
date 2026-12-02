@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import type { PlannedStep, WeekAnswer } from '../api/types'
+import { ProfileHint } from '../components/ProfileCard'
 import { Wander } from '../components/Wander'
 import { Button, Card, Chip, ScreenTitle } from '../components/ui'
-import { saveProgress, setSettlingProfile, toggleSettlingStep, useProgress, type SettlingProfile } from '../lib/progress'
+import { currentProgress, saveProgress, setSettlingProfile, toggleSettlingStep, useProgress, type SettlingProfile } from '../lib/progress'
 import { addDays, shortDay, todayBerlin } from '../lib/time'
 
 /**
@@ -20,6 +21,7 @@ export function SettleScreen() {
   return (
     <div className="mx-auto max-w-[720px] space-y-4">
       <ScreenTitle sub={t('settle.sub')}>{t('settle.title')}</ScreenTitle>
+      <ProfileHint />
       {!profile || editing ? (
         <ProfileForm
           initial={profile}
@@ -41,8 +43,9 @@ export function SettleScreen() {
 function ProfileForm({ initial, onSave, onCancel }: { initial?: SettlingProfile; onSave: (p: SettlingProfile) => void; onCancel?: () => void }) {
   const { t } = useTranslation()
   const today = todayBerlin()
-  const [arrival, setArrival] = useState(initial?.arrival ?? today)
-  const [semesterStart, setSemesterStart] = useState(initial?.semesterStart ?? addDays(today, 14))
+  // the start of the studies from the profile (D12), else today
+  const [arrival, setArrival] = useState(initial?.arrival ?? currentProgress().profile?.from ?? today)
+  const [semesterStart, setSemesterStart] = useState(initial?.semesterStart ?? addDays(currentProgress().profile?.from ?? today, 14))
   const [citizenship, setCitizenship] = useState<SettlingProfile['citizenship']>(initial?.citizenship ?? 'non_eu')
   const [visaEnd, setVisaEnd] = useState(initial?.visaEnd ?? '')
   const [erasmus, setErasmus] = useState(initial?.erasmus ?? true)

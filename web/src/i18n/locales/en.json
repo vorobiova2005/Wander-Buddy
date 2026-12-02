@@ -98,6 +98,7 @@
     "fromEmpty": "Type where we start from, or tap «I'm here».",
     "berlinTime": "German time",
     "note": "Regional transport: RE, RB, S-Bahn, buses - everything the Deutschland-Ticket covers.",
+    "noteAll": "Every train and coach: Railjet, IC, REX, S-Bahn, long-distance coaches.",
     "how": {
       "reach": { "title": "Where you get in time", "text": "Towns you reach by regional transport within your time." },
       "weather": { "title": "Weather and sights", "text": "The forecast for the trip day and what to see there." },
@@ -139,7 +140,7 @@
       "origin_not_found": "Could not find this station. Check the name or pick one from the list.",
       "upstream_unavailable": "A data source is not answering right now. Try again in a minute.",
       "network": "No connection to the server. Check your internet and try again.",
-      "origin_outside": "The search works within Germany only. Pick a town or station in Germany.",
+      "origin_outside": "The search works in Germany and Austria. Pick a town or station there.",
       "date_out_of_range": "This day is over or still too far ahead. Pick a date within 60 days.",
       "busy": "Too many new searches right now. Try again in a minute.",
       "other": "Something went wrong. Try again."
@@ -510,6 +511,21 @@
         "A level up - a lighter backpack! Well, that's how it feels."
       ]
     }
+  },
+  "profile": {
+    "title": "My profile",
+    "intro": "Optional. Give your country, city and study period - and Wander Buddy adapts to you: the search starts from your city (in Austria - with every train and coach), and the map opens there. Without a profile everything is set up for Germany.",
+    "badPeriod": "The studies end before they start - check the dates.",
+    "country": "Country",
+    "city": "Study city",
+    "period": "Studies",
+    "from": "Studies from",
+    "to": "Studies until",
+    "save": "Save the profile",
+    "cancel": "Cancel",
+    "edit": "Change the profile",
+    "hint": "The app is set up for Germany. Want it for your country and city?",
+    "hintButton": "Fill in the profile"
   },
   "europe": {
   "suggest": {

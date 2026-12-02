@@ -2,9 +2,11 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { useTranslation } from 'react-i18next'
 import { api, type Search } from '../api/client'
 import type { Station } from '../api/types'
+import { ProfileHint } from '../components/ProfileCard'
 import { WanderSays } from '../components/Wander'
 import { Button, Card, useDuration } from '../components/ui'
 import { chooseMood, pickLine } from '../lib/mood'
+import { currentProgress, profileCountry } from '../lib/progress'
 import { lastResults, navigate } from '../lib/router'
 import { addDays, shortDay, todayBerlin, weekendDays } from '../lib/time'
 
@@ -25,7 +27,7 @@ type Origin = { kind: 'name'; text: string } | { kind: 'point'; lat: number; lon
 
 /**
  * Where the form starts: the search of this tab's last results (back from the results - the same search, "my place"
- * and the day included), else what was remembered from an earlier visit.
+ * and the day included), else what was remembered from an earlier visit, else the study city of the profile (D12).
  */
 function startingPoint(today: string): { origin: Origin; date: string | null; time: string; maxMinutes: number } {
   const last = lastResults()
@@ -35,7 +37,8 @@ function startingPoint(today: string): { origin: Origin; date: string | null; ti
     return { origin, date: s.date, time: s.time, maxMinutes: s.maxMinutes }
   }
   const r = remembered()
-  return { origin: { kind: 'name', text: r.from }, date: null, time: r.time, maxMinutes: r.maxMinutes }
+  const from = r.from || currentProgress().profile?.city?.name || ''
+  return { origin: { kind: 'name', text: from }, date: null, time: r.time, maxMinutes: r.maxMinutes }
 }
 
 /** The device is not on German time: the departure is still read as German time, so the form says so. */
@@ -77,7 +80,7 @@ export function SearchScreen() {
     const day = date < today ? weekend[0] : date
     const search: Search =
       origin.kind === 'point'
-        ? { from: '', lat: origin.lat, lon: origin.lon, date: day, time, maxMinutes }
+        ? { from: '', lat: origin.lat, lon: origin.lon, date: day, time, maxMinutes, ...(currentProgress().profile ? { country: profileCountry(currentProgress()) } : {}) }
         : { from: text, date: day, time, maxMinutes }
     try {
       localStorage.setItem(LAST, JSON.stringify({ from: text, time, maxMinutes }))
@@ -140,6 +143,7 @@ export function SearchScreen() {
       </section>
 
       <form onSubmit={submit} noValidate className="space-y-5" aria-labelledby="search-title">
+        <ProfileHint />
         <Card className="space-y-4 p-4">
           <div className="space-y-2">
             <label htmlFor="origin" className="label block">
@@ -238,7 +242,7 @@ export function SearchScreen() {
         <Button type="submit" className="w-full text-[16px]">
           {t('search.submit')}
         </Button>
-        <p className="text-[13px] leading-[18px] text-ink-muted">{t('search.note')}</p>
+        <p className="text-[13px] leading-[18px] text-ink-muted">{t(profileCountry(currentProgress()) === 'DE' ? 'search.note' : 'search.noteAll')}</p>
       </form>
     </div>
   )

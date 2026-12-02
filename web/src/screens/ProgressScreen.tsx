@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { TripMap } from '../components/LazyTripMap'
+import { ProfileCard } from '../components/ProfileCard'
 import { Wander } from '../components/Wander'
 import { Button, Card, ScreenTitle, formatInt } from '../components/ui'
 import { useAccount } from '../lib/account'
@@ -72,6 +73,7 @@ export function ProgressScreen() {
             <span className="shrink-0 text-ink-muted">{t(`account.sync.${account.sync}`)}</span>
           </button>
         )}
+        <ProfileCard />
         <Card as="section" className="space-y-4 p-5 text-center">
           <Wander mood={xp > 0 ? 'happy' : 'waiting'} size={170} className="mx-auto" />
           <div>

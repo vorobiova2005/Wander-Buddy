@@ -34,6 +34,8 @@ export type ReachableQuery = {
   /** Departure time (UTC). */
   departure: Date
   maxMinutes: number
+  /** Every train and coach (ICE, Railjet, long-distance coaches), not only regional transport (D12: outside Germany). */
+  allModes?: boolean
 }
 
 /** `city` - a city that is its own district (kreisfreie Stadt); `town` - a town; `village` - everything smaller. */
@@ -50,7 +52,7 @@ export interface TransitProvider {
   readonly name: string
   /** Stations matching a free-text query, best match first. */
   findStations(text: string, limit: number): Promise<Station[]>
-  /** Every stop reachable from the origin by regional transport only (no ICE/IC), within maxMinutes. */
+  /** Every stop reachable from the origin within maxMinutes: by regional transport only (no ICE/IC), or by every mode. */
   reachableStops(query: ReachableQuery): Promise<ReachableStop[]>
 }
 
