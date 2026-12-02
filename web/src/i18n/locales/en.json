@@ -55,7 +55,9 @@
     "score": "points",
     "rain": "rain {{p}} %",
     "nights_one": "{{count}} night",
-    "nights_other": "{{count}} nights"
+    "nights_other": "{{count}} nights",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days"
   },
   "weather": {
     "unknown": "weather unknown",
@@ -509,6 +511,22 @@
     }
   },
   "europe": {
+  "suggest": {
+    "title": "Suggest a route",
+    "days": "How many days",
+    "countryCount": "How many countries",
+    "pick": "Pick countries (optional)",
+    "picked": "Countries: {{countries}}",
+    "ask": "Suggest a route",
+    "again": "Suggest again with my changes",
+    "needHome": "First pick where you start from.",
+    "tooFar": "Too far for so few days: {{countries}}. Add days or pick another country.",
+    "failed": "The route could not be suggested. Try again.",
+    "dropped": "Did not fit (a trip has up to 4 countries): {{countries}}.",
+    "shortened_one": "It came to {{count}} day: up to 7 nights in a city, and too few big cities in reach. Add a country or a city.",
+    "shortened_other": "It came to {{count}} days: up to 7 nights in a city, and too few big cities in reach. Add a country or a city.",
+    "nothing": "No big cities in reach for so few days. Add days."
+  },
     "title": "Travel Europe",
     "sub": "Pick the cities and nights - Wander finds the routes, prices and places to sleep and plans the days.",
     "form": {
@@ -582,6 +600,6 @@
       "legMissing": "{{from}} → {{to}}: no price",
       "sleepMissing": "{{city}}: type in the price"
     },
-    "sources": "Routes: Transitous · ticket prices: Kiwi.com, FlixBus, RegioJet, Trenitalia · places to sleep: © OpenStreetMap contributors (Photon) · sights: OpenTripMap. See prices of places to sleep on the booking sites."
+    "sources": "Routes: Transitous · ticket prices: Kiwi.com, FlixBus, RegioJet, Trenitalia · places to sleep: © OpenStreetMap contributors (Photon) · sights: OpenTripMap · cities for suggestions: Wikidata. See prices of places to sleep on the booking sites."
   }
 }

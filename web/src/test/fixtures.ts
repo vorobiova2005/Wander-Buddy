@@ -161,6 +161,10 @@ export function fakeApi(over: { verdict?: VerdictAnswer; destinations?: Destinat
       const q = new URLSearchParams(url.split('?')[1]).get('q')?.toLowerCase() ?? ''
       return json({ ok: true, cities: Object.values(cities).filter((c) => c.name.toLowerCase().startsWith(q)) })
     }
+    if (url.startsWith('/api/trip/countries')) return json({ ok: true, countries: ['AT', 'CZ', 'PL'] })
+    if (url.startsWith('/api/trip/suggest')) {
+      return json({ ok: true, stops: [{ city: cities.praha, nights: 1, kept: false }], days: 2, countries: ['CZ'], tooFar: [], dropped: [], shortened: false, available: ['AT', 'CZ', 'PL'] })
+    }
     if (url.startsWith('/api/trip')) return json({ ok: true, ...europeTrip })
     if (url.startsWith('/api/settling/plan')) return json({ ok: true, steps: settlingSteps })
     if (url.startsWith('/api/settling/week')) {

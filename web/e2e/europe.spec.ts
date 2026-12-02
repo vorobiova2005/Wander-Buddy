@@ -68,3 +68,15 @@ test('travel Europe: pick cities, get the days, the budget follows the choices a
   await page.getByRole('button', { name: 'Спланувати поїздку' }).click()
   await expect(page.getByRole('region', { name: 'Бюджет' }).getByText('131,75 €')).toBeVisible()
 })
+
+test('travel Europe: suggest a route from the defaults, then again with the changes', async ({ page }) => {
+  await page.goto('/europe')
+  await expect(page.getByLabel('Скільки днів')).toHaveValue('2')
+  await page.getByLabel('Звідки', { exact: true }).fill('Ful')
+  await page.getByRole('button', { name: /^Fulda, DE/ }).click()
+  await page.getByRole('button', { name: 'Підказати маршрут' }).click()
+  await expect(page.getByText('Praha, CZ', { exact: true })).toBeVisible()
+  // edited: now the button keeps what is in the form
+  await page.getByLabel('Скільки днів').selectOption('4')
+  await expect(page.getByRole('button', { name: 'Підказати знову з моїми змінами' })).toBeVisible()
+})

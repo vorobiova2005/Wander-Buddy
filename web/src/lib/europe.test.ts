@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cities, europeTrip } from '../test/fixtures'
-import { choicesFor, maxNights, parseSaved, toRequest } from './europe'
+import { choicesFor, daysOf, maxNights, parseSaved, toRequest, toSuggest, withSuggestion } from './europe'
 
 const today = '2026-12-02'
 
@@ -26,6 +26,38 @@ describe('parseSaved', () => {
     expect(draft.start).toBe('2026-12-09')
     expect(draft).toMatchObject({ returnHome: false, guests: 2 })
     expect(choices).toEqual({ fares: { 0: 'flixbus|bus|t|35.87' }, nightly: { praha: 25 }, daily: 0 })
+  })
+})
+
+describe('suggest a route', () => {
+  it('starts from the default: 2 days, 1 country, one empty stop of 1 night', () => {
+    const { draft } = parseSaved(null, today)
+    expect(draft).toMatchObject({ days: 2, countries: [], countryCount: 1 })
+    expect(draft.stops.map((s) => s.nights)).toEqual([1])
+    expect(toSuggest(draft)).toBeNull() // no start yet
+  })
+
+  it('sends the stops as they are and puts the suggestion into the form', () => {
+    const { draft } = parseSaved(null, today)
+    const d = { ...draft, home: cities.fulda, days: 5, countries: ['CZ'], stops: [{ id: 'a', city: cities.wien, nights: 2 }, { id: 'b', city: null, nights: 1 }] }
+    expect(toSuggest(d)?.stops).toEqual([{ city: cities.wien, nights: 2 }, { city: null, nights: 1 }])
+    const next = withSuggestion(d, { stops: [{ city: cities.praha, nights: 2, kept: false }, { city: cities.wien, nights: 2, kept: true }], days: 5, countries: ['CZ', 'AT'], tooFar: [], dropped: [], shortened: false, available: [] })
+    expect(next.stops.map((s) => `${s.city?.name}:${s.nights}`)).toEqual(['Praha:2', 'Wien:2'])
+    expect(new Set(next.stops.map((s) => s.id)).size).toBe(2)
+    // nothing in reach: the form stays as it was
+    expect(withSuggestion(d, { stops: [], days: 5, countries: [], tooFar: ['PT'], dropped: [], shortened: false, available: [] })).toBe(d)
+  })
+
+  it('the days follow the nights set by hand', () => {
+    expect(daysOf([{ id: 'a', city: null, nights: 2 }, { id: 'b', city: null, nights: 3 }])).toBe(6)
+  })
+
+  it('reads the wishes back from the browser, broken ones as the default', () => {
+    const raw = JSON.stringify({ draft: { stops: [{ nights: 1 }], days: 99, countries: ['CZ', 'x', 7], countryCount: 2 } })
+    expect(parseSaved(raw, today).draft).toMatchObject({ days: 2, countries: ['CZ'], countryCount: 2 })
+    // a draft from before the days field: its nights tell the days
+    const old = JSON.stringify({ draft: { stops: [{ nights: 2 }, { nights: 3 }] } })
+    expect(parseSaved(old, today).draft.days).toBe(6)
   })
 })
 

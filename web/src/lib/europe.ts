@@ -1,4 +1,4 @@
-import type { City, TripAnswer, TripRequest } from '../api/types'
+import type { City, SuggestRequest, Suggestion, TripAnswer, TripRequest } from '../api/types'
 import { NO_CHOICES, type BudgetChoices } from './budget'
 import { addDays } from './time'
 
@@ -6,11 +6,23 @@ import { addDays } from './time'
  * The "Travel Europe" form as it is kept in this browser (localStorage), and its rules - the server's limits
  * (server/src/trip.ts TRIP_LIMITS), so a trip the server would refuse is not sent.
  */
-export const LIMITS = { stops: 4, nights: 7, totalNights: 14, guests: 6, aheadDays: 180 }
+export const LIMITS = { stops: 4, nights: 7, totalNights: 14, guests: 6, aheadDays: 180, days: { min: 2, max: 15 }, countries: 4 }
 export const STORE = 'wb.europe.v1'
 
 export type DraftStop = { id: string; city: City | null; nights: number }
-export type Draft = { home: City | null; stops: DraftStop[]; start: string; returnHome: boolean; guests: number }
+export type Draft = {
+  home: City | null
+  stops: DraftStop[]
+  start: string
+  returnHome: boolean
+  guests: number
+  /** For "suggest a route": how many days (2 by default) ... */
+  days: number
+  /** ... in which countries (ISO; may be empty) ... */
+  countries: string[]
+  /** ... or in how many (1 by default) - the owner's default: 2 days, 1 country. */
+  countryCount: number
+}
 export type Saved = { draft: Draft; choices: BudgetChoices }
 
 let counter = 0
@@ -19,10 +31,14 @@ export const newStopId = () => `s${Date.now().toString(36)}${(counter++).toStrin
 
 export const emptyDraft = (today: string): Draft => ({
   home: null,
-  stops: [{ id: newStopId(), city: null, nights: 2 }],
+  // 2 days by default (the owner's default): 1 night
+  stops: [{ id: newStopId(), city: null, nights: 1 }],
   start: addDays(today, 7),
   returnHome: true,
   guests: 1,
+  days: 2,
+  countries: [],
+  countryCount: 1,
 })
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -61,6 +77,10 @@ export function parseSaved(raw: string | null, today: string): Saved {
     start,
     returnHome: d.returnHome !== false,
     guests: isInt(d.guests, 1, LIMITS.guests) ? d.guests : 1,
+    // a draft from before "suggest a route" has no days: its nights tell them
+    days: isInt(d.days, LIMITS.days.min, LIMITS.days.max) ? d.days : daysOf(stops),
+    countries: Array.isArray(d.countries) ? d.countries.filter((c): c is string => typeof c === 'string' && /^[A-Z]{2}$/.test(c)).slice(0, LIMITS.countries) : [],
+    countryCount: isInt(d.countryCount, 1, LIMITS.countries) ? d.countryCount : 1,
   }
   const c = isObject(data.choices) ? data.choices : {}
   const numbers = (o: unknown) =>
@@ -79,6 +99,21 @@ export function toRequest(d: Draft): TripRequest | null {
   if (!d.home || d.stops.some((s) => !s.city)) return null
   return { home: d.home, stops: d.stops.map((s) => ({ city: s.city as City, nights: s.nights })), start: d.start, returnHome: d.returnHome, guests: d.guests }
 }
+
+/** What "suggest a route" sends: the wishes and the stops as they are (a city put in is kept, an empty one is filled). */
+export function toSuggest(d: Draft): SuggestRequest | null {
+  if (!d.home) return null
+  return { home: d.home, days: d.days, countries: d.countries, countryCount: d.countryCount, stops: d.stops.map((s) => ({ city: s.city, nights: s.nights })) }
+}
+
+/** The stops of a suggestion in the form, each with a new key; the days follow its nights. */
+export function withSuggestion(d: Draft, s: Suggestion): Draft {
+  if (s.stops.length === 0) return d
+  return { ...d, days: s.days, stops: s.stops.map((x) => ({ id: newStopId(), city: x.city, nights: x.nights })) }
+}
+
+/** Nights changed by hand: the days of the trip follow them. */
+export const daysOf = (stops: DraftStop[]) => Math.min(LIMITS.days.max, Math.max(LIMITS.days.min, stops.reduce((n, s) => n + s.nights, 0) + 1))
 
 /** The most nights this stop may have: 7, and never past 14 for the whole trip. */
 export function maxNights(d: Draft, index: number): number {

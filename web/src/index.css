@@ -57,6 +57,14 @@
   html {
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    /* Phones: the bottom bar (64 px + the home indicator) is fixed over the page - a field scrolled to or focused
+       by the keyboard stops above it, never under it. */
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 1024px) {
+    html {
+      scroll-padding-bottom: 0;
+    }
   }
   body {
     @apply bg-bg font-sans text-ink antialiased;

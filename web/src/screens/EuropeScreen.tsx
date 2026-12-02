@@ -7,7 +7,7 @@ import type { MapPoint } from '../components/TripMap'
 import { Wander } from '../components/Wander'
 import { Button, Card, Chip, LinkButton, ScreenTitle } from '../components/ui'
 import { chosenFare, fareKey, tripBudget, type BudgetChoices } from '../lib/budget'
-import { choicesFor, LIMITS, maxNights, newStopId, parseSaved, STORE, toRequest, type Draft, type Saved } from '../lib/europe'
+import { choicesFor, daysOf, LIMITS, maxNights, newStopId, parseSaved, STORE, toRequest, toSuggest, withSuggestion, type Draft, type Saved } from '../lib/europe'
 import { addDays, localTime, shortDay, splitMinutes, todayBerlin } from '../lib/time'
 
 /**
@@ -64,7 +64,7 @@ export function EuropeScreen() {
     )
   }
   // A changed form: the trip below would be for the old one.
-  const change = (d: Draft) => {
+  const change = (d: Draft | ((current: Draft) => Draft)) => {
     setDraft(d)
     if (result.status === 'ok' || result.status === 'error') setResult({ status: 'idle' })
   }
@@ -86,10 +86,14 @@ export function EuropeScreen() {
 
 // ---- the form ---------------------------------------------------------------------------------------
 
-function TripForm({ draft, onChange, onSubmit, busy, ready }: { draft: Draft; onChange: (d: Draft) => void; onSubmit: () => void; busy: boolean; ready: boolean }) {
+type DraftChange = (d: Draft | ((current: Draft) => Draft)) => void
+
+function TripForm({ draft, onChange, onSubmit, busy, ready }: { draft: Draft; onChange: DraftChange; onSubmit: () => void; busy: boolean; ready: boolean }) {
   const { t } = useTranslation()
   const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch })
-  const setStop = (i: number, patch: Partial<Draft['stops'][number]>) => set({ stops: draft.stops.map((s, j) => (j === i ? { ...s, ...patch } : s)) })
+  // nights changed by hand: the days of the trip follow them
+  const setStops = (stops: Draft['stops']) => set({ stops, days: daysOf(stops) })
+  const setStop = (i: number, patch: Partial<Draft['stops'][number]>) => setStops(draft.stops.map((s, j) => (j === i ? { ...s, ...patch } : s)))
   const today = todayBerlin()
   const field = 'min-h-11 w-full rounded-md border-2 border-line bg-bg px-3 font-bold'
   return (
@@ -102,6 +106,7 @@ function TripForm({ draft, onChange, onSubmit, busy, ready }: { draft: Draft; on
         }}
       >
         <CityPicker label={t('europe.form.home')} city={draft.home} onPick={(home) => set({ home })} />
+        <SuggestBox draft={draft} onChange={onChange} />
         <fieldset className="space-y-3">
           <legend className="label mb-1">{t('europe.form.cities')}</legend>
           {draft.stops.map((s, i) => (
@@ -122,7 +127,7 @@ function TripForm({ draft, onChange, onSubmit, busy, ready }: { draft: Draft; on
                   <Button
                     variant="secondary"
                     aria-label={t('europe.form.removeCity', { label: t('europe.form.city', { n: i + 1 }) })}
-                    onClick={() => set({ stops: draft.stops.filter((_, j) => j !== i) })}
+                    onClick={() => setStops(draft.stops.filter((_, j) => j !== i))}
                   >
                     {t('europe.form.remove')}
                   </Button>
@@ -131,7 +136,7 @@ function TripForm({ draft, onChange, onSubmit, busy, ready }: { draft: Draft; on
             </div>
           ))}
           {draft.stops.length < LIMITS.stops && (
-            <Button variant="secondary" onClick={() => set({ stops: [...draft.stops, { id: newStopId(), city: null, nights: 1 }] })}>
+            <Button variant="secondary" onClick={() => setStops([...draft.stops, { id: newStopId(), city: null, nights: 1 }])}>
               {t('europe.form.add')}
             </Button>
           )}
@@ -161,6 +166,116 @@ function TripForm({ draft, onChange, onSubmit, busy, ready }: { draft: Draft; on
         </Button>
       </form>
     </Card>
+  )
+}
+
+/**
+ * "Suggest a route": the days, the countries (picked, or how many) - by default 2 days, 1 country - and the stops
+ * already in the form go to the server; the empty stops come back filled, all of it editable. Asking again keeps
+ * what the traveller put in or changed.
+ */
+function SuggestBox({ draft, onChange }: { draft: Draft; onChange: DraftChange }) {
+  const { t, i18n } = useTranslation()
+  const [available, setAvailable] = useState<string[]>([])
+  const [state, setState] = useState<{ status: 'idle' | 'loading' | 'error' } | { status: 'done'; notes: string[] }>({ status: 'idle' })
+  useEffect(() => {
+    api.tripCountries().then(setAvailable, () => setAvailable([]))
+  }, [])
+  const names = new Intl.DisplayNames([i18n.language], { type: 'region' })
+  const country = (cc: string) => names.of(cc) ?? cc
+  const req = toSuggest(draft)
+  const field = 'min-h-11 w-full rounded-md border-2 border-line bg-bg px-3 font-bold'
+  const toggle = (cc: string) =>
+    onChange({ ...draft, countries: draft.countries.includes(cc) ? draft.countries.filter((c) => c !== cc) : [...draft.countries, cc].slice(0, LIMITS.countries) })
+  const suggest = () => {
+    if (!req) return
+    setState({ status: 'loading' })
+    api.suggestTrip(req).then(
+      (s) => {
+        // onto the form as it is now - not as it was at the tap
+        onChange((current) => withSuggestion(current, s))
+        const list = (codes: string[]) => codes.map(country).join(', ')
+        const notes = [
+          ...(s.tooFar.length ? [t('europe.suggest.tooFar', { countries: list(s.tooFar) })] : []),
+          ...(s.dropped.length ? [t('europe.suggest.dropped', { countries: list(s.dropped) })] : []),
+          ...(s.shortened ? [t('europe.suggest.shortened', { count: s.days })] : []),
+          ...(s.stops.length === 0 && s.tooFar.length === 0 ? [t('europe.suggest.nothing')] : []),
+        ]
+        setState({ status: 'done', notes })
+      },
+      () => setState({ status: 'error' }),
+    )
+  }
+  const sorted = [...available].sort((a, b) => country(a).localeCompare(country(b), i18n.language))
+  return (
+    <fieldset className="space-y-3 rounded-md bg-surface-alt p-3">
+      <legend className="float-left w-full font-semibold">{t('europe.suggest.title')}</legend>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-1">
+          <span className="label block">{t('europe.suggest.days')}</span>
+          <select value={draft.days} onChange={(e) => onChange({ ...draft, days: Number(e.target.value) })} className={field}>
+            {Array.from({ length: LIMITS.days.max - LIMITS.days.min + 1 }, (_, n) => n + LIMITS.days.min).map((n) => (
+              <option key={n} value={n}>
+                {t('unit.days', { count: n })}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block space-y-1">
+          <span className="label block">{t('europe.suggest.countryCount')}</span>
+          <select
+            value={Math.max(draft.countryCount, draft.countries.length)}
+            onChange={(e) => onChange({ ...draft, countryCount: Number(e.target.value) })}
+            className={field}
+          >
+            {Array.from({ length: LIMITS.countries }, (_, n) => n + 1).map((n) => (
+              <option key={n} value={n} disabled={n < draft.countries.length}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {sorted.length > 0 && (
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 text-primary">
+            {draft.countries.length ? t('europe.suggest.picked', { countries: draft.countries.map(country).join(', ') }) : t('europe.suggest.pick')}
+          </summary>
+          <div className="flex flex-wrap gap-2 pt-2">
+            {sorted.map((cc) => (
+              <label key={cc} className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-3 ${draft.countries.includes(cc) ? 'border-primary bg-primary-soft' : 'border-line'}`}>
+                <input
+                  type="checkbox"
+                  className="size-4"
+                  checked={draft.countries.includes(cc)}
+                  disabled={!draft.countries.includes(cc) && draft.countries.length >= LIMITS.countries}
+                  onChange={() => toggle(cc)}
+                />
+                {country(cc)}
+              </label>
+            ))}
+          </div>
+        </details>
+      )}
+      <Button
+        variant="secondary"
+        onClick={suggest}
+        disabled={!req || state.status === 'loading'}
+        aria-busy={state.status === 'loading'}
+        aria-describedby={draft.home ? undefined : 'suggest-needs-home'}
+      >
+        {draft.stops.some((s) => s.city) ? t('europe.suggest.again') : t('europe.suggest.ask')}
+      </Button>
+      {!draft.home && (
+        <p id="suggest-needs-home" className="text-[13px] text-ink-muted">
+          {t('europe.suggest.needHome')}
+        </p>
+      )}
+      <div role="status" className="space-y-1 text-[13px]">
+        {state.status === 'done' && state.notes.map((n) => <p key={n}>{n}</p>)}
+        {state.status === 'error' && <p>{t('europe.suggest.failed')}</p>}
+      </div>
+    </fieldset>
   )
 }
 

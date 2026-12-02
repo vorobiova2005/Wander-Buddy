@@ -172,6 +172,29 @@ export type TripAnswer = {
   ai: { status: string; problems: string[] }
 }
 
+/** "Suggest a route" (server/src/suggest): the wishes, and the stops as the form has them. */
+export type SuggestRequest = {
+  home: City
+  days: number
+  countries: string[]
+  countryCount: number
+  stops: { city: City | null; nights: number }[]
+}
+
+export type Suggestion = {
+  stops: { city: City; nights: number; kept: boolean }[]
+  days: number
+  countries: string[]
+  /** Countries asked for with no big city within reach for so many days. */
+  tooFar: string[]
+  /** Countries asked for beyond the 4 a trip can have. */
+  dropped: string[]
+  /** Not every night fitted (at most 7 in a city, too few cities in reach): fewer days than asked. */
+  shortened: boolean
+  /** Countries a route can be suggested in. */
+  available: string[]
+}
+
 export type TripRequest = {
   home: City
   stops: { city: City; nights: number }[]
