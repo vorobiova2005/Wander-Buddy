@@ -61,6 +61,34 @@ Left out, not confirmed by an official page on 02.12.2026: a semester ticket (Vi
 dorms and the ORF fee, the tuition waiver for exchange students (§ 92 UG). The first residence permit is applied for
 before entry ("an keine Fristen gebunden") - not a step after arrival.
 
+## Latvia (D12d)
+
+`country=LV` (+ `studyEnd`, the profile's last day of studies). Checked 02.12.2026:
+
+| Step | Needs | Due | Kind | Who | Source |
+| --- | --- | --- | --- | --- | --- |
+| `lv-sim-card` | - | arrival + 2 | advice | all | prepaid without ID now; registration from 01.09.2027 ([LV 2026/213.7](https://www.vestnesis.lv/op/2026/213.7)) |
+| `lv-health-insurance` | - | arrival + 3 | advice | all | [EHIC](https://www.vmnvd.gov.lv/en/use-ehic-latvia); non-EU - a private policy ≥ 42 600 € |
+| `lv-enrollment`, `student-card`, `course-registration`, `library-card` | | semester | advice | all | |
+| `learning-agreement` | courses | semester start + 35 | programme | Erasmus | Erasmus+ KA131 |
+| `lv-bank-account` | - | arrival + 21 | advice | all | [Your Europe](https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/bank-accounts-eu/index_en.htm) - the right to a basic account |
+| `lv-eu-registration-certificate` | insurance | arrival + 90 (3 months) | law | EU staying **over a year** (or no end given) | [MK noteikumi Nr. 675](https://likumi.lv/ta/id/235499) p. 43; p. 26.3 - a student staying up to a year is free of it |
+| `lv-declare-residence` | - | arrival + 30 (a month) | law | non-EU (permit holders); EU - after the certificate, said in its text | [Dzīvesvietas deklarēšanas likums](https://likumi.lv/ta/id/64328-dzivesvietas-deklaresanas-likums) 4. p. (1), 6. p. (1) |
+| `lv-xray-check` | - | arrival + 30 | advice | non-EU | [EU Immigration Portal](https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/student-latvia_en) - required, no deadline stated |
+| `lv-residence-permit-renewal` | - | permit's end | advice | non-EU | [PMLP](https://www.pmlp.gov.lv/en/article/how-get-repeated-residence-permit) - while valid or 90 days after |
+
+Facts in the step texts, with their pages (checked 02.12.2026 - the same research):
+- EHIC in Latvia: necessary or emergency state-funded care on local terms ([vmnvd.gov.lv](https://www.vmnvd.gov.lv/en/use-ehic-latvia));
+  non-EU students: a private policy of at least 42 600 € including repatriation ([EU Immigration Portal](https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/student-latvia_en));
+- the X-ray: a radiologist's report on an X-ray or fluoroscopy done in Latvia (the same EU Immigration Portal page);
+- the declaration: free online, 4.27 € in person, a lease or another contract as the legal basis
+  ([PMLP](https://www.pmlp.gov.lv/en/services/declaration-or-designation-residence); the law's 3. p. (2));
+  EU citizens are obliged once they hold the registration certificate (the law's 6. p. (1));
+- the repeated permit: reviewed in up to 30 days plus 10 working days for the card ([PMLP](https://www.pmlp.gov.lv/en/article/how-get-repeated-residence-permit)).
+
+Left out, not confirmed by an official page on 02.12.2026: a broadcasting fee, Riga's student transport pass, ISIC.
+The typical one-semester EU Erasmus student in Riga has no registration and no declaration duty.
+
 ## The order - Kahn's topological sort
 
 `topologicalOrder(steps, urgency)`: steps whose needs are all placed are "ready"; the ready step due first goes next

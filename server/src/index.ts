@@ -33,8 +33,8 @@ const localityStore = new PersistentMap<Locality>(join(stateDir, `localities.${l
   /^(okres|obvod|so|powiat)\s/i.test(l.name),
 )
 // Where an origin may be (ISO codes, comma-separated). Germany for the coursework.
-// D12 (02.12.2026): Austria too - every train and coach there, regional transport in Germany (reachability.ts)
-const countries = (process.env.ORIGIN_COUNTRIES ?? 'DE,AT').split(',').map((c) => c.trim()).filter(Boolean)
+// D12 (02.12.2026): Austria and Latvia too - every train and coach there, regional transport in Germany (reachability.ts)
+const countries = (process.env.ORIGIN_COUNTRIES ?? 'DE,AT,LV').split(',').map((c) => c.trim()).filter(Boolean)
 const reachability = new ReachabilityService({ transit, locality, localityStore, countries })
 
 const weather = createWeatherProvider()

@@ -11,6 +11,8 @@ import { lastResults, navigate } from '../lib/router'
 import { addDays, shortDay, todayBerlin, weekendDays } from '../lib/time'
 
 const LAST = 'wb.lastSearch'
+/** What the search goes by, in the profile's country (D12). */
+const NOTE = { DE: 'search.note', AT: 'search.noteAll', LV: 'search.noteLV' } as const
 type Remembered = { from: string; time: string; maxMinutes: number }
 
 function remembered(): Remembered {
@@ -242,7 +244,7 @@ export function SearchScreen() {
         <Button type="submit" className="w-full text-[16px]">
           {t('search.submit')}
         </Button>
-        <p className="text-[13px] leading-[18px] text-ink-muted">{t(profileCountry(currentProgress()) === 'DE' ? 'search.note' : 'search.noteAll')}</p>
+        <p className="text-[13px] leading-[18px] text-ink-muted">{t(NOTE[profileCountry(currentProgress())])}</p>
       </form>
     </div>
   )

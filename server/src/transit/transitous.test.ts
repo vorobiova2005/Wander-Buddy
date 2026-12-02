@@ -68,6 +68,18 @@ describe('Transitous', () => {
     ])
   })
 
+  it('puts the railway station before a coach stop of the same name (Rīga, 02.12.2026)', async () => {
+    const f = fakeFetch({
+      '/api/v1/geocode': [
+        { id: 'lt-kautra_19703', name: 'Riga', type: 'STOP', lat: 56.94, lon: 24.11, country: 'LV', modes: ['COACH'] },
+        { id: 'lv-pieturas_mgd-648', name: 'Rīga', type: 'STOP', lat: 56.947, lon: 24.121, country: 'LV', modes: ['REGIONAL_RAIL'] },
+        { id: 'x', name: 'Arēna Rīga', type: 'STOP', lat: 56.97, lon: 24.16, country: 'LV', modes: ['BUS'] },
+      ],
+    })
+    const stations = await client(f).findStations('Rīga', 5)
+    expect(stations.map((s) => s.id)).toEqual(['lv-pieturas_mgd-648', 'lt-kautra_19703', 'x'])
+  })
+
   it('asks one-to-all with every mode when told so (D12: outside Germany)', async () => {
     const f = fakeFetch({ '/api/v6/one-to-all': { one: {}, all: [] } })
     await client(f).reachableStops({ origin: { lat: 48.18, lon: 16.37 }, departure: new Date('2026-12-05T08:00:00Z'), maxMinutes: 120, allModes: true })
@@ -140,6 +152,15 @@ describe('Transitous', () => {
 })
 
 describe('municipalityOf', () => {
+  it('Latvia: a town on level 7, a state city on level 5, never a "novads" (real areas, 02.12.2026)', () => {
+    const lv = { name: 'Latvija', adminLevel: 2 }
+    expect(municipalityOf([lv, { name: 'Siguldas novads', adminLevel: 5 }, { name: 'Sigulda', adminLevel: 7 }])?.name).toBe('Sigulda')
+    expect(municipalityOf([lv, { name: 'Rīga', adminLevel: 5 }, { name: 'Centra apkaime', adminLevel: 9 }])?.name).toBe('Rīga')
+    expect(municipalityOf([lv, { name: 'Ropažu novads', adminLevel: 5 }, { name: 'Zaķumuiža', adminLevel: 9 }])).toBeNull()
+    // a rural parish on level 7 is not a town either
+    expect(municipalityOf([lv, { name: 'Ropažu novads', adminLevel: 5 }, { name: 'Ropažu pagasts', adminLevel: 7 }, { name: 'Zaķumuiža', adminLevel: 9 }])).toBeNull()
+  })
+
   it('Czechia, Slovakia: the city above its districts, never "okres …" (real areas, 02.12.2026)', () => {
     const bratislava = [
       { name: 'Slovensko', adminLevel: 2 },

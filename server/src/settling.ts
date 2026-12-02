@@ -17,7 +17,9 @@ export type SettlingProfile = {
   visaEnd?: string
   erasmus: boolean
   /** Where (D12): Germany when absent, as before. */
-  country?: 'DE' | 'AT'
+  country?: SettlingCountry
+  /** The last day of studies (YYYY-MM-DD) from the student's profile - Latvia's registration depends on it. */
+  studyEnd?: string
 }
 
 /**
@@ -169,11 +171,88 @@ export const STEPS_AT: StepDefinition[] = [
   },
 ]
 
-/** The countries "the first 30 days" know (D12): Germany, as before, and Austria. */
-export type SettlingCountry = 'DE' | 'AT'
-export const STEPS_BY_COUNTRY: Record<SettlingCountry, StepDefinition[]> = { DE: STEPS, AT: STEPS_AT }
+
+/** An EU student staying at most a year is free of Latvia's registration (MK noteikumi Nr. 675, p. 26.3). Unknown end: shown. */
+const staysOverAYear = (p: SettlingProfile) => !p.studyEnd || Date.parse(p.studyEnd) - Date.parse(p.arrival) > 365 * 86_400_000
+
+/**
+ * Latvia (D12d, the owner's decision 02.12.2026: students of her college are there on Erasmus). Deadlines from
+ * likumi.lv, PMLP and EU pages, checked 02.12.2026 (docs/settling.md "Latvia"). Not here, as not confirmed by an
+ * official page: a broadcasting fee, a student public-transport pass of Riga, ISIC.
+ */
+export const STEPS_LV: StepDefinition[] = [
+  {
+    id: 'lv-sim-card',
+    needs: [],
+    due: { from: 'arrival', days: 2, kind: 'advice' },
+    // No ID registration of prepaid cards yet; required from 01.09.2027 (Elektronisko sakaru likums amendments).
+    source: 'https://www.vestnesis.lv/op/2026/213.7',
+  },
+  {
+    id: 'lv-health-insurance',
+    needs: [],
+    due: { from: 'arrival', days: 3, kind: 'advice' },
+    source: 'https://www.vmnvd.gov.lv/en/use-ehic-latvia',
+  },
+  { id: 'lv-enrollment', needs: ['lv-health-insurance'], due: { from: 'semesterStart', days: 0, kind: 'advice' } },
+  { id: 'student-card', needs: ['lv-enrollment'], due: { from: 'semesterStart', days: 7, kind: 'advice' } },
+  { id: 'course-registration', needs: ['lv-enrollment'], due: { from: 'semesterStart', days: 14, kind: 'advice' } },
+  {
+    id: 'learning-agreement',
+    needs: ['course-registration'],
+    due: { from: 'semesterStart', days: 35, kind: 'programme' },
+    only: (p) => p.erasmus,
+    source: 'https://erasmus-plus.ec.europa.eu/resources-and-tools/mobility-and-learning-agreements/learning-agreements/studies-agreement-guidelines-ka131',
+  },
+  { id: 'library-card', needs: ['student-card'], due: { from: 'semesterStart', days: 21, kind: 'advice' } },
+  {
+    id: 'lv-bank-account',
+    needs: [],
+    due: { from: 'arrival', days: 21, kind: 'advice' },
+    // A legal resident of an EU country has the right to a basic payment account.
+    source: 'https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/bank-accounts-eu/index_en.htm',
+  },
+  {
+    id: 'lv-eu-registration-certificate',
+    needs: ['lv-health-insurance'],
+    // MK noteikumi Nr. 675, p. 43: "triju mēnešu laikā, skaitot no pirmās ieceļošanas dienas" - 90 days, never later.
+    due: { from: 'arrival', days: 90, kind: 'law' },
+    only: (p) => p.citizenship === 'eu' && staysOverAYear(p),
+    source: 'https://likumi.lv/ta/id/235499',
+  },
+  {
+    id: 'lv-declare-residence',
+    needs: [],
+    // Dzīvesvietas deklarēšanas likums, 4. p. (1): "mēneša laikā" - for permit holders (6. p. (1)); EU citizens only
+    // once they hold the registration certificate - said in that step's text.
+    due: { from: 'arrival', days: 30, kind: 'law' },
+    only: (p) => p.citizenship === 'non_eu',
+    source: 'https://likumi.lv/ta/id/64328-dzivesvietas-deklaresanas-likums',
+  },
+  {
+    id: 'lv-xray-check',
+    needs: [],
+    // Required for a residence permit for studies; no deadline stated - our advice.
+    due: { from: 'arrival', days: 30, kind: 'advice' },
+    only: (p) => p.citizenship === 'non_eu',
+    source: 'https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/student-latvia_en',
+  },
+  {
+    id: 'lv-residence-permit-renewal',
+    needs: [],
+    // PMLP: a repeated permit is asked for while the permit is valid (or within 90 days after) - best before it ends.
+    due: { from: 'visaEnd', days: 0, kind: 'advice' },
+    only: (p) => p.citizenship === 'non_eu',
+    source: 'https://www.pmlp.gov.lv/en/article/how-get-repeated-residence-permit',
+  },
+]
+
+/** The countries "the first 30 days" know (D12): Germany, as before, Austria and Latvia. */
+export type SettlingCountry = 'DE' | 'AT' | 'LV'
+export const SETTLING_COUNTRIES: SettlingCountry[] = ['DE', 'AT', 'LV']
+export const STEPS_BY_COUNTRY: Record<SettlingCountry, StepDefinition[]> = { DE: STEPS, AT: STEPS_AT, LV: STEPS_LV }
 /** Every step id of every country - what a "done" list may hold. */
-export const ALL_STEP_IDS = new Set([...STEPS, ...STEPS_AT].map((s) => s.id))
+export const ALL_STEP_IDS = new Set([...STEPS, ...STEPS_AT, ...STEPS_LV].map((s) => s.id))
 
 // ---- dates ------------------------------------------------------------------------------------------
 

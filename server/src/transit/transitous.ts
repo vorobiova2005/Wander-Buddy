@@ -80,7 +80,18 @@ export class Transitous implements TransitProvider, LocalityResolver, JourneyPla
   }
 
   async findStations(text: string, limit: number): Promise<Station[]> {
-    const matches = await this.get<Match[]>('/api/v1/geocode', { text, type: 'STOP', numResults: String(limit) })
+    const found = await this.get<Match[]>('/api/v1/geocode', { text, type: 'STOP', numResults: String(limit) })
+    // Of two stops with one name the railway station first: "Rīga" gave a coach stop of a Lithuanian operator
+    // before Rīga's station (02.12.2026), and a search from there starts with a walk and a wait.
+    const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
+    const isRail = (m: Match) => (m.modes ?? []).some((mode) => RAIL_MODES.has(mode))
+    const matches: Match[] = []
+    for (const m of found) {
+      if (matches.includes(m)) continue
+      const station = isRail(m) ? undefined : found.find((x) => !matches.includes(x) && isRail(x) && norm(x.name) === norm(m.name))
+      if (station) matches.push(station)
+      matches.push(m)
+    }
     return matches.map((m) => ({
       id: m.id,
       name: m.name,
@@ -269,6 +280,16 @@ export function municipalityOf(areas: Area[] | undefined): Area | null {
     )
   }
   if (level6 && !/kreis/i.test(level6.name)) return level6
+  // Latvia: no level 8 or 6 - a town is level 7 inside its municipality ("Sigulda" in "Siguldas novads"), a state
+  // city is level 5 ("Rīga", "Jelgava", "Jūrmala"); a "novads" (municipality) or a "pagasts" (rural parish, also on
+  // level 7) is not a town.
+  if (areas.some((a) => a.adminLevel === 2 && a.name === 'Latvija')) {
+    return (
+      areas.find((a) => a.adminLevel === 7 && !/pagasts$/i.test(a.name)) ??
+      areas.find((a) => a.adminLevel === 5 && !/novads$/i.test(a.name)) ??
+      null
+    )
+  }
   return null
 }
 

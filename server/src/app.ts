@@ -86,8 +86,10 @@ export function createApp(
       citizenship: q.citizenship,
       erasmus: q.erasmus === 'true',
       ...(q.citizenship === 'non_eu' && q.visaEnd ? { visaEnd: q.visaEnd } : {}),
-      // D12: Austria's steps; anything else (or nothing) - Germany, as before
-      ...(q.country === 'AT' ? { country: 'AT' as const } : {}),
+      // D12: the steps of Austria or Latvia; anything else (or nothing) - Germany, as before
+      ...(q.country === 'AT' || q.country === 'LV' ? { country: q.country } : {}),
+      // only Latvia's steps depend on it - elsewhere it would split the week plan's cache for nothing
+      ...(q.country === 'LV' && isDate(q.studyEnd) ? { studyEnd: q.studyEnd } : {}),
     }
   }
   api.get('/settling/plan', (c) => {

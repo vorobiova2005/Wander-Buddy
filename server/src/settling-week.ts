@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { AiStatsRecorder } from './ai-stats.js'
 import type { AiProvider, ChatMessage } from './ai/types.js'
 import { RateLimiter, TtlCache } from './cache.js'
-import { addDays, settlingPlan, type PlannedStep, type SettlingProfile } from './settling.js'
+import { addDays, settlingPlan, type PlannedStep, type SettlingCountry, type SettlingProfile } from './settling.js'
 import { wrongLanguage, type AiStatus, type Lang } from './verdict.js'
 
 /**
@@ -231,6 +231,15 @@ const STEP_NAMES: Record<string, string> = {
   'at-orf-fee': 'ORF-Beitrag (one per flat - agree who pays)',
   'at-registration-certificate': 'Anmeldebescheinigung (EU citizens, within 4 months)',
   'at-residence-permit-extension': 'extend the residence permit before it ends',
+  // Latvia (D12d)
+  'lv-sim-card': 'Latvian SIM card',
+  'lv-health-insurance': 'health insurance (EHIC, or a private policy for non-EU students)',
+  'lv-enrollment': 'admission at the university',
+  'lv-bank-account': 'Latvian bank account',
+  'lv-eu-registration-certificate': 'EU registration certificate at PMLP (stays over a year)',
+  'lv-declare-residence': 'declare the place of residence (within a month)',
+  'lv-xray-check': 'X-ray check in Latvia (for the residence permit)',
+  'lv-residence-permit-renewal': 'renew the residence permit at PMLP',
 }
 
 export class SettlingWeekService {
@@ -265,7 +274,7 @@ export class SettlingWeekService {
     return { week: rulesWeek(open, done, win), by: 'rules', ai }
   }
 
-  private async compute(open: PlannedStep[], done: Set<string>, win: WeekWindow, lang: Lang, country: 'DE' | 'AT' = 'DE'): Promise<WeekAnswer> {
+  private async compute(open: PlannedStep[], done: Set<string>, win: WeekWindow, lang: Lang, country: SettlingCountry = 'DE'): Promise<WeekAnswer> {
     const ai = this.deps.ai
     if (open.length === 0) return { week: { days: [], line: '' }, by: 'rules', ai: { status: 'no_candidates', problems: [] } }
     if (!ai) return this.rules(open, done, win, { status: 'disabled', problems: [] })
@@ -341,7 +350,7 @@ const retry = (problems: string[]): ChatMessage => ({
   content: `Your previous answer could not be used: ${problems.join('; ')}. Answer again with one JSON object that follows the schema and keeps every rule.`,
 })
 
-function weekMessages(open: PlannedStep[], done: Set<string>, win: WeekWindow, lang: Lang, country: 'DE' | 'AT' = 'DE'): ChatMessage[] {
+function weekMessages(open: PlannedStep[], done: Set<string>, win: WeekWindow, lang: Lang, country: SettlingCountry = 'DE'): ChatMessage[] {
   const steps = open.map((s) => ({
     id: s.id,
     what: STEP_NAMES[s.id] ?? s.id,
@@ -353,7 +362,7 @@ function weekMessages(open: PlannedStep[], done: Set<string>, win: WeekWindow, l
     {
       role: 'system',
       content: [
-        `You plan the first weeks of an international student who has just moved to ${country === 'AT' ? 'Austria' : 'Germany'}.`,
+        `You plan the first weeks of an international student who has just moved to ${({ DE: 'Germany', AT: 'Austria', LV: 'Latvia' } as const)[country]}.`,
         `Lay the given open steps out over these days only: ${win.days.join(', ')}.`,
         'Rules: use only the given step ids, each at most once; a step comes after every step in its "needs" (an earlier day, or earlier in the same day);',
         `no step after its "due" date; a step already overdue (due before ${win.first}) goes this week, as early as you can; every step due by ${win.last} must be planned;`,

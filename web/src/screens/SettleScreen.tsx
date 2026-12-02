@@ -113,12 +113,14 @@ type Load = { status: 'loading' } | { status: 'error' } | { status: 'ok'; steps:
 /** The plan of a profile from the server; an answer counts only for the request it belongs to (`key`). */
 function usePlan(profile: SettlingProfile) {
   const [attempt, setAttempt] = useState(0)
-  const country = profileCountry(useProgress())
-  const key = JSON.stringify([profile.arrival, profile.semesterStart, profile.citizenship, profile.visaEnd, profile.erasmus, country, attempt])
+  const progress = useProgress()
+  const country = profileCountry(progress)
+  const studyEnd = progress.profile?.to
+  const key = JSON.stringify([profile.arrival, profile.semesterStart, profile.citizenship, profile.visaEnd, profile.erasmus, country, studyEnd, attempt])
   const [answer, setAnswer] = useState<{ key: string; load: Load } | null>(null)
   useEffect(() => {
     const ctrl = new AbortController()
-    api.settlingPlan(profile, country, ctrl.signal).then(
+    api.settlingPlan(profile, { country, studyEnd }, ctrl.signal).then(
       (steps) => setAnswer({ key, load: { status: 'ok', steps } }),
       (err: Error) => err.name !== 'AbortError' && setAnswer({ key, load: { status: 'error' } }),
     )
@@ -244,7 +246,7 @@ function Week({ profile, done, title }: { profile: SettlingProfile; done: string
   const doneKey = done.join(',')
   const ask = () => {
     setLoad({ status: 'loading' })
-    api.settlingWeek(profile, profileCountry(currentProgress()), done, i18n.language).then(
+    api.settlingWeek(profile, { country: profileCountry(currentProgress()), studyEnd: currentProgress().profile?.to }, done, i18n.language).then(
       (answer) => setLoad({ status: 'ok', answer, done: doneKey, lang: i18n.language }),
       () => setLoad({ status: 'error' }),
     )

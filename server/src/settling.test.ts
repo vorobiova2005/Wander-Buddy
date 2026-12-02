@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createApp } from './app.js'
-import { CycleError, MissingStepError, settlingPlan, STEPS, STEPS_AT, topologicalOrder, type SettlingProfile } from './settling.js'
+import { CycleError, MissingStepError, settlingPlan, STEPS, STEPS_AT, STEPS_LV, topologicalOrder, type SettlingProfile } from './settling.js'
 
 const profile: SettlingProfile = { arrival: '2026-09-20', semesterStart: '2026-10-05', citizenship: 'eu', erasmus: true }
 const ids = (xs: { id: string }[]) => xs.map((x) => x.id)
@@ -148,5 +148,44 @@ describe('Austria (D12c)', () => {
 
   it('no profile country - Germany, as before', () => {
     expect(settlingPlan({ ...at, country: undefined }).map((s) => s.id)).toContain('registration')
+  })
+})
+
+describe('Latvia (D12d)', () => {
+  const lv = { arrival: '2027-01-25', semesterStart: '2027-02-01', citizenship: 'eu' as const, erasmus: true, country: 'LV' as const }
+  const ids = (p: SettlingProfile) => settlingPlan(p).map((s) => s.id)
+
+  it('an EU Erasmus semester (up to a year): no registration certificate - the student exemption', () => {
+    const semester = ids({ ...lv, studyEnd: '2027-06-30' })
+    expect(semester).not.toContain('lv-eu-registration-certificate')
+    expect(semester).toContain('learning-agreement')
+    expect(semester.some((id) => ['registration', 'at-meldezettel'].includes(id))).toBe(false)
+  })
+
+  it('an EU student staying longer, or with no end given: the certificate within 3 months', () => {
+    const plan = settlingPlan({ ...lv, studyEnd: '2028-06-30' })
+    expect(plan.find((s) => s.id === 'lv-eu-registration-certificate')?.due).toBe('2027-04-25')
+    expect(ids(lv)).toContain('lv-eu-registration-certificate')
+  })
+
+  it('a non-EU student: declare the residence within a month, the X-ray check, the permit renewal', () => {
+    const plan = settlingPlan({ ...lv, citizenship: 'non_eu', visaEnd: '2027-07-31' })
+    expect(plan.find((s) => s.id === 'lv-declare-residence')).toMatchObject({ due: '2027-02-24', kind: 'law' })
+    expect(plan.map((s) => s.id)).toEqual(expect.arrayContaining(['lv-xray-check', 'lv-residence-permit-renewal']))
+    expect(plan.map((s) => s.id)).not.toContain('lv-eu-registration-certificate')
+  })
+
+  it('the API takes the country and the study end (a semester: no registration certificate)', async () => {
+    const app = createApp()
+    const ask = async (extra: string) =>
+      ((await (await app.request(`/api/settling/plan?arrival=2027-01-25&semesterStart=2027-02-01&citizenship=eu&erasmus=true&country=LV${extra}`)).json()) as {
+        steps: { id: string }[]
+      }).steps.map((s) => s.id)
+    expect(await ask('&studyEnd=2027-06-30')).not.toContain('lv-eu-registration-certificate')
+    expect(await ask('')).toContain('lv-eu-registration-certificate')
+  })
+
+  it('every Latvian legal deadline has an official source', () => {
+    for (const s of STEPS_LV) if (s.due.kind === 'law') expect(s.source).toMatch(/^https:\/\/likumi\.lv\//)
   })
 })

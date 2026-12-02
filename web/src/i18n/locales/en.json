@@ -99,6 +99,7 @@
     "berlinTime": "German time",
     "note": "Regional transport: RE, RB, S-Bahn, buses - everything the Deutschland-Ticket covers.",
     "noteAll": "Every train and coach: Railjet, IC, REX, S-Bahn, long-distance coaches.",
+    "noteLV": "Every train and bus: Pasažieru vilciens trains, intercity and city buses. The list shows towns with a railway station.",
     "how": {
       "reach": { "title": "Where you get in time", "text": "Towns you reach by regional transport within your time." },
       "weather": { "title": "Weather and sights", "text": "The forecast for the trip day and what to see there." },
@@ -140,7 +141,7 @@
       "origin_not_found": "Could not find this station. Check the name or pick one from the list.",
       "upstream_unavailable": "A data source is not answering right now. Try again in a minute.",
       "network": "No connection to the server. Check your internet and try again.",
-      "origin_outside": "The search works in Germany and Austria. Pick a town or station there.",
+      "origin_outside": "The search works in Germany, Austria and Latvia. Pick a town or station there.",
       "date_out_of_range": "This day is over or still too far ahead. Pick a date within 60 days.",
       "busy": "Too many new searches right now. Try again in a minute.",
       "other": "Something went wrong. Try again."
@@ -360,7 +361,15 @@
       "at-bank-account": { "title": "Bank account", "text": "For the rent and a job. Banks usually ask for your passport and Meldezettel." },
       "at-orf-fee": { "title": "ORF-Beitrag", "text": "The public broadcasting fee - €15.30 a month, one per flat: flatmates pay it together. Your registration is passed on by itself - agree in the flat who pays." },
       "at-registration-certificate": { "title": "Anmeldebescheinigung", "text": "For EU, EEA and Swiss citizens staying more than three months: at the Niederlassungsbehörde (in Vienna MA 35) within four months of arrival. Bring the Meldezettel, insurance and proof of funds." },
-      "at-residence-permit-extension": { "title": "Extending the residence permit", "text": "The Aufenthaltsbewilligung \"Studierender\" is extended in person before it ends - at the earliest three months before. The first permit is usually issued before you arrive." }
+      "at-residence-permit-extension": { "title": "Extending the residence permit", "text": "The Aufenthaltsbewilligung \"Studierender\" is extended in person before it ends - at the earliest three months before. The first permit is usually issued before you arrive." },
+      "lv-sim-card": { "title": "SIM card", "text": "A Latvian number is needed for the bank, the university and appointments. Prepaid cards are sold without ID registration now; from 1 September 2027 registration becomes mandatory." },
+      "lv-health-insurance": { "title": "Health insurance", "text": "Students from the EU, EEA and Switzerland: the EHIC - necessary and emergency care on local terms. Students from outside the EU: a private policy of at least €42,600 with repatriation, also needed for the residence permit." },
+      "lv-enrollment": { "title": "University admission", "text": "At the international office: passport, exchange documents, insurance. Then the student card and course registration." },
+      "lv-bank-account": { "title": "Bank account", "text": "For the rent and a job. As a legal resident of an EU country you have the right to a basic payment account." },
+      "lv-eu-registration-certificate": { "title": "Registration certificate (PMLP)", "text": "Only if you study in Latvia for more than a year: EU citizens get it in person at PMLP within three months of first entry. A student staying up to a year does not need it. Once you have it, declare your place of residence within a month." },
+      "lv-declare-residence": { "title": "Declaring your place of residence", "text": "With a residence permit, declare your address within a month: free online at latvija.lv or in person (€4.27). You need a legal basis - a lease or another contract." },
+      "lv-xray-check": { "title": "X-ray check", "text": "A residence permit for studies needs a radiologist's report on an X-ray or fluoroscopy done in Latvia." },
+      "lv-residence-permit-renewal": { "title": "Renewing the residence permit", "text": "A repeated permit is asked for at PMLP while the old one is valid (or up to 90 days after). It takes up to 30 days plus 10 working days for the card - apply early." }
     }
   },
   "account": {

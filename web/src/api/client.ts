@@ -79,11 +79,11 @@ export const api = {
     get<Destinations>(`/api/destinations?${searchParams(s)}`, signal),
   /** `lang` - the app's language: the AI writes its texts in it. */
   verdict: (s: Search, lang: string, signal?: AbortSignal) => get<VerdictAnswer>(`/api/verdict?${searchParams(s)}&lang=${lang}`, signal),
-  /** `country` - the profile's (D12): Austria's steps; Germany's without it. */
-  settlingPlan: (p: SettlingProfile, country: string, signal?: AbortSignal) =>
-    get<{ steps: PlannedStep[] }>(`/api/settling/plan?${profileParams(p, country)}`, signal).then((b) => b.steps),
-  settlingWeek: (p: SettlingProfile, country: string, done: string[], lang: string, signal?: AbortSignal) =>
-    get<WeekAnswer>(`/api/settling/week?${profileParams(p, country)}&done=${encodeURIComponent(done.join(','))}&lang=${lang}`, signal),
+  /** `where` - from the student's profile (D12): the country's steps; Latvia's registration depends on the study end. */
+  settlingPlan: (p: SettlingProfile, where: SettlingWhere, signal?: AbortSignal) =>
+    get<{ steps: PlannedStep[] }>(`/api/settling/plan?${profileParams(p, where)}`, signal).then((b) => b.steps),
+  settlingWeek: (p: SettlingProfile, where: SettlingWhere, done: string[], lang: string, signal?: AbortSignal) =>
+    get<WeekAnswer>(`/api/settling/week?${profileParams(p, where)}&done=${encodeURIComponent(done.join(','))}&lang=${lang}`, signal),
   /** "Travel Europe": cities and towns anywhere, for the trip's stops. */
   cities: (q: string, signal?: AbortSignal) =>
     get<{ cities: City[] }>(`/api/cities?q=${encodeURIComponent(q)}`, signal).then((b) => b.cities),
@@ -95,11 +95,15 @@ export const api = {
   tripCountries: () => get<{ countries: string[] }>('/api/trip/countries').then((b) => b.countries),
 }
 
-function profileParams(p: SettlingProfile, country: string): URLSearchParams {
+/** Where the student is, from the profile (D12): the country and the last day of studies. */
+export type SettlingWhere = { country: string; studyEnd?: string }
+
+function profileParams(p: SettlingProfile, { country, studyEnd }: SettlingWhere): URLSearchParams {
   const q = new URLSearchParams({ arrival: p.arrival, semesterStart: p.semesterStart, citizenship: p.citizenship, erasmus: String(p.erasmus) })
   if (p.citizenship === 'non_eu' && p.visaEnd) q.set('visaEnd', p.visaEnd)
   // the steps of the profile's country (D12); Germany - nothing sent, as before
   if (country !== 'DE') q.set('country', country)
+  if (studyEnd) q.set('studyEnd', studyEnd)
   return q
 }
 

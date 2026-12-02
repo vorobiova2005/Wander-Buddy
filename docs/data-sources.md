@@ -229,7 +229,7 @@ Fulda, Sat 21.11.2026 09:00, 120 min → 31 towns, every one with weather and pl
 ## Origin search safety
 
 Geocoders are fuzzy: "Atlantisxyz" once came back as "Atlantic Av" in New York and started a search there.
-So an origin must be in `ORIGIN_COUNTRIES` (default `DE,AT` since D12) and every word of the query (3+ letters) must start a
+So an origin must be in `ORIGIN_COUNTRIES` (default `DE,AT,LV` since D12) and every word of the query (3+ letters) must start a
 word of the station name. Otherwise the API answers `404 origin_not_found` without a routing request.
 
 A start given as `lat`/`lon` is checked against rough boxes of the `ORIGIN_COUNTRIES` (`COUNTRY_BOXES` in
@@ -244,5 +244,10 @@ the geocoder; a point - from the boxes, and where they overlap (Salzburg, Passau
 the student's profile, else Germany. The answer says `transport: regional | all`; caches of reachability and of the
 verdict keep the two apart; the AI is told which. Live, 02.12.2026: from Wien, Sat 09:00, 120 min - 55 towns
 (St. Pölten 46 min), 45 s cold.
+Latvia (`LV`, every mode too), 02.12.2026: from Rīga, Sat 09:00 - 120 min 9 towns (Jūrmala 54, Jelgava 73), 180 min
+14 (Sigulda 130, Cēsis 172); towns come from railway stations, so bus-only towns (Ventspils, Kuldīga) are not listed.
+OSM in Latvia has no admin levels 8 or 6: a state city is level 5 ("Rīga"), a town level 7 inside its "novads"
+(`municipalityOf`). Of two stops with one name the geocoder's railway station is taken first ("Rīga" gave a
+Lithuanian coach stop before the station).
 
 `/api/stations` takes `q` of 2-100 characters (anything else is `400 bad_request`).
