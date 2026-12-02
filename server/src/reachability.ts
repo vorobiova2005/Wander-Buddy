@@ -120,9 +120,10 @@ export class ReachabilityService {
       const [south, west, north, east] = box
       return p.lat >= south && p.lat <= north && p.lon >= west && p.lon <= east
     })
-    if (inside.length === 0) return this.isAllowedPoint(p) ? (guess ?? 'DE') : null
-    if (inside.length === 1) return inside[0]
     const g = guess?.toUpperCase()
+    // an allowed country without a box: only an allowed guess is taken, never any text
+    if (inside.length === 0) return this.isAllowedPoint(p) ? (g && this.countries.has(g) ? g : 'DE') : null
+    if (inside.length === 1) return inside[0]
     return g && inside.includes(g) ? g : inside.includes('DE') ? 'DE' : inside[0]
   }
 

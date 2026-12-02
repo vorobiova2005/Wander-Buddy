@@ -126,3 +126,33 @@ describe('busy server', () => {
     expect((await res.json()).error.code).toBe('busy')
   })
 })
+
+describe('the transport follows the origin country (D12)', () => {
+  function austria() {
+    const transit: TransitProvider = {
+      name: 'fake',
+      // the geocoder sometimes gives no country - the boxes tell it
+      findStations: vi.fn(async (text: string) => (text === 'Wien Hbf' ? [{ id: 'w', name: 'Wien Hbf', lat: 48.185, lon: 16.376 }] : [])),
+      reachableStops: vi.fn(async () => [{ id: 's', name: 'St. Pölten Hbf', lat: 48.208, lon: 15.624, minutes: 46, vehicles: 1, arrival: 'x', rail: true }]),
+    }
+    const locality: LocalityResolver = { name: 'fake', localityAt: vi.fn(async (p) => ({ name: p.lat > 48.19 ? 'St. Pölten' : 'Wien', kind: 'city' as const })) }
+    const reachability = new ReachabilityService({ transit, locality, countries: ['DE', 'AT'] })
+    return { app: createApp({ reachability, today: () => TODAY }), transit }
+  }
+
+  it('a station in Austria without a country from the geocoder: every train and coach', async () => {
+    const { app, transit } = austria()
+    const res = await app.request(`/api/reachable?from=Wien%20Hbf&date=${addDays(TODAY, 3)}&time=09:00`)
+    expect(res.status).toBe(200)
+    expect((await res.json()).transport).toBe('all')
+    expect(vi.mocked(transit.reachableStops).mock.calls[0][0].allModes).toBe(true)
+  })
+
+  it('my place near the border follows the profile country; any other text is not taken', async () => {
+    const { app } = austria()
+    const at = await app.request(`/api/reachable?lat=47.8&lon=13.04&country=AT&date=${addDays(TODAY, 3)}&time=09:00`)
+    expect((await at.json()).transport).toBe('all')
+    const junk = await app.request(`/api/reachable?lat=47.8&lon=13.05&country=XX&date=${addDays(TODAY, 3)}&time=09:00`)
+    expect((await junk.json()).transport).toBe('regional')
+  })
+})

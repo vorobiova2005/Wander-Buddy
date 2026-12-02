@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createApp } from './app.js'
-import { CycleError, MissingStepError, settlingPlan, STEPS, topologicalOrder, type SettlingProfile } from './settling.js'
+import { CycleError, MissingStepError, settlingPlan, STEPS, STEPS_AT, topologicalOrder, type SettlingProfile } from './settling.js'
 
 const profile: SettlingProfile = { arrival: '2026-09-20', semesterStart: '2026-10-05', citizenship: 'eu', erasmus: true }
 const ids = (xs: { id: string }[]) => xs.map((x) => x.id)
@@ -113,5 +113,40 @@ describe('GET /api/settling/plan', () => {
     'arrival=2026-09-20&semesterStart=2026-10-05&citizenship=eu&visaEnd=soon',
   ])('refuses %s', async (query) => {
     expect((await app.request(`/api/settling/plan?${query}`)).status).toBe(400)
+  })
+})
+
+describe('Austria (D12c)', () => {
+  const at = { arrival: '2027-02-20', semesterStart: '2027-03-01', citizenship: 'eu' as const, erasmus: true, country: 'AT' as const }
+
+  it('uses the Austrian steps: the Meldezettel within 3 days, the ÖH fee by 31 March, no German step', () => {
+    const plan = settlingPlan(at)
+    const ids = plan.map((s) => s.id)
+    expect(ids).toContain('at-meldezettel')
+    expect(ids).not.toContain('registration')
+    expect(ids.some((id) => ['landlord-confirmation', 'broadcasting-fee', 'semester-ticket'].includes(id))).toBe(false)
+    const due = (id: string) => plan.find((s) => s.id === id)?.due
+    expect(due('at-meldezettel')).toBe('2027-02-23')
+    // the law's last day is 31 March; the student card (a week into the semester) needs it paid, so it is due earlier
+    const fee = plan.find((s) => s.id === 'at-oeh-fee')
+    expect(fee).toMatchObject({ ownDue: '2027-03-31', pulled: true })
+    expect(due('at-oeh-fee')! < '2027-03-31').toBe(true)
+    // the landlord's signature comes before the registration
+    expect(ids.indexOf('at-meldezettel-signature')).toBeLessThan(ids.indexOf('at-meldezettel'))
+  })
+
+  it('the registration certificate for EU citizens, the permit extension for others', () => {
+    expect(settlingPlan(at).map((s) => s.id)).toContain('at-registration-certificate')
+    const nonEu = settlingPlan({ ...at, citizenship: 'non_eu', visaEnd: '2027-06-30' }).map((s) => s.id)
+    expect(nonEu).toContain('at-residence-permit-extension')
+    expect(nonEu).not.toContain('at-registration-certificate')
+  })
+
+  it('every Austrian step has an official source or is advice', () => {
+    for (const s of STEPS_AT) if (s.due.kind !== 'advice') expect(s.source).toMatch(/^https:\/\/(www\.)?(ris\.bka\.gv\.at|oesterreich\.gv\.at|erasmus-plus\.ec\.europa\.eu)/)
+  })
+
+  it('no profile country - Germany, as before', () => {
+    expect(settlingPlan({ ...at, country: undefined }).map((s) => s.id)).toContain('registration')
   })
 })

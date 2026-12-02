@@ -68,6 +68,12 @@ describe('Transitous', () => {
     ])
   })
 
+  it('asks one-to-all with every mode when told so (D12: outside Germany)', async () => {
+    const f = fakeFetch({ '/api/v6/one-to-all': { one: {}, all: [] } })
+    await client(f).reachableStops({ origin: { lat: 48.18, lon: 16.37 }, departure: new Date('2026-12-05T08:00:00Z'), maxMinutes: 120, allModes: true })
+    expect(new URL(String(f.mock.calls[0][0])).searchParams.has('transitModes')).toBe(false)
+  })
+
   it('tells a town from a village through the OSM place category', async () => {
     const station = { ...fullda, areas: [{ name: 'Main-Kinzig-Kreis', adminLevel: 6 }, { name: 'Schlüchtern', adminLevel: 8 }] }
     const f = fakeFetch({

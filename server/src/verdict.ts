@@ -158,6 +158,7 @@ export class VerdictService {
         date: dest.date,
         departure: localTime(dest.departure),
         maxMinutes: dest.maxMinutes,
+        transport: dest.transport,
         candidates: candidates.length,
         status,
         tries,
@@ -298,7 +299,8 @@ function wrongTemperatures(v: Verdict, candidates: Candidate[]): string[] {
 }
 
 /** Latin words that are not place names: tickets, transport, the app. */
-const NOT_NAMES = new Set(['deutschland-ticket', 'deutschlandticket', 'bahn', 'navigator', 'café', 'cafe', 'wander', 'buddy', 'google', 'maps', 'openstreetmap'])
+// transport words of Germany and Austria (D12: the 'all' prompt invites long-distance trains and coaches)
+const NOT_NAMES = new Set(['deutschland-ticket', 'deutschlandticket', 'bahn', 'navigator', 'café', 'cafe', 'wander', 'buddy', 'google', 'maps', 'openstreetmap', 'railjet', 'westbahn', 'klimaticket', 'flixbus', 'flixtrain', 'nightjet', 'cityjet'])
 
 /**
  * Flags, not problems: an accepted verdict is kept, the flag goes into the AI stats to be judged by hand.
@@ -314,7 +316,7 @@ export function verdictFlags(v: Verdict, candidates: Candidate[], origin?: strin
     .map(([field, text]): [string, string] => [field, text.replace(/[‐‑]/g, '-')])
     .flatMap(([, text]) => text.match(/(?<!\p{L})[A-ZÄÖÜ][\p{L}-]*/gu) ?? [])
     // RE, RB, DB, ICE: lines and operators, not places.
-    .filter((w) => !/^[A-Z]{1,3}$/.test(w))
+    .filter((w) => !/^[A-ZÄÖÜ]{1,3}$/.test(w))
     .map((w) => w.replace(/-+$/, ''))
     .filter((w) => !known.has(w.toLowerCase()) && !NOT_NAMES.has(w.toLowerCase()))
   return [...new Set(unknown)].map((w) => `unknown_name: ${w}`)
@@ -422,7 +424,7 @@ ${LANGUAGE_RULES[lang]}
 Answer with ONE JSON object that matches this JSON Schema exactly, and nothing else:
 ${JSON.stringify(VERDICT_JSON_SCHEMA)}`
 
-/** The Ukrainian prompt, as documented in docs/ai-verdict.md. */
+/** The Ukrainian prompt for Germany (regional transport), as documented in docs/ai-verdict.md. */
 export const SYSTEM_PROMPT = systemPrompt('uk')
 
 export function buildMessages(dest: Destinations, candidates: Candidate[], lang: Lang = 'uk'): ChatMessage[] {

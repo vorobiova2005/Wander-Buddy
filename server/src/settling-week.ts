@@ -220,6 +220,17 @@ const STEP_NAMES: Record<string, string> = {
   'broadcasting-fee': 'Rundfunkbeitrag (register or join the flat’s contribution number)',
   'library-card': 'library card',
   'residence-permit': 'residence permit at the Ausländerbehörde',
+  // Austria (D12c)
+  'at-sim-card': 'Austrian SIM card (the provider records your ID before activation)',
+  'at-meldezettel-signature': 'the landlord signs the Meldezettel form',
+  'at-meldezettel': 'Meldezettel - register the address at the Meldebehörde (3 days)',
+  'at-health-insurance': 'health insurance (EHIC or the ÖGK student self-insurance)',
+  'at-enrollment': 'admission at the university',
+  'at-oeh-fee': 'pay the ÖH fee (the enrollment is valid only once it is paid)',
+  'at-bank-account': 'Austrian bank account',
+  'at-orf-fee': 'ORF-Beitrag (one per flat - agree who pays)',
+  'at-registration-certificate': 'Anmeldebescheinigung (EU citizens, within 4 months)',
+  'at-residence-permit-extension': 'extend the residence permit before it ends',
 }
 
 export class SettlingWeekService {
@@ -243,7 +254,7 @@ export class SettlingWeekService {
     const open = openSteps(settlingPlan(profile), done)
     const win = weekWindow(today, profile.arrival)
     const answer = win
-      ? await this.compute(open, done, win, lang)
+      ? await this.compute(open, done, win, lang, profile.country ?? 'DE')
       : { week: { days: [], line: '' }, by: 'rules' as const, ai: { status: 'not_yet' as const, problems: [] } }
     // A plan by the rules because the AI failed is kept briefly: the next ask may get the AI's.
     this.cache.set(key, answer, answer.by === 'ai' || answer.ai.status === 'not_yet' ? undefined : 2 * 60_000)
@@ -254,7 +265,7 @@ export class SettlingWeekService {
     return { week: rulesWeek(open, done, win), by: 'rules', ai }
   }
 
-  private async compute(open: PlannedStep[], done: Set<string>, win: WeekWindow, lang: Lang): Promise<WeekAnswer> {
+  private async compute(open: PlannedStep[], done: Set<string>, win: WeekWindow, lang: Lang, country: 'DE' | 'AT' = 'DE'): Promise<WeekAnswer> {
     const ai = this.deps.ai
     if (open.length === 0) return { week: { days: [], line: '' }, by: 'rules', ai: { status: 'no_candidates', problems: [] } }
     if (!ai) return this.rules(open, done, win, { status: 'disabled', problems: [] })
@@ -280,7 +291,7 @@ export class SettlingWeekService {
         flags: [],
         ms: this.now() - started,
       })
-    const messages = weekMessages(open, done, win, lang)
+    const messages = weekMessages(open, done, win, lang, country)
     let problems: string[] = []
     const deadline = started + (this.deps.aiBudgetMs ?? 30_000)
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -330,7 +341,7 @@ const retry = (problems: string[]): ChatMessage => ({
   content: `Your previous answer could not be used: ${problems.join('; ')}. Answer again with one JSON object that follows the schema and keeps every rule.`,
 })
 
-function weekMessages(open: PlannedStep[], done: Set<string>, win: WeekWindow, lang: Lang): ChatMessage[] {
+function weekMessages(open: PlannedStep[], done: Set<string>, win: WeekWindow, lang: Lang, country: 'DE' | 'AT' = 'DE'): ChatMessage[] {
   const steps = open.map((s) => ({
     id: s.id,
     what: STEP_NAMES[s.id] ?? s.id,
@@ -342,7 +353,7 @@ function weekMessages(open: PlannedStep[], done: Set<string>, win: WeekWindow, l
     {
       role: 'system',
       content: [
-        'You plan the first weeks of an international student who has just moved to Germany.',
+        `You plan the first weeks of an international student who has just moved to ${country === 'AT' ? 'Austria' : 'Germany'}.`,
         `Lay the given open steps out over these days only: ${win.days.join(', ')}.`,
         'Rules: use only the given step ids, each at most once; a step comes after every step in its "needs" (an earlier day, or earlier in the same day);',
         `no step after its "due" date; a step already overdue (due before ${win.first}) goes this week, as early as you can; every step due by ${win.last} must be planned;`,

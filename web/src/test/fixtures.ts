@@ -166,7 +166,7 @@ export function fakeApi(over: { verdict?: VerdictAnswer; destinations?: Destinat
       return json({ ok: true, stops: [{ city: cities.praha, nights: 1, kept: false }], days: 2, countries: ['CZ'], tooFar: [], dropped: [], shortened: false, available: ['AT', 'CZ', 'PL'] })
     }
     if (url.startsWith('/api/trip')) return json({ ok: true, ...europeTrip })
-    if (url.startsWith('/api/settling/plan')) return json({ ok: true, steps: settlingSteps })
+    if (url.startsWith('/api/settling/plan')) return json({ ok: true, steps: url.includes('country=AT') ? settlingStepsAustria : settlingSteps })
     if (url.startsWith('/api/settling/week')) {
       return json({
         ok: true,
@@ -190,4 +190,11 @@ export const settlingSteps = [
   { id: 'landlord-confirmation', needs: [], due: '2030-09-27', kind: 'advice', pulled: false, ownDue: '2030-09-27' },
   { id: 'registration', needs: ['landlord-confirmation'], due: '2030-10-04', kind: 'law', pulled: false, ownDue: '2030-10-04', source: 'https://www.gesetze-im-internet.de/bmg/__17.html' },
   { id: 'bank-account', needs: ['registration'], due: '2030-10-11', kind: 'advice', pulled: false, ownDue: '2030-10-11' },
+]
+
+/** Austria (D12c): the plan the server gives for country=AT, shaped like server/src/settling.ts STEPS_AT. */
+export const settlingStepsAustria = [
+  { id: 'at-meldezettel-signature', needs: [], due: '2030-09-22', kind: 'advice', pulled: false, ownDue: '2030-09-22' },
+  { id: 'at-meldezettel', needs: ['at-meldezettel-signature'], due: '2030-09-23', kind: 'law', pulled: false, ownDue: '2030-09-23', source: 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10005799&Paragraf=3' },
+  { id: 'at-orf-fee', needs: ['at-meldezettel'], due: '2030-10-20', kind: 'advice', pulled: false, ownDue: '2030-10-20' },
 ]

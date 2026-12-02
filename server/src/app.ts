@@ -9,7 +9,7 @@ import type { DestinationService } from './destinations.js'
 import type { ReachabilityQuery, ReachabilityService } from './reachability.js'
 import { parseLang, type VerdictService } from './verdict.js'
 import { BusyError } from './cache.js'
-import { settlingPlan, STEPS, type SettlingProfile } from './settling.js'
+import { ALL_STEP_IDS, settlingPlan, type SettlingProfile } from './settling.js'
 import type { SettlingWeekService } from './settling-week.js'
 import { addDays, isValidDateTime, todayIn, zonedTimeToUtc } from './time.js'
 import { UpstreamError } from './transit/types.js'
@@ -86,6 +86,8 @@ export function createApp(
       citizenship: q.citizenship,
       erasmus: q.erasmus === 'true',
       ...(q.citizenship === 'non_eu' && q.visaEnd ? { visaEnd: q.visaEnd } : {}),
+      // D12: Austria's steps; anything else (or nothing) - Germany, as before
+      ...(q.country === 'AT' ? { country: 'AT' as const } : {}),
     }
   }
   api.get('/settling/plan', (c) => {
@@ -97,7 +99,7 @@ export function createApp(
   // The next seven days laid out by the AI, checked against the graph (or by the rules): GET /api/settling/week?<profile>&done=id,id
   const week = options.settlingWeek
   if (week) {
-    const known = new Set(STEPS.map((s) => s.id))
+    const known = ALL_STEP_IDS
     api.get('/settling/week', async (c) => {
       const profile = settlingProfile(c.req.query())
       if ('ok' in profile) return c.json(profile, 400)
@@ -197,13 +199,16 @@ export function createApp(
       } else if (q.from?.trim()) {
         origin = await reach.findOrigin(q.from)
         if (!origin) return { error: apiError('origin_not_found', `No station matches "${q.from}"`), status: 404 }
+        // a station the geocoder gave no country (it happens): its country from the boxes - "Wien Hbf" must not
+        // become a German regional search (D12)
+        if (!origin.country) origin = { ...origin, country: reach.countryOfPoint(origin, q.country) ?? undefined }
       } else {
         return bad('Give from=<place> or lat and lon')
       }
       return { query: { origin, departure: zonedTimeToUtc(date, time), maxMinutes }, villages: q.villages === 'true' }
     }
 
-    // Towns reachable by regional transport: GET /api/reachable?<search>
+    // Towns reachable within the time (regional transport from Germany, every train and coach elsewhere): GET /api/reachable?<search>
     api.get('/reachable', async (c) => {
       const parsed = await parseSearch(c.req.query())
       if ('error' in parsed) return c.json(parsed.error, parsed.status)

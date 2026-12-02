@@ -36,6 +36,31 @@ Code: `server/src/settling.ts` (pure functions, tests in `settling.test.ts`); te
 steps wait for it) - the screen tells them apart. Local rules differ (a university's enrollment week, a city's
 appointments): the plan is a guide, the sources are linked.
 
+## Austria (D12c)
+
+The country comes from the student's profile (`country=AT` to the API; Germany without it, as before) and picks the
+catalog: `STEPS_BY_COUNTRY` in `server/src/settling.ts`. The same graph, sort and pulled deadlines; ids start with
+`at-` where the step differs (texts by id in the web app), the shared ones keep theirs. Checked 02.12.2026:
+
+| Step | Needs | Due | Kind | Source |
+| --- | --- | --- | --- | --- |
+| `at-sim-card` | - | arrival + 2 | advice | (the provider records the ID before activation, § 166 TKG 2021) |
+| `at-meldezettel-signature` | - | arrival + 2 | advice | [oesterreich.gv.at](https://www.oesterreich.gv.at/themen/persoenliche_dokumente_und_bestaetigungen/an__abmeldung_des_wohnsitzes/Seite.1180200.html) - "Der Unterkunftgeber hat den Meldezettel zu unterschreiben" |
+| `at-meldezettel` | signature | arrival + **3** | law | [§ 3 (1) MeldeG](https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10005799&Paragraf=3) - "innerhalb von drei Tagen" |
+| `at-health-insurance` | - | arrival + 3 | advice | [EHIC / ÖGK self-insurance](https://www.oesterreich.gv.at/themen/bildung_und_ausbildung/hochschulen/universitaet/1/2/Seite.160221.html) |
+| `at-enrollment` | insurance | semester start | advice | [oesterreich.gv.at](https://www.oesterreich.gv.at/themen/bildung_und_ausbildung/hochschulen/universitaet/Seite.160400.html) |
+| `at-oeh-fee` | enrollment | semester start + 30 (31 Oct / 31 Mar) | law | [§ 62 UG](https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20002128&Paragraf=62) - unpaid, the enrollment is not valid |
+| `student-card`, `course-registration`, `library-card` | as in Germany (the card after the fee) | | advice | |
+| `learning-agreement` (Erasmus) | courses | semester start + 35 | programme | [Erasmus+ KA131](https://erasmus-plus.ec.europa.eu/resources-and-tools/mobility-and-learning-agreements/learning-agreements/studies-agreement-guidelines-ka131) |
+| `at-bank-account` | Meldezettel | arrival + 21 | advice | |
+| `at-orf-fee` | Meldezettel | arrival + 30 | advice | [§ 3 ORF-Beitrags-Gesetz](https://ris.bka.gv.at/eli/bgbl/i/2023/112/P3/NOR40271872) - one per address, 15.30 €/month |
+| `at-registration-certificate` (EU) | Meldezettel, insurance | arrival + 120 (4 months) | law | [§ 53 (1) NAG](https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20004242&Paragraf=53) |
+| `at-residence-permit-extension` (non-EU) | Meldezettel, enrollment | permit's end | law | [§ 24 (1) NAG](https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20004242&Paragraf=24) - at the earliest 3 months before |
+
+Left out, not confirmed by an official page on 02.12.2026: a semester ticket (Vienna changed its rules in 2026),
+dorms and the ORF fee, the tuition waiver for exchange students (§ 92 UG). The first residence permit is applied for
+before entry ("an keine Fristen gebunden") - not a step after arrival.
+
 ## The order - Kahn's topological sort
 
 `topologicalOrder(steps, urgency)`: steps whose needs are all placed are "ready"; the ready step due first goes next

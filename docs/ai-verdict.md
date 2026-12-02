@@ -59,7 +59,7 @@ route) answers the summary: verdicts by status, answers and rejected answers (`r
 ## The language (diploma, D07)
 
 The AI writes in the app's language: `GET /api/verdict?…&lang=uk|en` (default `uk`; the web app sends its own).
-`systemPrompt(lang)` swaps only the language rule and the examples of the imperative; everything else - ids, names
+`systemPrompt(lang, transport)` swaps the language rule, the examples of the imperative and (D12) the transport line - `regional`: "by regional transport (Deutschland-Ticket)", `all` (Austria): "by train or coach (any, long-distance too)"; the role is "exchange students in Europe"; everything else - ids, names
 as on the map, the schema - is the same. The language is checked like an id (`wrongLanguage`): Ukrainian - no ё, ы,
 э, ъ; English - no Cyrillic at all. Temperatures are read in both ("мінус 3 градуси", "minus 3 degrees"). The flag
 `unknown_name` (a capitalised Latin word = a German name) only makes sense in a Cyrillic text: Ukrainian answers
@@ -87,7 +87,7 @@ All texts in the UI language (Ukrainian; English with `lang=en` - [above](#the-l
 
 System message (`SYSTEM_PROMPT` in `verdict.ts`), in English for the model, asking for Ukrainian texts:
 
-- the role: Wander Buddy, a cheerful companion for exchange students; day trips with the Deutschland-Ticket;
+- the role: Wander Buddy, a cheerful companion for exchange students in Europe; day trips with the Deutschland-Ticket (from Germany) or by any train or coach (from Austria);
 - the candidates are already ranked by the formula (score and its parts are given);
 - choose only among them and use only the given ids in the id fields; follow the ranking unless there is a clear
   reason, and say it;

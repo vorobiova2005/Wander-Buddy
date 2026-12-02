@@ -36,3 +36,21 @@ test('the profile: a hint without it, the study city and country with it, kept a
   // in Austria: every train and coach
   await expect(page.getByText('Усі потяги й автобуси: Railjet, IC, REX, S-Bahn, міжміські автобуси.')).toBeVisible()
 })
+
+test('with Austria in the profile, "the first 30 days" are the Austrian steps', async ({ page }) => {
+  await page.goto('/progress')
+  const profile = page.getByRole('region', { name: 'Мій профіль', exact: true })
+  await profile.getByLabel('Країна').selectOption('AT')
+  await profile.getByRole('button', { name: 'Зберегти профіль' }).click()
+
+  await page.goto('/start')
+  await expect(page.getByText(/Хочеш під свою країну й місто/)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Скласти план' }).click()
+  const steps = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3 }) })
+  await expect(steps.getByRole('heading', { level: 3 })).toHaveText([
+    'Підпис орендодавця на Meldezettel',
+    'Реєстрація адреси (Meldezettel)',
+    'ORF-Beitrag',
+  ])
+  await expect(page.getByText('Anmeldung')).toHaveCount(0)
+})

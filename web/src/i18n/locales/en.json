@@ -350,7 +350,17 @@
       "residence-permit": {
         "title": "Residence permit",
         "text": "At the foreigners' office (Ausländerbehörde), before your visa ends: passport, photo, registration, proof of enrollment, insurance, proof of funds. Apply in time - your visa stays valid while they decide."
-      }
+      },
+      "at-sim-card": { "title": "SIM card", "text": "An Austrian number is needed for the bank, the university and appointments. The provider records your ID before activation - take your passport." },
+      "at-meldezettel-signature": { "title": "Landlord's signature on the Meldezettel", "text": "Your landlord or dorm signs the Meldezettel form - without it the address is not registered." },
+      "at-meldezettel": { "title": "Address registration (Meldezettel)", "text": "At the Meldebehörde (in Vienna the Meldeservice) or online with ID Austria: passport and the signed Meldezettel. The law gives only three days after moving in." },
+      "at-health-insurance": { "title": "Health insurance", "text": "Students from the EU, EEA and Switzerland: bring your EHIC. Others: the ÖGK student self-insurance (€78.84 a month in 2026)." },
+      "at-enrollment": { "title": "University admission", "text": "At the international office or the Studienservice: passport, exchange documents, insurance. Then pay the ÖH fee." },
+      "at-oeh-fee": { "title": "ÖH fee", "text": "The students' union fee (and tuition, if you are not exempt). Until it is paid the enrollment is not valid. The law: by 31 October (winter semester) or 31 March (summer); your university may ask earlier." },
+      "at-bank-account": { "title": "Bank account", "text": "For the rent and a job. Banks usually ask for your passport and Meldezettel." },
+      "at-orf-fee": { "title": "ORF-Beitrag", "text": "The public broadcasting fee - €15.30 a month, one per flat: flatmates pay it together. Your registration is passed on by itself - agree in the flat who pays." },
+      "at-registration-certificate": { "title": "Anmeldebescheinigung", "text": "For EU, EEA and Swiss citizens staying more than three months: at the Niederlassungsbehörde (in Vienna MA 35) within four months of arrival. Bring the Meldezettel, insurance and proof of funds." },
+      "at-residence-permit-extension": { "title": "Extending the residence permit", "text": "The Aufenthaltsbewilligung \"Studierender\" is extended in person before it ends - at the earliest three months before. The first permit is usually issued before you arrive." }
     }
   },
   "account": {
@@ -514,7 +524,7 @@
   },
   "profile": {
     "title": "My profile",
-    "intro": "Optional. Give your country, city and study period - and Wander Buddy adapts to you: the search starts from your city (in Austria - with every train and coach), and the map opens there. Without a profile everything is set up for Germany.",
+    "intro": "Optional. Give your country, city and study period - and Wander Buddy adapts to you: the search starts from your city (in Austria - with every train and coach), the map opens there, and \"First 30 days\" are for your country. Without a profile everything is set up for Germany.",
     "badPeriod": "The studies end before they start - check the dates.",
     "country": "Country",
     "city": "Study city",

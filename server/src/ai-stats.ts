@@ -23,6 +23,8 @@ export type AiStatsEntry = {
   date: string
   departure: string
   maxMinutes: number
+  /** Verdicts only (D12): regional transport (Germany) or every train and coach (Austria) - another prompt, another series. */
+  transport?: 'regional' | 'all'
   candidates: number
   status: AiStatus
   /** The problems of each answer the AI gave, in order; an empty list = that answer was accepted. */

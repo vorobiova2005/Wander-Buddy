@@ -16,6 +16,8 @@ export type SettlingProfile = {
   /** Last day of the entry visa (YYYY-MM-DD), non-EU only; unknown → 90 days after arrival. */
   visaEnd?: string
   erasmus: boolean
+  /** Where (D12): Germany when absent, as before. */
+  country?: 'DE' | 'AT'
 }
 
 /**
@@ -83,6 +85,95 @@ export const STEPS: StepDefinition[] = [
     source: 'https://www.gesetze-im-internet.de/aufenthg_2004/__81.html',
   },
 ]
+
+
+/**
+ * Austria (D12c, the owner's decision 02.12.2026). Every deadline from an official page or a law, checked 02.12.2026
+ * (docs/settling.md "Austria"); steps without a law - our advice. Ids start with "at-" where the step differs from
+ * Germany's (texts by id in the web app); the shared ones (courses, learning agreement, cards) keep their ids.
+ * Not here, as not confirmed by an official source: a semester ticket (Vienna's rules changed in 2026).
+ */
+export const STEPS_AT: StepDefinition[] = [
+  { id: 'at-sim-card', needs: [], due: { from: 'arrival', days: 2, kind: 'advice' } },
+  {
+    id: 'at-meldezettel-signature',
+    needs: [],
+    due: { from: 'arrival', days: 2, kind: 'advice' },
+    // "Der Unterkunftgeber hat den Meldezettel zu unterschreiben" - within the registration's 3 days.
+    source: 'https://www.oesterreich.gv.at/themen/persoenliche_dokumente_und_bestaetigungen/an__abmeldung_des_wohnsitzes/Seite.1180200.html',
+  },
+  {
+    id: 'at-meldezettel',
+    needs: ['at-meldezettel-signature'],
+    due: { from: 'arrival', days: 3, kind: 'law' },
+    // § 3 (1) MeldeG: "innerhalb von drei Tagen danach bei der Meldebehörde anzumelden".
+    source: 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10005799&Paragraf=3',
+  },
+  {
+    id: 'at-health-insurance',
+    needs: [],
+    due: { from: 'arrival', days: 3, kind: 'advice' },
+    // EU/EEA/CH: the EHIC; otherwise the ÖGK student self-insurance.
+    source: 'https://www.oesterreich.gv.at/themen/bildung_und_ausbildung/hochschulen/universitaet/1/2/Seite.160221.html',
+  },
+  {
+    id: 'at-enrollment',
+    needs: ['at-health-insurance'],
+    due: { from: 'semesterStart', days: 0, kind: 'advice' },
+    source: 'https://www.oesterreich.gv.at/themen/bildung_und_ausbildung/hochschulen/universitaet/Seite.160400.html',
+  },
+  {
+    id: 'at-oeh-fee',
+    needs: ['at-enrollment'],
+    // § 62 UG: the latest day is 31 October (winter) / 31 March (summer) - a month after the semester's start
+    // (1 October / 1 March); a university may ask earlier. Until it is paid the enrollment is not valid.
+    due: { from: 'semesterStart', days: 30, kind: 'law' },
+    source: 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20002128&Paragraf=62',
+  },
+  { id: 'student-card', needs: ['at-oeh-fee'], due: { from: 'semesterStart', days: 7, kind: 'advice' } },
+  { id: 'course-registration', needs: ['at-enrollment'], due: { from: 'semesterStart', days: 14, kind: 'advice' } },
+  {
+    id: 'learning-agreement',
+    needs: ['course-registration'],
+    due: { from: 'semesterStart', days: 35, kind: 'programme' },
+    only: (p) => p.erasmus,
+    // Erasmus+ KA131: changes requested "within five weeks after the start of each semester".
+    source: 'https://erasmus-plus.ec.europa.eu/resources-and-tools/mobility-and-learning-agreements/learning-agreements/studies-agreement-guidelines-ka131',
+  },
+  { id: 'at-bank-account', needs: ['at-meldezettel'], due: { from: 'arrival', days: 21, kind: 'advice' } },
+  {
+    id: 'at-orf-fee',
+    needs: ['at-meldezettel'],
+    // § 3 ORF-Beitrags-Gesetz: one fee per address (the flat pays once), charged from the month after a main
+    // residence is registered; the data comes from the register by itself - the step is to agree who pays.
+    due: { from: 'arrival', days: 30, kind: 'advice' },
+    source: 'https://ris.bka.gv.at/eli/bgbl/i/2023/112/P3/NOR40271872',
+  },
+  { id: 'library-card', needs: ['student-card'], due: { from: 'semesterStart', days: 21, kind: 'advice' } },
+  {
+    id: 'at-registration-certificate',
+    needs: ['at-meldezettel', 'at-health-insurance'],
+    // § 53 (1) NAG: "binnen vier Monaten ab Einreise" (stays over three months) - 120 days, never later than that.
+    due: { from: 'arrival', days: 120, kind: 'law' },
+    only: (p) => p.citizenship === 'eu',
+    source: 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20004242&Paragraf=53',
+  },
+  {
+    id: 'at-residence-permit-extension',
+    needs: ['at-meldezettel', 'at-enrollment'],
+    // § 24 (1) NAG: before the permit ends, at the earliest three months before (the first one is applied for
+    // before entry - not a step here); "visaEnd" is the permit's last day.
+    due: { from: 'visaEnd', days: 0, kind: 'law' },
+    only: (p) => p.citizenship === 'non_eu',
+    source: 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20004242&Paragraf=24',
+  },
+]
+
+/** The countries "the first 30 days" know (D12): Germany, as before, and Austria. */
+export type SettlingCountry = 'DE' | 'AT'
+export const STEPS_BY_COUNTRY: Record<SettlingCountry, StepDefinition[]> = { DE: STEPS, AT: STEPS_AT }
+/** Every step id of every country - what a "done" list may hold. */
+export const ALL_STEP_IDS = new Set([...STEPS, ...STEPS_AT].map((s) => s.id))
 
 // ---- dates ------------------------------------------------------------------------------------------
 
@@ -177,7 +268,7 @@ function findCycle<T extends { id: string; needs: string[] }>(stuck: T[]): strin
  * A step is never due after a step that needs it: the deadlines are pulled back along the graph (latest finish,
  * walking the order backwards) - the registration due on day 14 pulls the landlord's confirmation to day 14 at most.
  */
-export function settlingPlan(profile: SettlingProfile, catalog: StepDefinition[] = STEPS): PlannedStep[] {
+export function settlingPlan(profile: SettlingProfile, catalog: StepDefinition[] = STEPS_BY_COUNTRY[profile.country ?? 'DE']): PlannedStep[] {
   const steps = catalog.filter((s) => !s.only || s.only(profile))
   const own = new Map(steps.map((s) => [s.id, addDays(clockDate(profile, s.due.from), s.due.days)]))
   // First an order by dependencies alone, to pull the deadlines back along it.
