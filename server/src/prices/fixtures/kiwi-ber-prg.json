@@ -1,0 +1,191 @@
+{
+ "data": {
+  "onewayItineraries": {
+   "__typename": "Itineraries",
+   "itineraries": [
+    {
+     "__typename": "ItineraryOneWay",
+     "id": "ItineraryOneWay:eyJwcm92aWRlcnMiOiJLSVdJ",
+     "price": {
+      "amount": "238",
+      "currency": {
+       "code": "EUR"
+      }
+     },
+     "bookingOptions": {
+      "edges": [
+       {
+        "node": {
+         "bookingUrl": "/en/booking/?direct=true&locale=en&currency=eur&passengers=1-0-0",
+         "price": {
+          "amount": "238"
+         }
+        }
+       }
+      ]
+     },
+     "sector": {
+      "duration": 16500,
+      "sectorSegments": [
+       {
+        "segment": {
+         "code": "1676",
+         "duration": 3600,
+         "carrier": {
+          "code": "SK",
+          "name": "SAS"
+         },
+         "source": {
+          "localTime": "2026-12-05T15:35:00",
+          "utcTime": "2026-12-05T14:35:00",
+          "station": {
+           "code": "BER",
+           "name": "Berlin Brandenburg",
+           "city": {
+            "name": "Berlin"
+           }
+          }
+         },
+         "destination": {
+          "localTime": "2026-12-05T16:35:00",
+          "utcTime": "2026-12-05T15:35:00",
+          "station": {
+           "code": "CPH",
+           "name": "Airport Copenhagen",
+           "city": {
+            "name": "Copenhagen"
+           }
+          }
+         }
+        }
+       },
+       {
+        "segment": {
+         "code": "1761",
+         "duration": 4800,
+         "carrier": {
+          "code": "SK",
+          "name": "SAS"
+         },
+         "source": {
+          "localTime": "2026-12-05T18:50:00",
+          "utcTime": "2026-12-05T17:50:00",
+          "station": {
+           "code": "CPH",
+           "name": "Airport Copenhagen",
+           "city": {
+            "name": "Copenhagen"
+           }
+          }
+         },
+         "destination": {
+          "localTime": "2026-12-05T20:10:00",
+          "utcTime": "2026-12-05T19:10:00",
+          "station": {
+           "code": "PRG",
+           "name": "Václav Havel Airport Prague",
+           "city": {
+            "name": "Prague"
+           }
+          }
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "__typename": "ItineraryOneWay",
+     "id": "ItineraryOneWay:eyJwcm92aWRlcnMiOiJLSVdJ",
+     "price": {
+      "amount": "259",
+      "currency": {
+       "code": "EUR"
+      }
+     },
+     "bookingOptions": {
+      "edges": [
+       {
+        "node": {
+         "bookingUrl": "/en/booking/?direct=true&locale=en&currency=eur&passengers=1-0-0",
+         "price": {
+          "amount": "259"
+         }
+        }
+       }
+      ]
+     },
+     "sector": {
+      "duration": 24000,
+      "sectorSegments": [
+       {
+        "segment": {
+         "code": "1235",
+         "duration": 6600,
+         "carrier": {
+          "code": "AF",
+          "name": "Air France"
+         },
+         "source": {
+          "localTime": "2026-12-05T16:00:00",
+          "utcTime": "2026-12-05T15:00:00",
+          "station": {
+           "code": "BER",
+           "name": "Berlin Brandenburg",
+           "city": {
+            "name": "Berlin"
+           }
+          }
+         },
+         "destination": {
+          "localTime": "2026-12-05T17:50:00",
+          "utcTime": "2026-12-05T16:50:00",
+          "station": {
+           "code": "CDG",
+           "name": "Charles de Gaulle Airport",
+           "city": {
+            "name": "Paris"
+           }
+          }
+         }
+        }
+       },
+       {
+        "segment": {
+         "code": "1582",
+         "duration": 6300,
+         "carrier": {
+          "code": "AF",
+          "name": "Air France"
+         },
+         "source": {
+          "localTime": "2026-12-05T20:55:00",
+          "utcTime": "2026-12-05T19:55:00",
+          "station": {
+           "code": "CDG",
+           "name": "Charles de Gaulle Airport",
+           "city": {
+            "name": "Paris"
+           }
+          }
+         },
+         "destination": {
+          "localTime": "2026-12-05T22:40:00",
+          "utcTime": "2026-12-05T21:40:00",
+          "station": {
+           "code": "PRG",
+           "name": "Václav Havel Airport Prague",
+           "city": {
+            "name": "Prague"
+           }
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

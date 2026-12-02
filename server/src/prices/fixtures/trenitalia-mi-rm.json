@@ -1,0 +1,137 @@
+{
+ "solutions": [
+  {
+   "solution": {
+    "id": "xaedea7de-1530-454e-8a9e-eccdb564bcb6",
+    "origin": "Milano Centrale",
+    "destination": "Roma Termini",
+    "departureTime": "2026-12-05T08:00:00.000+01:00",
+    "arrivalTime": "2026-12-05T11:10:00.000+01:00",
+    "duration": "3h 10min",
+    "status": "SALEABLE",
+    "trains": [
+     {
+      "description": "9611",
+      "trainCategory": "Frecciarossa",
+      "acronym": "FR",
+      "denomination": "FRECCIAROSSA",
+      "name": "9611",
+      "logoId": "FR",
+      "urban": false
+     }
+    ],
+    "price": {
+     "currency": "€",
+     "amount": 147.0,
+     "amountCrypto": "H2LDsIGXNMhH8vQoaEsKdw==",
+     "originalAmount": null,
+     "indicative": false,
+     "hideAmount": false
+    },
+    "nodes": [
+     {
+      "id": "xea938078-cc85-4691-8c8e-3d17b3a48cd2",
+      "origin": "Milano Centrale",
+      "bdoOrigin": "S00219",
+      "destination": "Roma Termini",
+      "departureTime": "2026-12-05T08:00:00.000+01:00",
+      "arrivalTime": "2026-12-05T11:10:00.000+01:00",
+      "salable": false,
+      "train": {
+       "description": "9611",
+       "trainCategory": "Frecciarossa",
+       "acronym": "FR",
+       "denomination": "FRECCIAROSSA",
+       "name": "9611",
+       "logoId": "FR",
+       "urban": false
+      },
+      "bluJetMessage": null,
+      "blueJet": false
+     }
+    ]
+   }
+  },
+  {
+   "solution": {
+    "id": "x1c8c13af-79d7-4ae7-af01-9f5e0b07a22c",
+    "origin": "Milano Centrale",
+    "destination": "Roma Termini",
+    "departureTime": "2026-12-05T08:05:00.000+01:00",
+    "arrivalTime": "2026-12-05T17:48:00.000+01:00",
+    "duration": "9h 43min",
+    "status": "SALEABLE",
+    "trains": [
+     {
+      "description": "657",
+      "trainCategory": "Intercity",
+      "acronym": "IC",
+      "denomination": "Intercity",
+      "name": "657",
+      "logoId": "IC",
+      "urban": false
+     },
+     {
+      "description": "4133",
+      "trainCategory": "Regionale Veloce",
+      "acronym": "RV",
+      "denomination": "Fast Regional",
+      "name": "4133",
+      "logoId": "RV",
+      "urban": false
+     }
+    ],
+    "price": {
+     "currency": "€",
+     "amount": 62.85,
+     "amountCrypto": "8m7p11/GC1l4BP+EKbOrAg==",
+     "originalAmount": null,
+     "indicative": false,
+     "hideAmount": false
+    },
+    "nodes": [
+     {
+      "id": "xbebe7128-6c3a-4790-8af2-eb2d3ff92888",
+      "origin": "Milano Centrale",
+      "bdoOrigin": "S01700",
+      "destination": "Pisa Centrale",
+      "departureTime": "2026-12-05T08:05:00.000+01:00",
+      "arrivalTime": "2026-12-05T12:23:00.000+01:00",
+      "salable": false,
+      "train": {
+       "description": "657",
+       "trainCategory": "Intercity",
+       "acronym": "IC",
+       "denomination": "Intercity",
+       "name": "657",
+       "logoId": "IC",
+       "urban": false
+      },
+      "bluJetMessage": null,
+      "blueJet": false
+     },
+     {
+      "id": "xcd5b5fc5-0729-44c3-a587-39ec89206fe3",
+      "origin": "Pisa Centrale",
+      "bdoOrigin": "S06500",
+      "destination": "Roma Termini",
+      "departureTime": "2026-12-05T13:43:00.000+01:00",
+      "arrivalTime": "2026-12-05T17:48:00.000+01:00",
+      "salable": false,
+      "train": {
+       "description": "4133",
+       "trainCategory": "Regionale Veloce",
+       "acronym": "RV",
+       "denomination": "Fast Regional",
+       "name": "4133",
+       "logoId": "RV",
+       "urban": false
+      },
+      "bluJetMessage": null,
+      "blueJet": false
+     }
+    ]
+   }
+  }
+ ]
+}

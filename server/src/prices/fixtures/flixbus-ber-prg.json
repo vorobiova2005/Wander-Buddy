@@ -1,0 +1,94 @@
+{
+ "trips": [
+  {
+   "results": {
+    "direct:cc755560-7c67-4eff-9513-5f9d449ffda9:dcbb994f-9603-11e6-9066-549f350fcb0c:dcbc6452-9603-11e6-9066-549f350fcb0c": {
+     "uid": "direct:cc755560-7c67-4eff-9513-5f9d449ffda9:dcbb994f-9603-11e6-9066-549f350fcb0c:dcbc6452-9603-11e6-9066-549f350fcb0c",
+     "status": "available",
+     "transfer_type": "Direct",
+     "provider": "flixbus",
+     "departure": {
+      "date": "2026-12-05T00:15:00+01:00",
+      "city_id": "40d8f682-8646-11e6-9066-549f350fcb0c",
+      "station_id": "dcbb994f-9603-11e6-9066-549f350fcb0c"
+     },
+     "arrival": {
+      "date": "2026-12-05T04:40:00+01:00",
+      "city_id": "40de1ad1-8646-11e6-9066-549f350fcb0c",
+      "station_id": "dcbc6452-9603-11e6-9066-549f350fcb0c"
+     },
+     "duration": {
+      "hours": 4,
+      "minutes": 25
+     },
+     "price": {
+      "total": 25.99,
+      "original": 25.99,
+      "average": 25.99,
+      "total_with_platform_fee": 26.98,
+      "average_with_platform_fee": 26.98
+     },
+     "legs": [
+      {
+       "departure": {
+        "date": "2026-12-05T00:15:00+01:00",
+        "city_id": "40d8f682-8646-11e6-9066-549f350fcb0c",
+        "station_id": "dcbb994f-9603-11e6-9066-549f350fcb0c"
+       },
+       "arrival": {
+        "date": "2026-12-05T04:40:00+01:00",
+        "city_id": "40de1ad1-8646-11e6-9066-549f350fcb0c",
+        "station_id": "dcbc6452-9603-11e6-9066-549f350fcb0c"
+       },
+       "means_of_transport": "bus",
+       "operator_id": "mfb"
+      }
+     ]
+    },
+    "direct:cc755560-7c67-4eff-9513-5f9d449ffda9:dcbb994f-9603-11e6-9066-549f350fcb0c:9b6adf77-3ecb-11ea-8017-02437075395e": {
+     "uid": "direct:cc755560-7c67-4eff-9513-5f9d449ffda9:dcbb994f-9603-11e6-9066-549f350fcb0c:9b6adf77-3ecb-11ea-8017-02437075395e",
+     "status": "available",
+     "transfer_type": "Direct",
+     "provider": "flixbus",
+     "departure": {
+      "date": "2026-12-05T00:15:00+01:00",
+      "city_id": "40d8f682-8646-11e6-9066-549f350fcb0c",
+      "station_id": "dcbb994f-9603-11e6-9066-549f350fcb0c"
+     },
+     "arrival": {
+      "date": "2026-12-05T05:00:00+01:00",
+      "city_id": "40de1ad1-8646-11e6-9066-549f350fcb0c",
+      "station_id": "9b6adf77-3ecb-11ea-8017-02437075395e"
+     },
+     "duration": {
+      "hours": 4,
+      "minutes": 45
+     },
+     "price": {
+      "total": 25.99,
+      "original": 25.99,
+      "average": 25.99,
+      "total_with_platform_fee": 26.98,
+      "average_with_platform_fee": 26.98
+     },
+     "legs": [
+      {
+       "departure": {
+        "date": "2026-12-05T00:15:00+01:00",
+        "city_id": "40d8f682-8646-11e6-9066-549f350fcb0c",
+        "station_id": "dcbb994f-9603-11e6-9066-549f350fcb0c"
+       },
+       "arrival": {
+        "date": "2026-12-05T05:00:00+01:00",
+        "city_id": "40de1ad1-8646-11e6-9066-549f350fcb0c",
+        "station_id": "9b6adf77-3ecb-11ea-8017-02437075395e"
+       },
+       "means_of_transport": "bus",
+       "operator_id": "mfb"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

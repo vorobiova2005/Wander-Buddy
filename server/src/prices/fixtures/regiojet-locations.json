@@ -1,0 +1,71 @@
+[
+ {
+  "country": "Germany",
+  "code": "DE",
+  "cities": [
+   {
+    "id": 10202072,
+    "name": "Berlin",
+    "aliases": [
+     "柏林",
+     "Berlin",
+     "Берлин",
+     "Berlín",
+     "Берлін"
+    ],
+    "stationsTypes": [
+     "BUS_STATION"
+    ]
+   }
+  ]
+ },
+ {
+  "country": "Austria",
+  "code": "AT",
+  "cities": [
+   {
+    "id": 10202052,
+    "name": "Vienna",
+    "aliases": [
+     "Wien",
+     "Viedeň",
+     "Vienne",
+     "Bécs",
+     "Vídeň",
+     "Відень",
+     "Wiedeń",
+     "维也纳",
+     "Вена"
+    ],
+    "stationsTypes": [
+     "TRAIN_STATION",
+     "BUS_STATION"
+    ]
+   }
+  ]
+ },
+ {
+  "country": "Czech Republic",
+  "code": "CZ",
+  "cities": [
+   {
+    "id": 10202003,
+    "name": "Prague",
+    "aliases": [
+     "Praha",
+     "Praga",
+     "Prága",
+     "Pha",
+     "布拉格",
+     "Prha",
+     "Прага",
+     "Prag"
+    ],
+    "stationsTypes": [
+     "TRAIN_STATION",
+     "BUS_STATION"
+    ]
+   }
+  ]
+ }
+]

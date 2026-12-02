@@ -12,6 +12,7 @@ The server talks to every external source only through an interface:
 | `LocalityResolver` | `transit/types.ts` | `localityAt({lat, lon})` → `{ name, kind, center }` | grouping stations into towns, the town centre | Transitous |
 | `WeatherProvider` | `enrichment/types.ts` | `daily(points, date)` → forecasts | weather on the trip day | Open-Meteo |
 | `PlacesProvider` | `enrichment/types.ts` | `near(point, radius)` → places | what to see | OpenTripMap |
+| `FareProvider` | `prices/types.ts` | `covers(query)`, `fares({from, to, date})` → priced connections | ticket prices of a trip ("Travel Europe") | Kiwi, FlixBus, RegioJet, Trenitalia |
 
 Everything else (`reachability.ts`, `destinations.ts`, the API) knows no source by name. Each kind has a
 registry (`transit/index.ts`, `enrichment/index.ts`) and a variable: `TRANSIT_PROVIDER`, `LOCALITY_RESOLVER`,
@@ -27,6 +28,40 @@ registry (`transit/index.ts`, `enrichment/index.ts`) and a variable: `TRANSIT_PR
 
 The tests in `reachability.test.ts` already run the service on a fake provider - a new source only needs its own
 mapping tests (like `transit/transitous.test.ts`).
+
+## Ticket prices (diploma, "Travel Europe")
+
+`prices/index.ts` keeps **one list of sources per mode**, asked in order: the next source is asked only when the
+ones before it found nothing for that mode, failed, or do not cover the route (`covers` - no network). The modes
+are asked side by side. A source in two lists (RegioJet: trains and coaches) is asked once per journey.
+
+| Mode | Default list | Variable |
+| ---- | ------------ | -------- |
+| flight | `kiwi` | `FARES_FLIGHT` |
+| train | `trenitalia,regiojet,flixbus` | `FARES_TRAIN` |
+| bus | `flixbus,regiojet` | `FARES_BUS` |
+
+**To add or swap a source:** write `server/src/prices/<name>.ts` implementing `FareProvider` (find the source's own
+city id from name, country and position; map to `Fare`: one adult, cheapest-first not needed), add a line to
+`registry` in `prices/index.ts`, put the name in a `FARES_*` list. An empty list (`FARES_FLIGHT=`) turns a mode
+off; an unknown name stops the server at start. Each source has mapping tests on its real answer
+(`prices/providers.test.ts`, `prices/fixtures/`).
+
+| Source | Modes | Endpoint (no key) | City lookup | Notes |
+| ------ | ----- | ----------------- | ----------- | ----- |
+| Kiwi.com | flight | `api.skypicker.com/umbrella/v2/graphql` (the site's own) | `places` by name, same country, ≤ 40 km | every airline incl. Ryanair, Wizz Air; no self-transfer; a town without an airport city (Fulda) gets no flights |
+| FlixBus | bus, train (FlixTrain) | `global.api.flixbus.com/search/service/v4/search` | autocomplete, same country, ≤ 30 km | price with the platform fee |
+| RegioJet | train, bus | `brn-ybus-pubapi.sa.cz/restapi` | the whole city list (one request, 24 h), by name or any alias (Praha / Prague) | CZ, SK, AT, HU, PL and more; `priceFrom` of the cheapest class; a coach + train route counts as a coach |
+| Trenitalia | train | `lefrecce.it/Channels.Website.BFF.WEB/website` | location search (no positions): only entries named like the city ("Milano ( Tutte le stazioni )", "Milano Centrale" - never "Milazzo" for "Mila"), the "all stations" one first | Italy only; trains from 05:00 |
+
+Answers are cached **30 min** per source and journey (failures are not); city ids 7 days. Cache keys hold the
+position rounded to 0.1°, so namesakes (Frankfurt am Main / Frankfurt (Oder)) never share an id or an answer.
+One mode's whole chain has **20 s**; a source still running then, and those after it, are `failed` with "out of time". Each result lists what
+happened with every source (`found`, `none`, `not-covered`, `failed` + message). Live check:
+`npm run prices -w server -- "Praha,CZ,50.0875,14.4214" "Wien,AT,48.2082,16.3738" 2026-12-05`.
+
+Not covered yet: long-distance trains of countries without an open search (DB, ÖBB, SNCF, ČD across borders) - a
+Trainline source (maviapi, key) is planned as the last train fallback.
 
 ## Transitous (current provider for both)
 

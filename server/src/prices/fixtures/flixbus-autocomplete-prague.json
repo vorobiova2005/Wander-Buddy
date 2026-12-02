@@ -1,0 +1,22 @@
+[
+ {
+  "country": "cz",
+  "name": "Prague",
+  "location": {
+   "lat": 50.089617,
+   "lon": 14.440946
+  },
+  "id": "40de1ad1-8646-11e6-9066-549f350fcb0c",
+  "is_flixbus_city": true
+ },
+ {
+  "country": "cz",
+  "name": "Prague Airport",
+  "location": {
+   "lat": 50.101791,
+   "lon": 14.2631811
+  },
+  "id": "ffb87aeb-111d-40fd-8f06-b6838da8762e",
+  "is_flixbus_city": true
+ }
+]
