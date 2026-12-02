@@ -463,7 +463,11 @@ function tripMessages(frames: TripDayFrame[], stops: TripStop[], lang: Lang): Ch
       role: 'system',
       content: [
         'You plan a short trip across Europe of an international student, day by day, as the steps of a quest.',
-        `The days are fixed: ${frames.map((f) => `${f.date} in city "${f.city}"${f.travel ? ' (travel day)' : ''}`).join('; ')}.`,
+        // Each day carries its own limit: with the limits only as a rule below, half of the first answers put
+        // 3 places on the arrival day (D10 sample, 02.12.2026).
+        `The days are fixed: ${frames
+          .map((f) => `${f.date} in city "${f.city}" - ${f.travel ? `travel day, at most ${PER_DAY.travel}` : `at most ${PER_DAY.stay}`} places`)
+          .join('; ')}.`,
         'Rules: one entry per day, in this order, with exactly that date and city id; on each day only places of that day\'s city, by their ids;',
         `no place twice in the whole trip; at most ${PER_DAY.stay} places on a day, ${PER_DAY.travel} on a travel day; better places (higher rating) first, near ones together.`,
         'For each day write one short practical tip, like a quest step; for the whole trip one cheerful line of Wander, the companion -',

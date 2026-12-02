@@ -1,0 +1,129 @@
+{
+  "base": "http://localhost:8080",
+  "started": "2026-12-02T09:53:12.335Z",
+  "finished": "2026-12-02T10:10:26.597Z",
+  "groups": {
+    "verdict.uk": {
+      "from": "2026-12-02T09:53:12.335Z",
+      "verdicts": 14,
+      "byStatus": {
+        "ok": 13,
+        "unavailable": 1
+      },
+      "answers": 13,
+      "rejectedAnswers": 0,
+      "rejectedShare": 0,
+      "acceptedFirstTry": 13,
+      "acceptedSecondTry": 0,
+      "reasons": {},
+      "flags": {
+        "unknown_name": 1
+      },
+      "recent": []
+    },
+    "verdict.en": {
+      "from": "2026-12-02T09:53:12.335Z",
+      "verdicts": 3,
+      "byStatus": {
+        "invalid": 2,
+        "ok": 1
+      },
+      "answers": 5,
+      "rejectedAnswers": 4,
+      "rejectedShare": 0.8,
+      "acceptedFirstTry": 1,
+      "acceptedSecondTry": 0,
+      "reasons": {
+        "foreign_place": 4
+      },
+      "flags": {},
+      "recent": []
+    },
+    "week.uk": {
+      "from": "2026-12-02T09:53:12.335Z",
+      "verdicts": 9,
+      "byStatus": {
+        "ok": 9
+      },
+      "answers": 9,
+      "rejectedAnswers": 0,
+      "rejectedShare": 0,
+      "acceptedFirstTry": 9,
+      "acceptedSecondTry": 0,
+      "reasons": {},
+      "flags": {},
+      "recent": []
+    },
+    "week.en": {
+      "from": "2026-12-02T09:53:12.335Z",
+      "verdicts": 3,
+      "byStatus": {
+        "ok": 3
+      },
+      "answers": 3,
+      "rejectedAnswers": 0,
+      "rejectedShare": 0,
+      "acceptedFirstTry": 3,
+      "acceptedSecondTry": 0,
+      "reasons": {},
+      "flags": {},
+      "recent": []
+    },
+    "trip.uk": {
+      "from": "2026-12-02T09:53:12.335Z",
+      "verdicts": 8,
+      "byStatus": {
+        "ok": 8
+      },
+      "answers": 12,
+      "rejectedAnswers": 4,
+      "rejectedShare": 0.333,
+      "acceptedFirstTry": 4,
+      "acceptedSecondTry": 4,
+      "reasons": {
+        "too_many_places": 4
+      },
+      "flags": {},
+      "recent": []
+    },
+    "trip.en": {
+      "from": "2026-12-02T09:53:12.335Z",
+      "verdicts": 2,
+      "byStatus": {
+        "ok": 2
+      },
+      "answers": 3,
+      "rejectedAnswers": 1,
+      "rejectedShare": 0.333,
+      "acceptedFirstTry": 1,
+      "acceptedSecondTry": 1,
+      "reasons": {
+        "too_many_places": 1
+      },
+      "flags": {},
+      "recent": []
+    }
+  },
+  "all": {
+    "from": "2026-12-02T09:53:12.335Z",
+    "verdicts": 39,
+    "byStatus": {
+      "ok": 36,
+      "invalid": 2,
+      "unavailable": 1
+    },
+    "answers": 45,
+    "rejectedAnswers": 9,
+    "rejectedShare": 0.2,
+    "acceptedFirstTry": 31,
+    "acceptedSecondTry": 5,
+    "reasons": {
+      "foreign_place": 4,
+      "too_many_places": 5
+    },
+    "flags": {
+      "unknown_name": 1
+    },
+    "recent": []
+  }
+}

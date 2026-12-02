@@ -80,8 +80,9 @@ on a user's action.
 from OpenStreetMap around the city centre, `photon.komoot.io/reverse` with `osm_tag=tourism:hostel|hotel|guest_house`
 (no key, fair use, ODbL attribution). Live 02.12.2026: Praha, 3 km - 30 places in 0.2 s; Fulda - 30 in 0.8 s.
 No prices: `stays/links.ts` gives Booking and Airbnb searches with the city and dates; the traveller types the
-price per night into the budget. Live prices (Hostelworld, Airbnb) were looked at and set aside - their search
-needs unofficial access; Hostelworld city pages need English names (`/hostels/europe/czech-republic/prague/`).
+price per night into the budget. Live prices (Hostelworld, Airbnb) were looked at and set aside for now - Hostelworld
+prices a city only by its own numeric id, with no public way to find the id by name, and its city pages need English
+names (`/hostels/europe/czech-republic/prague/`).
 Overpass (OSM's own query API) did not answer from here on 02.12.2026 (two servers, 40-60 s) - hence Photon.
 
 ## Transitous (current provider of transit, localities and trip routes)

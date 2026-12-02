@@ -1,0 +1,56 @@
+{
+  "base": "http://localhost:8080",
+  "started": "2026-12-02T10:11:00.841Z",
+  "finished": "2026-12-02T10:14:53.983Z",
+  "groups": {
+    "trip.uk": {
+      "from": "2026-12-02T10:11:00.841Z",
+      "verdicts": 8,
+      "byStatus": {
+        "ok": 8
+      },
+      "answers": 9,
+      "rejectedAnswers": 1,
+      "rejectedShare": 0.111,
+      "acceptedFirstTry": 7,
+      "acceptedSecondTry": 1,
+      "reasons": {
+        "foreign_place": 1
+      },
+      "flags": {},
+      "recent": []
+    },
+    "trip.en": {
+      "from": "2026-12-02T10:11:00.841Z",
+      "verdicts": 2,
+      "byStatus": {
+        "ok": 2
+      },
+      "answers": 2,
+      "rejectedAnswers": 0,
+      "rejectedShare": 0,
+      "acceptedFirstTry": 2,
+      "acceptedSecondTry": 0,
+      "reasons": {},
+      "flags": {},
+      "recent": []
+    }
+  },
+  "all": {
+    "from": "2026-12-02T10:11:00.841Z",
+    "verdicts": 10,
+    "byStatus": {
+      "ok": 10
+    },
+    "answers": 11,
+    "rejectedAnswers": 1,
+    "rejectedShare": 0.091,
+    "acceptedFirstTry": 9,
+    "acceptedSecondTry": 1,
+    "reasons": {
+      "foreign_place": 1
+    },
+    "flags": {},
+    "recent": []
+  }
+}

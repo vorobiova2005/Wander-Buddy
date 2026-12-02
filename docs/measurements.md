@@ -87,6 +87,31 @@ every station has to be turned into a town and every town's places fetched.
 are kept on the server's volume (30 days for places) and survive deploys: after the first searches of a region, a
 new search is about 3-4 s.
 
+## 3. AI answers the server rejects (diploma, D10)
+
+The research question: what share of the AI's answers the server's check rejects, and why. `npm run ai-sample -w
+server` against a local server (Groq `openai/gpt-oss-120b`, 02.12.2026): 20 verdicts (10 university towns in
+Germany × the next two Saturdays, 09:00, up to 120 min), 12 week plans (arrival 12 days ago … in 5 days, EU / non-EU,
+0-3 steps done), 10 trips across Europe (2-3 cities); about a quarter in English. Raw log lines and the summary:
+`measurements-data/ai-sample-2026-12-02-*.json(l)`.
+
+| Kind | Asked (logged) | AI answers | Rejected | Share | Accepted 1st / 2nd try | Our plan instead |
+| ---- | -------------: | ---------: | -------: | ----: | ---------------------: | ---------------: |
+| verdict, uk | 14 | 13 | 0 | 0 % | 13 / 0 | 1 (Groq 429) |
+| verdict, en | 3 | 5 | 4 | 80 % | 1 / 0 | 2 |
+| week plan, uk + en | 12 | 12 | 0 | 0 % | 12 / 0 | 0 |
+| trip day plan (prompt v1), uk + en | 10 | 15 | 5 | 33 % | 5 / 5 | 0 |
+| trip day plan (prompt v2), uk + en | 10 | 11 | 1 | 9 % | 9 / 1 | 0 |
+
+- **Verdict, en:** both rejected verdicts are Gießen: the AI put a place's *name* into the id field
+  (`otm:Marburger Kunstverein`) and did it again after being told - the check kept a made-up place off the screen.
+- **Trip, prompt v1:** every rejection was the same rule - 3 places on the arrival day (a travel day, at most 2).
+  **Prompt v2** names each day's own limit next to it ("travel day, at most 2 places") instead of only in the
+  rules: first answers rejected went from 5 of 10 to 1 of 10. The one left wrote place *names* instead of ids.
+- 3 more verdicts came while the AI was paused after a Groq 429 (8 000 tokens a minute; a verdict ≈ 3 400) - not
+  in the log, nothing was asked. A sample needs ≥ 30 s between verdicts.
+- Small samples: shares are for the direction, not for the decimals.
+
 ## Limits of these measurements
 
 - One origin (Fulda) and one day of the week (Saturday); timetables change in mid-December - after that the control
