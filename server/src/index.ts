@@ -12,7 +12,10 @@ import { SettlingWeekService } from './settling-week.js'
 import { todayIn } from './time.js'
 import { ReachabilityService } from './reachability.js'
 import { VerdictService } from './verdict.js'
-import { createLocalityResolver, createTransitProvider, type Locality } from './transit/index.js'
+import { createJourneyPlanner, createLocalityResolver, createTransitProvider, type Locality } from './transit/index.js'
+import { createFareSearch } from './prices/index.js'
+import { createStayProvider } from './stays/index.js'
+import { TripService } from './trip.js'
 import { APP_VERSION } from './version.js'
 
 const port = Number(process.env.PORT ?? 8080)
@@ -45,6 +48,15 @@ const ai = createAiProvider()
 const aiStats = new AiStatsLog(join(stateDir, 'ai-stats.v1.jsonl'))
 const verdicts = new VerdictService({ destinations, ai, stats: aiStats })
 const settlingWeek = new SettlingWeekService({ ai, stats: aiStats, today: () => todayIn() })
+// "Travel Europe": journeys, ticket prices, places to sleep and to see, the AI's day plan (docs/trip.md).
+const trips = new TripService({
+  planner: createJourneyPlanner(),
+  fares: createFareSearch(),
+  stays: createStayProvider(),
+  places,
+  ai,
+  stats: aiStats,
+})
 // Unset or empty: no admin routes at all.
 const adminToken = process.env.ADMIN_TOKEN?.trim() || undefined
 
@@ -75,6 +87,7 @@ const app = createApp({
   aiStats,
   adminToken,
   settlingWeek,
+  trips,
   accounts,
   google,
   publicOrigin: new URL(publicUrl).origin,

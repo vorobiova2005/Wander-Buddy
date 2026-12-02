@@ -8,14 +8,17 @@ import type { AiStatus } from './verdict.js'
  * One JSON line per verdict in the state folder (a Docker volume in production); read back by /api/admin/ai-stats.
  */
 export type AiStatsEntry = {
-  /** What was asked: a trip verdict (absent - the older lines) or the week plan of "the first 30 days". */
-  kind?: 'verdict' | 'week'
+  /** What was asked: a trip verdict (absent - the older lines), the week plan of "the first 30 days" or a day plan of "Travel Europe". */
+  kind?: 'verdict' | 'week' | 'trip'
   /** The language the AI was asked to write in (absent - the older lines, Ukrainian). */
   lang?: 'uk' | 'en'
   at: string
   provider: string | null
   model: string | null
-  /** The typed origin's town; `(location)` for a user's own location - neither its coordinates nor its town. */
+  /**
+   * The typed origin's town; `(location)` for a user's own location - neither its coordinates nor its town.
+   * For a trip (`kind: "trip"`): the countries of the chosen cities ("CZ → AT") - never the traveller's home.
+   */
   origin: string
   date: string
   departure: string
@@ -56,6 +59,11 @@ const REASONS: [RegExp, string][] = [
   [/after its deadline/, 'deadline'],
   [/is due by .* but is not planned/, 'missing_step'],
   [/not a day of this week|days must be in order/, 'bad_day'],
+  // The day plans of "Travel Europe" (kind: "trip"); "is not a place of city" is caught by foreign_place above.
+  [/is in city/, 'wrong_city'],
+  [/days of the trip in order|exactly \d+ days/, 'bad_day'],
+  [/at most \d+ places/, 'too_many_places'],
+  [/is in the plan twice/, 'duplicate_place'],
   [/^(\(root\)|[\w.]+): /, 'schema'],
 ]
 

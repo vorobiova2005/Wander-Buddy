@@ -13,6 +13,7 @@ import { settlingPlan, STEPS, type SettlingProfile } from './settling.js'
 import type { SettlingWeekService } from './settling-week.js'
 import { addDays, isValidDateTime, todayIn, zonedTimeToUtc } from './time.js'
 import { UpstreamError } from './transit/types.js'
+import { requestProblem, TripRequestSchema, type TripService } from './trip.js'
 import { APP_VERSION } from './version.js'
 
 /**
@@ -57,6 +58,8 @@ export function createApp(
     google?: GoogleConfig
     /** The site's own origin (PUBLIC_URL), for changing requests to accounts; the CORS origins are allowed too. */
     publicOrigin?: string
+    /** "Travel Europe": /api/cities and /api/trip. */
+    trips?: Pick<TripService, 'findCities' | 'plan'>
   } = {},
 ) {
   const app = new Hono()
@@ -102,8 +105,37 @@ export function createApp(
     })
   }
 
-  const reach = options.reachability
   const today = options.today ?? (() => todayIn())
+
+  // "Travel Europe" (docs/trip.md): cities by name, then the whole trip - journeys, prices, places to sleep and see,
+  // the AI's day plan checked by ids (or ours).
+  const trips = options.trips
+  if (trips) {
+    // GET /api/cities?q=Praha - cities and towns anywhere, for the trip's stops
+    api.get('/cities', async (c) => {
+      const q = (c.req.query('q') ?? '').trim()
+      if (q.length < 2 || q.length > MAX_QUERY_LENGTH) {
+        return c.json(apiError('bad_request', `q must have 2-${MAX_QUERY_LENGTH} characters`), 400)
+      }
+      return c.json({ ok: true, cities: await trips.findCities(q) })
+    })
+
+    // POST /api/trip?lang=uk|en, body: { home, stops: [{city, nights}], start, returnHome, guests }
+    api.post('/trip', async (c) => {
+      const parsed = TripRequestSchema.safeParse(await c.req.json().catch(() => undefined))
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0]
+        return c.json(apiError('bad_request', `${issue.path.join('.') || 'body'}: ${issue.message}`), 400)
+      }
+      const req = parsed.data
+      if (!isValidDateTime(req.start, '12:00')) return c.json(apiError('bad_request', 'start must be a real YYYY-MM-DD date'), 400)
+      const problem = requestProblem(req, today())
+      if (problem) return c.json(apiError('bad_trip', problem), 400)
+      return c.json({ ok: true, ...(await trips.plan(req, parseLang(c.req.query('lang')))) })
+    })
+  }
+
+  const reach = options.reachability
   if (reach) {
     // Station search for the origin field: GET /api/stations?q=Fulda
     api.get('/stations', async (c) => {
@@ -202,8 +234,10 @@ export function createApp(
       const days = c.req.query('days') === undefined ? 7 : Number(c.req.query('days'))
       if (!Number.isInteger(days) || days < 1 || days > 365) return c.json(apiError('bad_request', 'days must be an integer 1-365'), 400)
       const from = new Date(Date.now() - days * 86_400_000).toISOString()
-      // The trip verdicts (the research question) by default; ?kind=week - the week plans of "the first 30 days".
-      const kind = c.req.query('kind') === 'week' ? 'week' : 'verdict'
+      // The trip verdicts (the research question) by default; ?kind=week - the week plans of "the first 30 days";
+      // ?kind=trip - the day plans of "Travel Europe".
+      const asked = c.req.query('kind')
+      const kind = asked === 'week' || asked === 'trip' ? asked : 'verdict'
       // One language at a time (Ukrainian by default - the series from before English stays comparable).
       const lang = parseLang(c.req.query('lang'))
       const entries = aiStats.read(from).filter((e) => (e.kind ?? 'verdict') === kind && (e.lang ?? 'uk') === lang)
