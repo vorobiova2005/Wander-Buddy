@@ -27,7 +27,11 @@ const transit = createTransitProvider()
 const locality = createLocalityResolver()
 // One file per resolver: switching LOCALITY_RESOLVER never serves the old resolver's answers.
 // v2: entries carry the town centre; v1 files (without it) are left alone and no longer read.
-const localityStore = new PersistentMap<Locality>(join(stateDir, `localities.${locality.name}.v2.json`))
+// A city district kept as a town before the fix of 02.12.2026 ("okres Bratislava IV") is dropped on start and
+// looked up again; every other entry stays.
+const localityStore = new PersistentMap<Locality>(join(stateDir, `localities.${locality.name}.v2.json`), (l) =>
+  /^(okres|obvod|so|powiat)\s/i.test(l.name),
+)
 // Where an origin may be (ISO codes, comma-separated). Germany for the coursework.
 // D12 (02.12.2026): Austria too - every train and coach there, regional transport in Germany (reachability.ts)
 const countries = (process.env.ORIGIN_COUNTRIES ?? 'DE,AT').split(',').map((c) => c.trim()).filter(Boolean)

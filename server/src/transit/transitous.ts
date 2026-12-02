@@ -258,6 +258,19 @@ export function municipalityOf(areas: Area[] | undefined): Area | null {
   const level8 = areas.find((a) => a.adminLevel === 8)
   if (level8) return level8
   const level6 = areas.find((a) => a.adminLevel === 6)
+  // Czechia, Slovakia, Poland: level 6 is a district of the city ("okres Bratislava I", "SO Praha 2") - the city is
+  // the nearest area above it that is neither a district nor a region ("Bratislava" on 5, "Praha" on 4). Seen from
+  // Wien on 02.12.2026 ("okres Bratislava IV" in the list).
+  if (level6 && CITY_DISTRICT.test(level6.name)) {
+    return (
+      areas
+        .filter((a) => a.adminLevel >= 4 && a.adminLevel < 6 && !CITY_DISTRICT.test(a.name) && !REGION.test(a.name))
+        .sort((a, b) => b.adminLevel - a.adminLevel)[0] ?? null
+    )
+  }
   if (level6 && !/kreis/i.test(level6.name)) return level6
   return null
 }
+
+const CITY_DISTRICT = /^(okres|obvod|so|powiat|městská část|mestská časť)\s/i
+const REGION = /\b(kraj|województwo|voivodeship)\b/i

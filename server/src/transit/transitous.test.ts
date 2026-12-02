@@ -140,6 +140,25 @@ describe('Transitous', () => {
 })
 
 describe('municipalityOf', () => {
+  it('Czechia, Slovakia: the city above its districts, never "okres …" (real areas, 02.12.2026)', () => {
+    const bratislava = [
+      { name: 'Slovensko', adminLevel: 2 },
+      { name: 'Bratislavský kraj', adminLevel: 4 },
+      { name: 'Bratislava', adminLevel: 5 },
+      { name: 'okres Bratislava I', adminLevel: 6 },
+      { name: 'Bratislava-Staré Mesto', adminLevel: 9 },
+    ]
+    expect(municipalityOf(bratislava)?.name).toBe('Bratislava')
+    const praha = [
+      { name: 'Česko', adminLevel: 2 },
+      { name: 'Praha', adminLevel: 4 },
+      { name: 'obvod Praha 2', adminLevel: 5 },
+      { name: 'SO Praha 2', adminLevel: 6 },
+      { name: 'Praha 2', adminLevel: 9 },
+    ]
+    expect(municipalityOf(praha)?.name).toBe('Praha')
+  })
+
   it('prefers admin level 8, accepts level 6 only for a city that is its own district', () => {
     expect(municipalityOf(fullda.areas)?.name).toBe('Fulda')
     expect(municipalityOf([{ name: 'Kassel', adminLevel: 6 }])?.name).toBe('Kassel')
