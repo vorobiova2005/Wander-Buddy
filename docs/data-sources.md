@@ -65,6 +65,15 @@ happened with every source (`found`, `none`, `not-covered`, `failed` + message).
 Not covered yet: long-distance trains of countries without an open search (DB, ÖBB, SNCF, ČD across borders) - a
 Trainline source (maviapi, key) is planned as the last train fallback.
 
+## Big cities for a suggested route (diploma, "Travel Europe")
+
+`server/src/suggest/cities.json` - built once by `npm run build-cities -w server` from **Wikidata (CC0)** through the
+QLever SPARQL endpoint (University of Freiburg): cities (Q515 and subclasses; Dutch municipalities, as Dutch cities are
+typed so) of ≥ 100 000 people, not dissolved, with population and position; administrative areas typed as cities
+("Metropolis of Lyon") left out. 02.12.2026: 447 cities, 33 countries, 2 s. query.wikidata.org timed out at 60 s the
+same day - which is why the list is a file in the repository, not a request per user. Photon (place=city around a
+country) was tried first: 50 nearest only, no population - Milan, Berlin, Munich missing.
+
 ## Trip routes and places to sleep (diploma, "Travel Europe")
 
 **Routes** - `JourneyPlanner` (`transit/types.ts`, `JOURNEY_PLANNER`, Transitous): `findCities(text)` →

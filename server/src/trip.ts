@@ -5,7 +5,9 @@ import { BusyError, RateLimiter, TtlCache } from './cache.js'
 import type { Place, PlacesProvider } from './enrichment/types.js'
 import type { FareAttempt, FareSearch } from './prices/index.js'
 import type { Fare } from './prices/types.js'
+import { distanceKm } from './prices/http.js'
 import { bookingLinks, type BookingLink, type Stay, type StayProvider } from './stays/index.js'
+import { suggestTrip, type SuggestRequest, type Suggestion } from './suggest/index.js'
 import { addDays, zonedTimeToUtc } from './time.js'
 import type { City, Journey, JourneyPlanner } from './transit/types.js'
 
@@ -265,6 +267,29 @@ export class TripService {
     const cities = await this.deps.planner.findCities(text, limit)
     this.citiesCache.set(key, cities)
     return cities
+  }
+
+  /**
+   * A suggested route (suggest/): the rules pick big cities from the Wikidata list; each is then turned into the
+   * city the rest of the app knows (its local name and id from the planner: "Prague" → "Praha"), so a suggested
+   * stop is just like one the traveller picked. Not found nearby: the Wikidata city as it is.
+   */
+  async suggest(req: SuggestRequest): Promise<Omit<Suggestion, 'stops'> & { stops: { city: City; nights: number; kept: boolean }[] }> {
+    const s = suggestTrip(req)
+    const stops = await Promise.all(
+      s.stops.map(async (stop) => {
+        if (!('population' in stop.city)) return { ...stop, city: stop.city }
+        const big = stop.city
+        let local: City | undefined
+        try {
+          local = (await this.findCities(big.name, 5)).find((c) => c.country === big.country && distanceKm(c, big) <= 25)
+        } catch (err) {
+          console.warn(`suggest: ${big.name}: ${(err as Error).message}`)
+        }
+        return { ...stop, city: local ?? { id: big.id, name: big.name, country: big.country, lat: big.lat, lon: big.lon } }
+      }),
+    )
+    return { ...s, stops }
   }
 
   async plan(req: TripRequest, lang: Lang = 'uk'): Promise<TripAnswer> {

@@ -10,6 +10,7 @@
     "prices": "tsx --env-file-if-exists=../.env scripts/prices.ts",
     "trip": "tsx --env-file-if-exists=../.env scripts/trip.ts",
     "ai-sample": "tsx scripts/ai-sample.ts",
+    "build-cities": "tsx scripts/build-cities.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",

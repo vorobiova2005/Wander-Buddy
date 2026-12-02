@@ -13,6 +13,7 @@ import { settlingPlan, STEPS, type SettlingProfile } from './settling.js'
 import type { SettlingWeekService } from './settling-week.js'
 import { addDays, isValidDateTime, todayIn, zonedTimeToUtc } from './time.js'
 import { UpstreamError } from './transit/types.js'
+import { SUGGEST_COUNTRIES, SuggestRequestSchema } from './suggest/index.js'
 import { requestProblem, TripRequestSchema, type TripService } from './trip.js'
 import { APP_VERSION } from './version.js'
 
@@ -59,7 +60,7 @@ export function createApp(
     /** The site's own origin (PUBLIC_URL), for changing requests to accounts; the CORS origins are allowed too. */
     publicOrigin?: string
     /** "Travel Europe": /api/cities and /api/trip. */
-    trips?: Pick<TripService, 'findCities' | 'plan'>
+    trips?: Pick<TripService, 'findCities' | 'plan' | 'suggest'>
   } = {},
 ) {
   const app = new Hono()
@@ -119,6 +120,19 @@ export function createApp(
       }
       return c.json({ ok: true, cities: await trips.findCities(q) })
     })
+
+    // POST /api/trip/suggest, body: { home, days, countries: [ISO], countryCount, stops: [{city | null, nights}] } -
+    // the rest of the route by our rules (docs/trip.md "Suggest a route"); no external source but the city names.
+    api.post('/trip/suggest', async (c) => {
+      const parsed = SuggestRequestSchema.safeParse(await c.req.json().catch(() => undefined))
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0]
+        return c.json(apiError('bad_request', `${issue.path.join('.') || 'body'}: ${issue.message}`), 400)
+      }
+      return c.json({ ok: true, ...(await trips.suggest(parsed.data)), available: SUGGEST_COUNTRIES })
+    })
+    // GET /api/trip/countries - where a route can be suggested
+    api.get('/trip/countries', (c) => c.json({ ok: true, countries: SUGGEST_COUNTRIES }))
 
     // POST /api/trip?lang=uk|en, body: { home, stops: [{city, nights}], start, returnHome, guests }
     api.post('/trip', async (c) => {

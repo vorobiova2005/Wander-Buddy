@@ -24,6 +24,28 @@ Answer: `legs` (from, to, date, `journeys`, `fares`, `fareAttempts`, `problem?` 
 `stops` (city, arrive, leave, nights, `stays`, `links`, `places`), `plan` (`days[]` of `{date, city, places, tip}`,
 `line`), `by` (`ai` / `rules`), `ai` (`status`, `problems`).
 
+## Suggest a route
+
+The owner's rule (02.12.2026): the traveller says how many days and, if they like, where (which countries, or how
+many); nothing said - **2 days, 1 country**. The suggestion fills the form; every city and night stays editable, and
+suggesting again starts from what the form has then. `server/src/suggest/index.ts` (pure rules, tests in
+`suggest.test.ts`), `POST /api/trip/suggest` `{home, days, countries, countryCount, stops: [{city | null, nights}]}`.
+
+| Rule | Value |
+| --- | --- |
+| cities to pick from | `suggest/cities.json`: 447 cities of ≥ 100 000 people in 33 countries (EU, CH, NO, GB, Western Balkans), from Wikidata (CC0) by `npm run build-cities -w server` |
+| countries | the picked ones and those of the cities already in the form; then the nearest abroad (by the nearest big city to home) up to "how many" |
+| how far | a city within `250 + 200 × nights` km of home (2 days - 450 km, 5 days - 1 050 km) |
+| how many stops | the kept ones, one per country, about one per two nights; 4 at most, never more than nights |
+| which city | the biggest of the country not within 40 km of home or of another stop (no Offenbach next to Frankfurt, no "Prague" next to a kept "Praha") |
+| nights | the kept cities keep theirs; the rest shared out, the bigger cities first |
+| order | always on to the nearest city not yet visited, from home |
+| out of reach | a picked country with no city in reach is named (`tooFar`): "add days or pick another country" |
+
+From Fulda: nothing said → Strasbourg, 1 night; 5 days in Italy → Milan 2 → Rome 2; 7 days, 3 countries →
+Luxembourg 2 → Paris 2 → Amsterdam 2; 3 days in Spain → too far. A suggested city becomes the planner's city
+(local name and id: "Prague" → "Praha") so it is the same as one picked by hand.
+
 ## The days
 
 `home → city 1` on the start day; each next journey on the day the nights of the city before end; with `returnHome`
