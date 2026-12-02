@@ -1,0 +1,487 @@
+{
+ "itineraries": [
+  {
+   "duration": 22140,
+   "startTime": "2026-12-12T06:10:00Z",
+   "endTime": "2026-12-12T12:19:00Z",
+   "transfers": 3,
+   "legs": [
+    {
+     "mode": "WALK",
+     "duration": 120,
+     "startTime": "2026-12-12T06:10:00Z",
+     "endTime": "2026-12-12T06:12:00Z",
+     "from": {
+      "name": "START",
+      "lat": 50.5545,
+      "lon": 9.6839,
+      "departure": "2026-12-12T06:10:00Z"
+     },
+     "to": {
+      "name": "Fulda Bahnhof",
+      "stopId": "de-DELFI_de:06631:11049",
+      "lat": 50.554905,
+      "lon": 9.684168999999999,
+      "arrival": "2026-12-12T06:12:00Z"
+     }
+    },
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "duration": 7020,
+     "startTime": "2026-12-12T06:12:00Z",
+     "endTime": "2026-12-12T08:09:00Z",
+     "agencyName": "DB Fernverkehr AG",
+     "routeShortName": "11",
+     "displayName": "ICE 696",
+     "headsign": "S+U Gesundbrunnen Bhf (Berlin)",
+     "from": {
+      "name": "Fulda Bahnhof",
+      "stopId": "de-DELFI_de:06631:11049",
+      "lat": 50.554905,
+      "lon": 9.684168999999999,
+      "departure": "2026-12-12T06:12:00Z"
+     },
+     "to": {
+      "name": "Leipzig Hbf",
+      "stopId": "de-DELFI_de:14713:8010205",
+      "lat": 51.34547,
+      "lon": 12.382064000000002,
+      "arrival": "2026-12-12T08:09:00Z"
+     }
+    },
+    {
+     "mode": "WALK",
+     "duration": 300,
+     "startTime": "2026-12-12T08:09:00Z",
+     "endTime": "2026-12-12T08:14:00Z",
+     "from": {
+      "name": "Leipzig Hbf",
+      "stopId": "de-DELFI_de:14713:8010205",
+      "lat": 51.34547,
+      "lon": 12.382064000000002,
+      "departure": "2026-12-12T08:09:00Z",
+      "arrival": "2026-12-12T08:09:00Z"
+     },
+     "to": {
+      "name": "Leipzig Hbf",
+      "stopId": "de-DELFI_de:14713:8010205",
+      "lat": 51.34547,
+      "lon": 12.382064000000002,
+      "arrival": "2026-12-12T08:14:00Z"
+     }
+    },
+    {
+     "mode": "LONG_DISTANCE",
+     "duration": 4260,
+     "startTime": "2026-12-12T08:39:00Z",
+     "endTime": "2026-12-12T09:50:00Z",
+     "agencyName": "DB Fernverkehr AG",
+     "routeShortName": "55",
+     "displayName": "IC 2447",
+     "headsign": "Dresden Hauptbahnhof",
+     "from": {
+      "name": "Leipzig Hbf",
+      "stopId": "de-DELFI_de:14713:8010205",
+      "lat": 51.34547,
+      "lon": 12.382064000000002,
+      "departure": "2026-12-12T08:39:00Z"
+     },
+     "to": {
+      "name": "Dresden Hauptbahnhof",
+      "stopId": "de-DELFI_de:14612:28:11:Gleis1",
+      "lat": 51.039875,
+      "lon": 13.731395999999998,
+      "arrival": "2026-12-12T09:50:00Z"
+     }
+    },
+    {
+     "mode": "WALK",
+     "duration": 120,
+     "startTime": "2026-12-12T09:50:00Z",
+     "endTime": "2026-12-12T09:52:00Z",
+     "from": {
+      "name": "Dresden Hauptbahnhof",
+      "stopId": "de-DELFI_de:14612:28:11:Gleis1",
+      "lat": 51.039875,
+      "lon": 13.731395999999998,
+      "departure": "2026-12-12T09:50:00Z",
+      "arrival": "2026-12-12T09:50:00Z"
+     },
+     "to": {
+      "name": "Dresden central station (Bayrische Straße)",
+      "stopId": "eu-flixbus_dcbb7a42-9603-11e6-9066-549f350fcb0c",
+      "lat": 51.039616,
+      "lon": 13.731437999999999,
+      "arrival": "2026-12-12T09:52:00Z"
+     }
+    },
+    {
+     "mode": "COACH",
+     "duration": 6600,
+     "startTime": "2026-12-12T10:20:00Z",
+     "endTime": "2026-12-12T12:10:00Z",
+     "agencyName": "FlixBus-eu",
+     "routeShortName": "FlixBus 082",
+     "displayName": "FlixBus 082",
+     "headsign": "Prague (Central Bus Station Florenc)",
+     "from": {
+      "name": "Dresden central station (Bayrische Straße)",
+      "stopId": "eu-flixbus_dcbb7a42-9603-11e6-9066-549f350fcb0c",
+      "lat": 51.039616,
+      "lon": 13.731437999999999,
+      "departure": "2026-12-12T10:20:00Z"
+     },
+     "to": {
+      "name": "Prague (Central Bus Station Florenc)",
+      "stopId": "eu-flixbus_dcbc6452-9603-11e6-9066-549f350fcb0c",
+      "lat": 50.089348,
+      "lon": 14.44005,
+      "arrival": "2026-12-12T12:10:00Z"
+     }
+    },
+    {
+     "mode": "WALK",
+     "duration": 120,
+     "startTime": "2026-12-12T12:10:00Z",
+     "endTime": "2026-12-12T12:12:00Z",
+     "from": {
+      "name": "Prague (Central Bus Station Florenc)",
+      "stopId": "eu-flixbus_dcbc6452-9603-11e6-9066-549f350fcb0c",
+      "lat": 50.089348,
+      "lon": 14.44005,
+      "departure": "2026-12-12T12:10:00Z",
+      "arrival": "2026-12-12T12:10:00Z"
+     },
+     "to": {
+      "name": "Florenc",
+      "stopId": "cz-PID_U689Z122P",
+      "lat": 50.09006,
+      "lon": 14.439072,
+      "arrival": "2026-12-12T12:12:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "duration": 60,
+     "startTime": "2026-12-12T12:15:00Z",
+     "endTime": "2026-12-12T12:16:00Z",
+     "agencyName": "Pražská integrovaná doprava",
+     "routeShortName": "C",
+     "displayName": "C",
+     "headsign": "Háje",
+     "from": {
+      "name": "Florenc",
+      "stopId": "cz-PID_U689Z122P",
+      "lat": 50.09006,
+      "lon": 14.439072,
+      "departure": "2026-12-12T12:15:00Z"
+     },
+     "to": {
+      "name": "Hlavní nádraží",
+      "stopId": "cz-PID_U142Z102P",
+      "lat": 50.083515000000006,
+      "lon": 14.434089,
+      "arrival": "2026-12-12T12:16:00Z"
+     }
+    },
+    {
+     "mode": "WALK",
+     "duration": 180,
+     "startTime": "2026-12-12T12:16:00Z",
+     "endTime": "2026-12-12T12:19:00Z",
+     "from": {
+      "name": "Hlavní nádraží",
+      "stopId": "cz-PID_U142Z102P",
+      "lat": 50.083515000000006,
+      "lon": 14.434089,
+      "departure": "2026-12-12T12:16:00Z",
+      "arrival": "2026-12-12T12:16:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 50.0833,
+      "lon": 14.4353,
+      "arrival": "2026-12-12T12:19:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "duration": 21120,
+   "startTime": "2026-12-12T07:13:00Z",
+   "endTime": "2026-12-12T13:05:00Z",
+   "transfers": 1,
+   "legs": [
+    {
+     "mode": "WALK",
+     "duration": 120,
+     "startTime": "2026-12-12T07:13:00Z",
+     "endTime": "2026-12-12T07:15:00Z",
+     "from": {
+      "name": "START",
+      "lat": 50.5545,
+      "lon": 9.6839,
+      "departure": "2026-12-12T07:13:00Z"
+     },
+     "to": {
+      "name": "Fulda Bahnhof",
+      "stopId": "de-DELFI_de:06631:11049",
+      "lat": 50.554905,
+      "lon": 9.684168999999999,
+      "arrival": "2026-12-12T07:15:00Z"
+     }
+    },
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "duration": 12480,
+     "startTime": "2026-12-12T07:15:00Z",
+     "endTime": "2026-12-12T10:43:00Z",
+     "agencyName": "DB Fernverkehr AG",
+     "routeShortName": "50",
+     "displayName": "ICE 1555",
+     "headsign": "Dresden Hauptbahnhof",
+     "from": {
+      "name": "Fulda Bahnhof",
+      "stopId": "de-DELFI_de:06631:11049",
+      "lat": 50.554905,
+      "lon": 9.684168999999999,
+      "departure": "2026-12-12T07:15:00Z"
+     },
+     "to": {
+      "name": "Dresden Hauptbahnhof",
+      "stopId": "de-DELFI_de:14612:28:12:Gleis14",
+      "lat": 51.04052,
+      "lon": 13.731961999999998,
+      "arrival": "2026-12-12T10:43:00Z"
+     }
+    },
+    {
+     "mode": "WALK",
+     "duration": 120,
+     "startTime": "2026-12-12T10:43:00Z",
+     "endTime": "2026-12-12T10:45:00Z",
+     "from": {
+      "name": "Dresden Hauptbahnhof",
+      "stopId": "de-DELFI_de:14612:28:12:Gleis14",
+      "lat": 51.04052,
+      "lon": 13.731961999999998,
+      "departure": "2026-12-12T10:43:00Z",
+      "arrival": "2026-12-12T10:43:00Z"
+     },
+     "to": {
+      "name": "Dresden central station (Bayrische Straße)",
+      "stopId": "eu-flixbus_dcbb7a42-9603-11e6-9066-549f350fcb0c",
+      "lat": 51.039616,
+      "lon": 13.731437999999999,
+      "arrival": "2026-12-12T10:45:00Z"
+     }
+    },
+    {
+     "mode": "COACH",
+     "duration": 7800,
+     "startTime": "2026-12-12T10:50:00Z",
+     "endTime": "2026-12-12T13:00:00Z",
+     "agencyName": "FlixBus-eu",
+     "routeShortName": "FlixBus 060",
+     "displayName": "FlixBus 060",
+     "headsign": "Vienna Erdberg (Busterminal VIB)",
+     "from": {
+      "name": "Dresden central station (Bayrische Straße)",
+      "stopId": "eu-flixbus_dcbb7a42-9603-11e6-9066-549f350fcb0c",
+      "lat": 51.039616,
+      "lon": 13.731437999999999,
+      "departure": "2026-12-12T10:50:00Z"
+     },
+     "to": {
+      "name": "Prague (Main Railway Station)",
+      "stopId": "eu-flixbus_9b6adf77-3ecb-11ea-8017-02437075395e",
+      "lat": 50.083157,
+      "lon": 14.434290999999998,
+      "arrival": "2026-12-12T13:00:00Z"
+     }
+    },
+    {
+     "mode": "WALK",
+     "duration": 300,
+     "startTime": "2026-12-12T13:00:00Z",
+     "endTime": "2026-12-12T13:05:00Z",
+     "from": {
+      "name": "Prague (Main Railway Station)",
+      "stopId": "eu-flixbus_9b6adf77-3ecb-11ea-8017-02437075395e",
+      "lat": 50.083157,
+      "lon": 14.434290999999998,
+      "departure": "2026-12-12T13:00:00Z",
+      "arrival": "2026-12-12T13:00:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 50.0833,
+      "lon": 14.4353,
+      "arrival": "2026-12-12T13:05:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "duration": 20160,
+   "startTime": "2026-12-12T07:13:00Z",
+   "endTime": "2026-12-12T12:49:00Z",
+   "transfers": 2,
+   "legs": [
+    {
+     "mode": "WALK",
+     "duration": 120,
+     "startTime": "2026-12-12T07:13:00Z",
+     "endTime": "2026-12-12T07:15:00Z",
+     "from": {
+      "name": "START",
+      "lat": 50.5545,
+      "lon": 9.6839,
+      "departure": "2026-12-12T07:13:00Z"
+     },
+     "to": {
+      "name": "Fulda Bahnhof",
+      "stopId": "de-DELFI_de:06631:11049",
+      "lat": 50.554905,
+      "lon": 9.684168999999999,
+      "arrival": "2026-12-12T07:15:00Z"
+     }
+    },
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "duration": 12480,
+     "startTime": "2026-12-12T07:15:00Z",
+     "endTime": "2026-12-12T10:43:00Z",
+     "agencyName": "DB Fernverkehr AG",
+     "routeShortName": "50",
+     "displayName": "ICE 1555",
+     "headsign": "Dresden Hauptbahnhof",
+     "from": {
+      "name": "Fulda Bahnhof",
+      "stopId": "de-DELFI_de:06631:11049",
+      "lat": 50.554905,
+      "lon": 9.684168999999999,
+      "departure": "2026-12-12T07:15:00Z"
+     },
+     "to": {
+      "name": "Dresden Hauptbahnhof",
+      "stopId": "de-DELFI_de:14612:28:12:Gleis14",
+      "lat": 51.04052,
+      "lon": 13.731961999999998,
+      "arrival": "2026-12-12T10:43:00Z"
+     }
+    },
+    {
+     "mode": "WALK",
+     "duration": 120,
+     "startTime": "2026-12-12T10:43:00Z",
+     "endTime": "2026-12-12T10:45:00Z",
+     "from": {
+      "name": "Dresden Hauptbahnhof",
+      "stopId": "de-DELFI_de:14612:28:12:Gleis14",
+      "lat": 51.04052,
+      "lon": 13.731961999999998,
+      "departure": "2026-12-12T10:43:00Z",
+      "arrival": "2026-12-12T10:43:00Z"
+     },
+     "to": {
+      "name": "Dresden central station (Bayrische Straße)",
+      "stopId": "eu-flixbus_dcbb7a42-9603-11e6-9066-549f350fcb0c",
+      "lat": 51.039616,
+      "lon": 13.731437999999999,
+      "arrival": "2026-12-12T10:45:00Z"
+     }
+    },
+    {
+     "mode": "COACH",
+     "duration": 6600,
+     "startTime": "2026-12-12T10:50:00Z",
+     "endTime": "2026-12-12T12:40:00Z",
+     "agencyName": "FlixBus-eu",
+     "routeShortName": "FlixBus 060",
+     "displayName": "FlixBus 060",
+     "headsign": "Vienna Erdberg (Busterminal VIB)",
+     "from": {
+      "name": "Dresden central station (Bayrische Straße)",
+      "stopId": "eu-flixbus_dcbb7a42-9603-11e6-9066-549f350fcb0c",
+      "lat": 51.039616,
+      "lon": 13.731437999999999,
+      "departure": "2026-12-12T10:50:00Z"
+     },
+     "to": {
+      "name": "Prague (Central Bus Station Florenc)",
+      "stopId": "eu-flixbus_dcbc6452-9603-11e6-9066-549f350fcb0c",
+      "lat": 50.089348,
+      "lon": 14.44005,
+      "arrival": "2026-12-12T12:40:00Z"
+     }
+    },
+    {
+     "mode": "WALK",
+     "duration": 120,
+     "startTime": "2026-12-12T12:40:00Z",
+     "endTime": "2026-12-12T12:42:00Z",
+     "from": {
+      "name": "Prague (Central Bus Station Florenc)",
+      "stopId": "eu-flixbus_dcbc6452-9603-11e6-9066-549f350fcb0c",
+      "lat": 50.089348,
+      "lon": 14.44005,
+      "departure": "2026-12-12T12:40:00Z",
+      "arrival": "2026-12-12T12:40:00Z"
+     },
+     "to": {
+      "name": "Florenc",
+      "stopId": "cz-PID_U689Z122P",
+      "lat": 50.09006,
+      "lon": 14.439072,
+      "arrival": "2026-12-12T12:42:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "duration": 60,
+     "startTime": "2026-12-12T12:45:00Z",
+     "endTime": "2026-12-12T12:46:00Z",
+     "agencyName": "Pražská integrovaná doprava",
+     "routeShortName": "C",
+     "displayName": "C",
+     "headsign": "Háje",
+     "from": {
+      "name": "Florenc",
+      "stopId": "cz-PID_U689Z122P",
+      "lat": 50.09006,
+      "lon": 14.439072,
+      "departure": "2026-12-12T12:45:00Z"
+     },
+     "to": {
+      "name": "Hlavní nádraží",
+      "stopId": "cz-PID_U142Z102P",
+      "lat": 50.083515000000006,
+      "lon": 14.434089,
+      "arrival": "2026-12-12T12:46:00Z"
+     }
+    },
+    {
+     "mode": "WALK",
+     "duration": 180,
+     "startTime": "2026-12-12T12:46:00Z",
+     "endTime": "2026-12-12T12:49:00Z",
+     "from": {
+      "name": "Hlavní nádraží",
+      "stopId": "cz-PID_U142Z102P",
+      "lat": 50.083515000000006,
+      "lon": 14.434089,
+      "departure": "2026-12-12T12:46:00Z",
+      "arrival": "2026-12-12T12:46:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 50.0833,
+      "lon": 14.4353,
+      "arrival": "2026-12-12T12:49:00Z"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,6 +1,11 @@
 import {
   UpstreamError,
+  type City,
   type Coordinates,
+  type Journey,
+  type JourneyLeg,
+  type JourneyPlanner,
+  type JourneyQuery,
   type Locality,
   type LocalityResolver,
   type ReachableQuery,
@@ -20,6 +25,8 @@ const REGIONAL_MODES = ['REGIONAL_FAST_RAIL', 'REGIONAL_RAIL', 'SUBURBAN', 'BUS'
 const RAIL_MODES = new Set(['REGIONAL_FAST_RAIL', 'REGIONAL_RAIL', 'SUBURBAN', 'RAIL', 'HIGHSPEED_RAIL', 'LONG_DISTANCE', 'NIGHT_RAIL'])
 /** OSM place categories that make a municipality a town rather than a village. */
 const TOWN_CATEGORIES = new Set(['city', 'town'])
+/** What counts as a city for trip planning: a settlement (Transitous names capitals and big cities place_N). */
+const SETTLEMENT = /^(city|town|village|place_\d+)$/
 
 type Area = { name: string; adminLevel: number }
 type Match = {
@@ -34,6 +41,20 @@ type Match = {
 }
 type Place = { name: string; stopId?: string; lat: number; lon: number; arrival?: string; modes?: string[] }
 type Reachable = { all?: { place: Place; duration: number; k: number }[] }
+type PlanPlace = { name: string }
+type PlanLeg = {
+  mode: string
+  startTime: string
+  endTime: string
+  agencyName?: string
+  displayName?: string
+  routeShortName?: string
+  from: PlanPlace
+  to: PlanPlace
+}
+type Itinerary = { duration: number; startTime: string; endTime: string; transfers: number; legs: PlanLeg[] }
+/** Legs that are not a public-transport vehicle: walks to, between and from stops. */
+const ON_FOOT = new Set(['WALK', 'BIKE', 'CAR', 'FLEX', 'ODM', 'RENTAL', 'CAR_PARKING', 'CAR_DROPOFF'])
 
 export type TransitousOptions = {
   userAgent: string
@@ -42,7 +63,7 @@ export type TransitousOptions = {
   fetch?: typeof fetch
 }
 
-export class Transitous implements TransitProvider, LocalityResolver {
+export class Transitous implements TransitProvider, LocalityResolver, JourneyPlanner {
   readonly name = 'transitous'
   private readonly baseUrl: string
   private readonly timeoutMs: number
@@ -84,6 +105,43 @@ export class Transitous implements TransitProvider, LocalityResolver {
       arrival: place.arrival ?? '',
       rail: (place.modes ?? []).some((m) => RAIL_MODES.has(m)),
     }))
+  }
+
+  async findCities(text: string, limit: number): Promise<City[]> {
+    // more than asked: restaurants and hamlets of the same name are dropped below
+    const matches = await this.get<Match[]>('/api/v1/geocode', { text, type: 'PLACE', numResults: String(limit * 3) })
+    return matches
+      .filter((m) => m.type === 'PLACE' && SETTLEMENT.test(m.category ?? '') && m.country)
+      .slice(0, limit)
+      .map((m) => ({
+        id: m.id,
+        name: m.name,
+        country: (m.country as string).toUpperCase(),
+        lat: m.lat,
+        lon: m.lon,
+        region: m.areas?.find((a) => a.adminLevel === 4 && a.name !== m.name)?.name,
+      }))
+  }
+
+  /** Every mode (long-distance trains and coaches too), unlike reachableStops: a trip across Europe needs them. */
+  async journeys(query: JourneyQuery): Promise<Journey[]> {
+    const body = await this.get<{ itineraries?: Itinerary[] }>('/api/v5/plan', {
+      fromPlace: `${query.from.lat},${query.from.lon}`,
+      toPlace: `${query.to.lat},${query.to.lon}`,
+      time: query.departure.toISOString(),
+      numItineraries: String(query.count),
+      detailedTransfers: 'false',
+    })
+    return (body.itineraries ?? [])
+      .map((it) => ({
+        departure: it.startTime,
+        arrival: it.endTime,
+        minutes: Math.round(it.duration / 60),
+        transfers: it.transfers,
+        legs: it.legs.filter((l) => !ON_FOOT.has(l.mode)).map(toLeg),
+      }))
+      .filter((j) => j.legs.length > 0)
+      .sort((a, b) => a.departure.localeCompare(b.departure))
   }
 
   async localityAt(point: Coordinates): Promise<Locality | null> {
@@ -140,6 +198,18 @@ export class Transitous implements TransitProvider, LocalityResolver {
     } catch {
       throw new UpstreamError(this.name, `${path} answered something that is not JSON`)
     }
+  }
+}
+
+function toLeg(l: PlanLeg): JourneyLeg {
+  return {
+    mode: l.mode,
+    line: l.displayName || l.routeShortName || undefined,
+    operator: l.agencyName || undefined,
+    from: l.from.name,
+    to: l.to.name,
+    departure: l.startTime,
+    arrival: l.endTime,
   }
 }
 

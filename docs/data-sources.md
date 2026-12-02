@@ -12,6 +12,8 @@ The server talks to every external source only through an interface:
 | `LocalityResolver` | `transit/types.ts` | `localityAt({lat, lon})` → `{ name, kind, center }` | grouping stations into towns, the town centre | Transitous |
 | `WeatherProvider` | `enrichment/types.ts` | `daily(points, date)` → forecasts | weather on the trip day | Open-Meteo |
 | `PlacesProvider` | `enrichment/types.ts` | `near(point, radius)` → places | what to see | OpenTripMap |
+| `JourneyPlanner` | `transit/types.ts` | `findCities(text)`, `journeys({from, to, departure, count})` | cities and routes of a trip ("Travel Europe") | Transitous |
+| `StayProvider` | `stays/types.ts` | `near({center, radiusKm, limit})` → places to sleep | where to sleep on a trip | Photon (OpenStreetMap) |
 | `FareProvider` | `prices/types.ts` | `covers(query)`, `fares({from, to, date})` → priced connections | ticket prices of a trip ("Travel Europe") | Kiwi, FlixBus, RegioJet, Trenitalia |
 
 Everything else (`reachability.ts`, `destinations.ts`, the API) knows no source by name. Each kind has a
@@ -63,7 +65,24 @@ happened with every source (`found`, `none`, `not-covered`, `failed` + message).
 Not covered yet: long-distance trains of countries without an open search (DB, ÖBB, SNCF, ČD across borders) - a
 Trainline source (maviapi, key) is planned as the last train fallback.
 
-## Transitous (current provider for both)
+## Trip routes and places to sleep (diploma, "Travel Europe")
+
+**Routes** - `JourneyPlanner` (`transit/types.ts`, `JOURNEY_PLANNER`, Transitous): `findCities(text)` →
+`/api/v1/geocode?type=PLACE`, settlements only (city, town, village, `place_N`), with country and region;
+`journeys({from, to, departure, count})` → `/api/v5/plan` with **every** mode (ICE, coaches, metro - unlike the
+regional one-to-all), walks left out. Live 02.12.2026: Fulda → Praha on 12.12 - 3 journeys (5 h 36 min - 6 h 9 min,
+ICE + FlixBus via Dresden, 1-3 transfers) in 0.5 s; "Praha" - the capital first, 0.17 s. Light requests, one per leg
+on a user's action.
+
+**Places to sleep** - `StayProvider` (`stays/types.ts`, `STAYS_PROVIDER`, Photon): hostels, hotels and guest houses
+from OpenStreetMap around the city centre, `photon.komoot.io/reverse` with `osm_tag=tourism:hostel|hotel|guest_house`
+(no key, fair use, ODbL attribution). Live 02.12.2026: Praha, 3 km - 30 places in 0.2 s; Fulda - 30 in 0.8 s.
+No prices: `stays/links.ts` gives Booking and Airbnb searches with the city and dates; the traveller types the
+price per night into the budget. Live prices (Hostelworld, Airbnb) were looked at and set aside - their search
+needs unofficial access; Hostelworld city pages need English names (`/hostels/europe/czech-republic/prague/`).
+Overpass (OSM's own query API) did not answer from here on 02.12.2026 (two servers, 40-60 s) - hence Photon.
+
+## Transitous (current provider of transit, localities and trip routes)
 
 [Transitous](https://transitous.org) is a free, community-run [MOTIS](https://github.com/motis-project/motis)
 instance with European timetables. No key.

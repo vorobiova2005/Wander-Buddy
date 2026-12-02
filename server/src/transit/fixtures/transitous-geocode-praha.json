@@ -1,0 +1,218 @@
+[
+ {
+  "id": "node/1601837931",
+  "name": "Praha",
+  "type": "PLACE",
+  "category": "place_6",
+  "country": "CZ",
+  "lat": 50.0874654,
+  "lon": 14.4212535,
+  "areas": [
+   {
+    "name": "Česko",
+    "adminLevel": 2.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "Praha",
+    "adminLevel": 4.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "obvod Praha 1",
+    "adminLevel": 5.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "SO Praha 1",
+    "adminLevel": 6.0,
+    "matched": false,
+    "unique": true,
+    "default": true
+   },
+   {
+    "name": "Praha 1",
+    "adminLevel": 9.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   }
+  ]
+ },
+ {
+  "id": "node/337593519",
+  "name": "Nowa Praha",
+  "type": "PLACE",
+  "category": "town",
+  "country": "UA",
+  "lat": 48.5691102,
+  "lon": 32.9043787,
+  "areas": [
+   {
+    "name": "Україна",
+    "adminLevel": 2.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "Кіровоградська область",
+    "adminLevel": 4.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "Олександрійський район",
+    "adminLevel": 6.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "Новопразька селищна громада",
+    "adminLevel": 7.0,
+    "matched": false,
+    "unique": true,
+    "default": true
+   }
+  ]
+ },
+ {
+  "id": "way/38377655",
+  "name": "Nova Praha",
+  "type": "PLACE",
+  "category": "town",
+  "country": "UA",
+  "lat": 48.517145,
+  "lon": 32.8231841,
+  "areas": [
+   {
+    "name": "Україна",
+    "adminLevel": 2.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "Кіровоградська область",
+    "adminLevel": 4.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "Олександрійський район",
+    "adminLevel": 6.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "Новопразька селищна громада",
+    "adminLevel": 7.0,
+    "matched": false,
+    "unique": true,
+    "default": true
+   }
+  ]
+ },
+ {
+  "id": "node/26036928",
+  "name": "Praha",
+  "type": "PLACE",
+  "category": "village",
+  "country": "SK",
+  "lat": 48.3629587,
+  "lon": 19.508195,
+  "areas": [
+   {
+    "name": "Slovensko",
+    "adminLevel": 2.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "Banskobystrický kraj",
+    "adminLevel": 4.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "okres Lučenec",
+    "adminLevel": 6.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "Praha",
+    "adminLevel": 8.0,
+    "matched": false,
+    "unique": true,
+    "default": true
+   }
+  ]
+ },
+ {
+  "id": "node/28388472",
+  "name": "Praha",
+  "type": "PLACE",
+  "category": "restaurant_14",
+  "country": "CZ",
+  "lat": 48.852689,
+  "lon": 16.5946874,
+  "areas": [
+   {
+    "name": "Česko",
+    "adminLevel": 2.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "Jihomoravský kraj",
+    "adminLevel": 4.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "okres Břeclav",
+    "adminLevel": 5.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "SO ORP Mikulov",
+    "adminLevel": 6.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "SO POÚ Mikulov",
+    "adminLevel": 7.0,
+    "matched": false,
+    "unique": false,
+    "default": false
+   },
+   {
+    "name": "Dolní Dunajovice",
+    "adminLevel": 8.0,
+    "matched": false,
+    "unique": true,
+    "default": true
+   }
+  ]
+ }
+]

@@ -1,6 +1,6 @@
 import { APP_VERSION } from '../version.js'
 import { Transitous } from './transitous.js'
-import type { LocalityResolver, TransitProvider } from './types.js'
+import type { JourneyPlanner, LocalityResolver, TransitProvider } from './types.js'
 
 export * from './types.js'
 
@@ -18,6 +18,10 @@ const localityResolvers: Record<string, () => LocalityResolver> = {
   transitous: () => new Transitous({ userAgent: USER_AGENT }),
 }
 
+const journeyPlanners: Record<string, () => JourneyPlanner> = {
+  transitous: () => new Transitous({ userAgent: USER_AGENT }),
+}
+
 function pick<T>(registry: Record<string, () => T>, name: string, variable: string): T {
   const make = registry[name]
   if (!make) throw new Error(`${variable}=${name} is unknown; known: ${Object.keys(registry).join(', ')}`)
@@ -30,4 +34,9 @@ export function createTransitProvider(name = process.env.TRANSIT_PROVIDER ?? 'tr
 
 export function createLocalityResolver(name = process.env.LOCALITY_RESOLVER ?? 'transitous'): LocalityResolver {
   return pick(localityResolvers, name, 'LOCALITY_RESOLVER')
+}
+
+/** Trip planning across Europe (cities by name, journeys A → B): JOURNEY_PLANNER, Transitous by default. */
+export function createJourneyPlanner(name = process.env.JOURNEY_PLANNER ?? 'transitous'): JourneyPlanner {
+  return pick(journeyPlanners, name, 'JOURNEY_PLANNER')
 }

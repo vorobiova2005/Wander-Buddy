@@ -1,0 +1,311 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 3620539878,
+    "osm_key": "tourism",
+    "osm_value": "hotel",
+    "type": "house",
+    "housenumber": "1",
+    "name": "Černý slon",
+    "street": "Týnská",
+    "district": "Josefov",
+    "city": "Praha",
+    "country": "Česko",
+    "postcode": "110 00",
+    "countrycode": "CZ"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     14.4220539,
+     50.087792
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 3620539874,
+    "osm_key": "tourism",
+    "osm_value": "hotel",
+    "type": "house",
+    "housenumber": "20",
+    "name": "Old Town Square Hotel",
+    "street": "Staroměstské náměstí",
+    "district": "Josefov",
+    "city": "Praha",
+    "country": "Česko",
+    "postcode": "110 00",
+    "countrycode": "CZ"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     14.4215518,
+     50.086959
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 3620539873,
+    "osm_key": "tourism",
+    "osm_value": "hotel",
+    "type": "house",
+    "housenumber": "22",
+    "name": "Grand hotel Praha",
+    "street": "Staroměstské náměstí",
+    "district": "Josefov",
+    "city": "Praha",
+    "country": "Česko",
+    "postcode": "110 00",
+    "countrycode": "CZ"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     14.4212133,
+     50.0867672
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 1977821251,
+    "osm_key": "tourism",
+    "osm_value": "hotel",
+    "type": "house",
+    "housenumber": "2",
+    "name": "Bed Lounge",
+    "street": "Dlouhá",
+    "district": "Josefov",
+    "city": "Praha",
+    "country": "Česko",
+    "postcode": "110 00",
+    "countrycode": "CZ"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     14.4217235,
+     50.0884446
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 3620445221,
+    "osm_key": "tourism",
+    "osm_value": "hotel",
+    "type": "house",
+    "housenumber": "2",
+    "name": "Hotel Lippert",
+    "street": "Mikulášská",
+    "district": "Josefov",
+    "city": "Praha",
+    "country": "Česko",
+    "postcode": "110 00",
+    "countrycode": "CZ"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     14.4197049,
+     50.0876227
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 3343392546,
+    "osm_key": "tourism",
+    "osm_value": "hotel",
+    "type": "house",
+    "housenumber": "1",
+    "name": "Asten Hotels",
+    "street": "Pařížská",
+    "district": "Josefov",
+    "city": "Praha",
+    "country": "Česko",
+    "postcode": "110 00",
+    "countrycode": "CZ"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     14.4199074,
+     50.0880772
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 9621153506,
+    "osm_key": "tourism",
+    "osm_value": "hotel",
+    "type": "house",
+    "housenumber": "7",
+    "name": "Ventana",
+    "street": "Celetna",
+    "district": "Josefov",
+    "city": "Praha",
+    "country": "Česko",
+    "postcode": "110 00",
+    "countrycode": "CZ"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     14.423328,
+     50.0874734
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 3620482768,
+    "osm_key": "tourism",
+    "osm_value": "hotel",
+    "type": "house",
+    "housenumber": "12",
+    "name": "Hotel Dar",
+    "street": "Kožná",
+    "district": "Staré Město",
+    "city": "Praha",
+    "country": "Česko",
+    "postcode": "110 00",
+    "countrycode": "CZ"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     14.4214911,
+     50.0862339
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "W",
+    "osm_id": 27859076,
+    "osm_key": "tourism",
+    "osm_value": "hotel",
+    "type": "house",
+    "housenumber": "8 10",
+    "name": "U Tří bubnů",
+    "street": "U Radnice",
+    "district": "Josefov",
+    "city": "Praha 1",
+    "country": "Česko",
+    "postcode": "110 00",
+    "countrycode": "CZ",
+    "extent": [
+     14.4192768,
+     50.0875841,
+     14.4195022,
+     50.0874609
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     14.4193734,
+     50.0875224
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 2820087192,
+    "osm_key": "tourism",
+    "osm_value": "hotel",
+    "type": "house",
+    "housenumber": "9",
+    "name": "Prague Siesta",
+    "street": "Týnská",
+    "district": "Josefov",
+    "city": "Praha 1",
+    "country": "Česko",
+    "postcode": "110 00",
+    "countrycode": "CZ"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     14.4230578,
+     50.0882709
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 2820087192,
+    "osm_key": "tourism",
+    "osm_value": "hotel",
+    "type": "house",
+    "housenumber": "626 9",
+    "name": "Prague Siesta",
+    "street": "Týnská",
+    "district": "Josefov",
+    "city": "Praha 1",
+    "country": "Česko",
+    "postcode": "110 00",
+    "countrycode": "CZ"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     14.4230578,
+     50.0882709
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 3620123122,
+    "osm_key": "tourism",
+    "osm_value": "hotel",
+    "type": "house",
+    "housenumber": "29",
+    "name": "Hotel U Prince",
+    "street": "Staroměstské náměstí",
+    "district": "Staré Město",
+    "city": "Praha",
+    "country": "Česko",
+    "postcode": "110 00",
+    "countrycode": "CZ"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     14.4201537,
+     50.0864306
+    ]
+   }
+  }
+ ]
+}

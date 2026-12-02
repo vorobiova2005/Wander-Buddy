@@ -60,6 +60,62 @@ export interface LocalityResolver {
   localityAt(point: Coordinates): Promise<Locality | null>
 }
 
+/** A city or town found by name (trip planning): its centre and country. */
+export type City = Coordinates & {
+  /** The provider's id of the place (OSM node or way). */
+  id: string
+  name: string
+  /** ISO 3166-1 alpha-2, upper case. */
+  country: string
+  /** The region it lies in, to tell namesakes apart in a list (Bayern, Jihomoravský kraj). */
+  region?: string
+}
+
+/** One vehicle of a journey; walks between stops are left out. */
+export type JourneyLeg = {
+  /** The provider's mode name: HIGHSPEED_RAIL, REGIONAL_RAIL, COACH, BUS, SUBWAY, ... */
+  mode: string
+  /** ICE 696, FlixBus 060, C - as the line is shown to travellers. */
+  line?: string
+  /** Who runs it: DB Fernverkehr AG, FlixBus-eu. */
+  operator?: string
+  from: string
+  to: string
+  /** ISO 8601, UTC. */
+  departure: string
+  /** ISO 8601, UTC. */
+  arrival: string
+}
+
+/** One way to get from A to B by public transport, every mode included (long-distance trains and coaches too). */
+export type Journey = {
+  /** ISO 8601, UTC: leaving the start point (walk to the first stop included). */
+  departure: string
+  /** ISO 8601, UTC. */
+  arrival: string
+  minutes: number
+  transfers: number
+  legs: JourneyLeg[]
+}
+
+export type JourneyQuery = {
+  from: Coordinates
+  to: Coordinates
+  /** Leave no earlier than this (UTC). */
+  departure: Date
+  /** How many journeys to ask for. */
+  count: number
+}
+
+/** Trip planning across Europe: cities by name and journeys between them. */
+export interface JourneyPlanner {
+  readonly name: string
+  /** Cities and towns matching a name, best match first. */
+  findCities(text: string, limit: number): Promise<City[]>
+  /** Journeys from A to B, earliest first; [] when there is no connection that day. */
+  journeys(query: JourneyQuery): Promise<Journey[]>
+}
+
 /** A data source failed or answered something unusable. Mapped to HTTP 502 by the API. */
 export class UpstreamError extends Error {
   constructor(
