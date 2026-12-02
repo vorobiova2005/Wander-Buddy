@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatInt } from './ui'
 
-export type Tab = 'search' | 'map' | 'settle' | 'progress'
+export type Tab = 'search' | 'map' | 'europe' | 'settle' | 'progress'
 
 /** Icons of the "Нижнє меню" component, 24 px, stroke = currentColor. */
 const ICONS: Record<Tab, ReactNode> = {
@@ -16,6 +16,12 @@ const ICONS: Record<Tab, ReactNode> = {
     <>
       <path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z" />
       <path d="M9 4v13.5M15 6.5V20" />
+    </>
+  ),
+  europe: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z" />
     </>
   ),
   settle: (
@@ -56,12 +62,13 @@ export function BottomNav({ tabs, active, onSelect }: NavProps) {
     >
       <ul className="mx-auto flex max-w-[640px] justify-around">
         {tabs.map((tab) => (
-          <li key={tab} className={appear(tab)}>
+          // five tabs share the width: on a 360 px phone each gets 72 px, enough for "30 днів" and "Прогрес"
+          <li key={tab} className={`min-w-0 flex-1 ${appear(tab)}`}>
             <button
               type="button"
               onClick={() => onSelect(tab)}
               aria-current={active === tab ? 'page' : undefined}
-              className={`flex min-h-16 min-w-20 flex-col items-center justify-center gap-0.5 text-[13px] leading-[18px] font-medium
+              className={`flex min-h-16 w-full flex-col items-center justify-center gap-0.5 text-[13px] leading-[18px] font-medium
                 ${active === tab ? 'text-primary' : 'text-ink-muted hover:text-ink'}`}
             >
               <Icon tab={tab} />

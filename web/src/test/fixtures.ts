@@ -1,4 +1,4 @@
-import type { Destination, Destinations, VerdictAnswer } from '../api/types'
+import type { City, Destination, Destinations, TripAnswer, VerdictAnswer } from '../api/types'
 
 /** A small real-shaped answer: Fulda, Sat 21.11.2026, 09:00, up to 2 h - three towns. */
 
@@ -59,6 +59,93 @@ export const verdict: VerdictAnswer = {
   ai: { status: 'ok', provider: 'groq', model: 'm', problems: [] },
 }
 
+// "Travel Europe": Fulda → Praha (2 nights) → Wien (1) → Fulda, shaped like the live answer of 02.12.2026.
+export const cities: Record<string, City> = {
+  fulda: { id: 'node/240034063', name: 'Fulda', country: 'DE', lat: 50.5528, lon: 9.6775, region: 'Hessen' },
+  praha: { id: 'node/1601837931', name: 'Praha', country: 'CZ', lat: 50.0875, lon: 14.4214 },
+  wien: { id: 'node/17328659', name: 'Wien', country: 'AT', lat: 48.2082, lon: 16.3738 },
+}
+
+const tripFare = (source: string, mode: 'train' | 'bus' | 'flight', amount: number, carrier: string) => ({
+  source,
+  mode,
+  price: { amount, currency: 'EUR' },
+  departure: '2026-12-12T08:00:00+01:00',
+  arrival: '2026-12-12T12:00:00+01:00',
+  transfers: 0,
+  carriers: [carrier],
+  url: `https://${source}.example`,
+})
+
+export const europeTrip: TripAnswer = {
+  legs: [
+    {
+      from: cities.fulda,
+      to: cities.praha,
+      date: '2026-12-12',
+      journeys: [
+        {
+          departure: '2026-12-12T06:01:00Z',
+          arrival: '2026-12-12T12:28:00Z',
+          minutes: 387,
+          transfers: 3,
+          legs: [
+            { mode: 'HIGHSPEED_RAIL', line: 'ICE 696', operator: 'DB Fernverkehr AG', from: 'Fulda', to: 'Leipzig Hbf', departure: '2026-12-12T06:12:00Z', arrival: '2026-12-12T08:09:00Z' },
+            { mode: 'COACH', line: 'FlixBus 082', operator: 'FlixBus-eu', from: 'Dresden', to: 'Praha', departure: '2026-12-12T10:00:00Z', arrival: '2026-12-12T12:10:00Z' },
+          ],
+        },
+      ],
+      fares: [tripFare('flixbus', 'bus', 35.87, 'FlixBus')],
+    },
+    {
+      from: cities.praha,
+      to: cities.wien,
+      date: '2026-12-14',
+      journeys: [],
+      fares: [tripFare('regiojet', 'train', 12.9, 'RegioJet'), tripFare('flixbus', 'bus', 15.88, 'FlixBus'), tripFare('kiwi', 'flight', 139, 'Austrian')],
+      problem: 'no_route',
+    },
+    { from: cities.wien, to: cities.fulda, date: '2026-12-15', journeys: [], fares: [], problem: 'route_unavailable' },
+  ],
+  stops: [
+    {
+      city: cities.praha,
+      arrive: '2026-12-12',
+      leave: '2026-12-14',
+      nights: 2,
+      stays: [{ id: 'osm:N1', name: 'Hostel Ananas', kind: 'hostel', distanceKm: 0.4, lat: 50.084, lon: 14.424 }],
+      links: [
+        { site: 'booking', url: 'https://www.booking.com/searchresults.html?ss=Praha%2C+Czechia' },
+        { site: 'airbnb', url: 'https://www.airbnb.com/s/Praha--CZ/homes' },
+      ],
+      places: [
+        { id: 'otm:p1', name: 'Karlův most', category: 'architecture', rating: 3, distance: 600, lat: 50.086, lon: 14.411 },
+        { id: 'otm:p2', name: 'Pražský orloj', category: 'historic', rating: 3, distance: 100, lat: 50.087, lon: 14.42 },
+      ],
+    },
+    {
+      city: cities.wien,
+      arrive: '2026-12-14',
+      leave: '2026-12-15',
+      nights: 1,
+      stays: [],
+      links: [{ site: 'booking', url: 'https://www.booking.com/searchresults.html?ss=Wien%2C+Austria' }],
+      places: [{ id: 'otm:w1', name: 'Stephansdom', category: 'architecture', rating: 3, distance: 50, lat: 48.208, lon: 16.373 }],
+    },
+  ],
+  plan: {
+    days: [
+      { date: '2026-12-12', city: cities.praha.id, places: ['otm:p2'], tip: 'Заселися й глянь на орлой о повній годині.' },
+      { date: '2026-12-13', city: cities.praha.id, places: ['otm:p1'], tip: 'Карлів міст зранку, поки мало людей.' },
+      { date: '2026-12-14', city: cities.wien.id, places: ['otm:w1'], tip: 'Потяг до Відня, увечері - собор.' },
+      { date: '2026-12-15', city: cities.wien.id, places: [], tip: 'Кава і дорога додому.' },
+    ],
+    line: 'Три країни за чотири дні - вперед!',
+  },
+  by: 'ai',
+  ai: { status: 'ok', problems: [] },
+}
+
 /** A fetch that answers the app's API calls from the fixtures. */
 export function fakeApi(over: { verdict?: VerdictAnswer; destinations?: Destinations | 'fail' } = {}) {
   return async (input: string | URL | Request) => {
@@ -70,6 +157,11 @@ export function fakeApi(over: { verdict?: VerdictAnswer; destinations?: Destinat
       return json({ ok: true, ...(over.destinations ?? destinations) })
     }
     if (url.startsWith('/api/verdict')) return json({ ok: true, ...(over.verdict ?? verdict) })
+    if (url.startsWith('/api/cities')) {
+      const q = new URLSearchParams(url.split('?')[1]).get('q')?.toLowerCase() ?? ''
+      return json({ ok: true, cities: Object.values(cities).filter((c) => c.name.toLowerCase().startsWith(q)) })
+    }
+    if (url.startsWith('/api/trip')) return json({ ok: true, ...europeTrip })
     if (url.startsWith('/api/settling/plan')) return json({ ok: true, steps: settlingSteps })
     if (url.startsWith('/api/settling/week')) {
       return json({

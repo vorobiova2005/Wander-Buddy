@@ -98,9 +98,12 @@ export type Journey = {
   legs: JourneyLeg[]
 }
 
+/** An end of a journey: a point, and the city's name when known (to find its main station if the point fails). */
+export type JourneyEnd = Coordinates & { name?: string }
+
 export type JourneyQuery = {
-  from: Coordinates
-  to: Coordinates
+  from: JourneyEnd
+  to: JourneyEnd
   /** Leave no earlier than this (UTC). */
   departure: Date
   /** How many journeys to ask for. */

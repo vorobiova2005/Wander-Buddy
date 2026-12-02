@@ -31,6 +31,48 @@ describe('Transitous journeys', () => {
     expect(first.legs[2].operator).toBe('FlixBus-eu')
   })
 
+  it('asks once more between the main stations when the city points give nothing', async () => {
+    const plans: URL[] = []
+    const f = vi.fn(async (input: string | URL | Request) => {
+      const url = new URL(String(input))
+      if (url.pathname === '/api/v1/geocode') {
+        // the name search near the point: a bus stop first, then the railway station
+        const rail = url.searchParams.get('text') === 'Praha' ? { lat: 50.0835, lon: 14.4359 } : { lat: 50.5549, lon: 9.6842 }
+        return new Response(JSON.stringify([
+          { id: 'b', name: 'Bus', type: 'STOP', lat: rail.lat, lon: rail.lon, modes: ['BUS'] },
+          { id: 'r', name: 'Hbf', type: 'STOP', ...rail, modes: ['LONG_DISTANCE', 'REGIONAL_RAIL'] },
+        ]))
+      }
+      plans.push(url)
+      return new Response(JSON.stringify(plans.length === 1 ? { itineraries: [] } : fixture('transitous-plan-fulda-praha.json')))
+    })
+    const transitous = new Transitous({ userAgent: 'Test/1.0', fetch: f as typeof fetch })
+    const journeys = await transitous.journeys({
+      from: { lat: 50.5528, lon: 9.6775, name: 'Fulda' },
+      to: { lat: 50.0875, lon: 14.4214, name: 'Praha' },
+      departure: new Date('2026-12-12T06:00:00Z'),
+      count: 3,
+    })
+    expect(journeys).toHaveLength(3)
+    expect(plans.map((u) => `${u.searchParams.get('fromPlace')} → ${u.searchParams.get('toPlace')}`)).toEqual([
+      '50.5528,9.6775 → 50.0875,14.4214',
+      '50.5549,9.6842 → 50.0835,14.4359',
+    ])
+  })
+
+  it('keeps "no journey" when the main-station lookup fails, and asks nothing more without city names', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const f = vi.fn(async (input: string | URL | Request) =>
+      new URL(String(input)).pathname === '/api/v1/geocode' ? new Response('down', { status: 500 }) : new Response(JSON.stringify({ itineraries: [] })),
+    )
+    const transitous = new Transitous({ userAgent: 'Test/1.0', fetch: f as typeof fetch })
+    const at = (name?: string) => ({ lat: 50, lon: 10, name })
+    expect(await transitous.journeys({ from: at('A'), to: at('B'), departure: new Date(), count: 3 })).toEqual([])
+    f.mockClear()
+    expect(await transitous.journeys({ from: at(), to: at(), departure: new Date(), count: 3 })).toEqual([])
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
   it('gives [] when there is no connection', async () => {
     const { transitous } = client({ itineraries: [] })
     const none = await transitous.journeys({ from: { lat: 0, lon: 0 }, to: { lat: 1, lon: 1 }, departure: new Date(), count: 3 })

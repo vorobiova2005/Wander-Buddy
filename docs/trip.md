@@ -64,8 +64,19 @@ of filling the first day; no texts (the app shows its own). Every AI plan goes t
 
 ## Budget
 
-Not on the server: the app adds the chosen fare of each leg (the cheapest by default) and the price per night the
-traveller types in after looking at Booking or Airbnb - OpenStreetMap has no prices (`data-sources.md`).
+Not on the server: `web/src/lib/budget.ts` (pure functions, tests in `budget.test.ts`) adds the chosen fare of each
+leg (the cheapest in euro by default) times the travellers, the price per night the traveller types in after looking
+at Booking or Airbnb times the nights - OpenStreetMap has no prices (`data-sources.md`) - and, if they want, an amount
+a day per traveller. Legs without any price and cities without a typed price are named under the total.
+
+## In the app
+
+Tab "Європа" (`/europe`, `web/src/screens/EuropeScreen.tsx`): the start and up to 4 cities picked by name (suggestions
+after a pause in typing), nights, the first day, travellers, "back home" → Wander's line, a map of the cities, the
+budget, then the days: each journey of the day (3 journeys, the cheapest ticket of each mode to choose, "Купити"),
+on an arrival day the places to sleep (5 nearest, Booking and Airbnb with the dates, the price per night), the
+day's places and the tip (ours when the AI's plan is not there). The form, the chosen fares and typed prices stay in
+the browser (`wb.europe.v1`); e2e: `web/e2e/europe.spec.ts`.
 
 ## Caching and limits
 

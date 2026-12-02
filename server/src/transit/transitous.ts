@@ -3,6 +3,7 @@ import {
   type City,
   type Coordinates,
   type Journey,
+  type JourneyEnd,
   type JourneyLeg,
   type JourneyPlanner,
   type JourneyQuery,
@@ -27,6 +28,8 @@ const RAIL_MODES = new Set(['REGIONAL_FAST_RAIL', 'REGIONAL_RAIL', 'SUBURBAN', '
 const TOWN_CATEGORIES = new Set(['city', 'town'])
 /** What counts as a city for trip planning: a settlement (Transitous names capitals and big cities place_N). */
 const SETTLEMENT = /^(city|town|village|place_\d+)$/
+/** How far a city's main station may be from the point the city is known by. */
+const STATION_KM = 15
 
 type Area = { name: string; adminLevel: number }
 type Match = {
@@ -38,6 +41,7 @@ type Match = {
   lat: number
   lon: number
   areas?: Area[]
+  modes?: string[]
 }
 type Place = { name: string; stopId?: string; lat: number; lon: number; arrival?: string; modes?: string[] }
 type Reachable = { all?: { place: Place; duration: number; k: number }[] }
@@ -125,9 +129,26 @@ export class Transitous implements TransitProvider, LocalityResolver, JourneyPla
 
   /** Every mode (long-distance trains and coaches too), unlike reachableStops: a trip across Europe needs them. */
   async journeys(query: JourneyQuery): Promise<Journey[]> {
+    const found = await this.plan(query.from, query.to, query)
+    if (found.length > 0) return found
+    // From some points Transitous finds nothing at all (seen 02.12.2026: Praha's Old Town Square - 0 journeys to
+    // anywhere, while the main station has them): once more between the cities' main stations.
+    // Best effort: the first answer was a valid "no journey", a failing second try must not turn it into an outage.
+    try {
+      const [from, to] = await Promise.all([this.mainStation(query.from), this.mainStation(query.to)])
+      const moved = (p: Coordinates | null, from: Coordinates) => p !== null && kmBetween(p, from) > 0.1
+      if (!moved(from, query.from) && !moved(to, query.to)) return []
+      return await this.plan(from ?? query.from, to ?? query.to, query)
+    } catch (err) {
+      console.warn(`transitous: main-station retry failed: ${(err as Error).message}`)
+      return []
+    }
+  }
+
+  private async plan(from: Coordinates, to: Coordinates, query: JourneyQuery): Promise<Journey[]> {
     const body = await this.get<{ itineraries?: Itinerary[] }>('/api/v5/plan', {
-      fromPlace: `${query.from.lat},${query.from.lon}`,
-      toPlace: `${query.to.lat},${query.to.lon}`,
+      fromPlace: `${from.lat},${from.lon}`,
+      toPlace: `${to.lat},${to.lon}`,
       time: query.departure.toISOString(),
       numItineraries: String(query.count),
       detailedTransfers: 'false',
@@ -142,6 +163,14 @@ export class Transitous implements TransitProvider, LocalityResolver, JourneyPla
       }))
       .filter((j) => j.legs.length > 0)
       .sort((a, b) => a.departure.localeCompare(b.departure))
+  }
+
+  /** The city's railway station that the name search puts first near its point (Praha → Praha hl.n.), or null. */
+  private async mainStation(end: JourneyEnd): Promise<Coordinates | null> {
+    if (!end.name) return null
+    const near = await this.get<Match[]>('/api/v1/geocode', { text: end.name, type: 'STOP', place: `${end.lat},${end.lon}`, numResults: '5' })
+    const station = near.find((m) => (m.modes ?? []).some((mode) => RAIL_MODES.has(mode)) && kmBetween(end, m) <= STATION_KM)
+    return station ? { lat: station.lat, lon: station.lon } : null
   }
 
   async localityAt(point: Coordinates): Promise<Locality | null> {
@@ -199,6 +228,12 @@ export class Transitous implements TransitProvider, LocalityResolver, JourneyPla
       throw new UpstreamError(this.name, `${path} answered something that is not JSON`)
     }
   }
+}
+
+function kmBetween(a: Coordinates, b: Coordinates): number {
+  const rad = Math.PI / 180
+  const h = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lon - a.lon) * rad) / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(h))
 }
 
 function toLeg(l: PlanLeg): JourneyLeg {

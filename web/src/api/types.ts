@@ -122,3 +122,61 @@ export type PlannedStep = {
   ownDue: string
   source?: string
 }
+
+// ---- "Travel Europe" (server/src/trip.ts, docs/trip.md) ---------------------------------------------
+
+/** A city or town from /api/cities; sent back as it is in a trip. */
+export type City = Coordinates & { id: string; name: string; country: string; region?: string }
+
+export type JourneyLeg = { mode: string; line?: string; operator?: string; from: string; to: string; departure: string; arrival: string }
+
+/** Times are ISO 8601, UTC. */
+export type Journey = { departure: string; arrival: string; minutes: number; transfers: number; legs: JourneyLeg[] }
+
+export type TravelMode = 'flight' | 'train' | 'bus'
+
+export type Fare = {
+  source: string
+  mode: TravelMode
+  price: { amount: number; currency: string }
+  departure: string
+  arrival: string
+  transfers: number
+  carriers: string[]
+  url: string
+}
+
+export type Stay = Coordinates & { id: string; name: string; kind: 'hostel' | 'hotel' | 'guest_house'; distanceKm: number; address?: string }
+
+export type BookingLink = { site: 'booking' | 'airbnb'; url: string }
+
+export type TripLeg = {
+  from: City
+  to: City
+  date: string
+  journeys: Journey[]
+  /** Cheapest first within each mode. */
+  fares: Fare[]
+  problem?: 'no_route' | 'route_unavailable'
+}
+
+export type TripStop = { city: City; arrive: string; leave: string; nights: number; stays: Stay[]; links: BookingLink[]; places: Place[] }
+
+export type TripPlanDay = { date: string; city: string; places: string[]; tip: string }
+
+export type TripAnswer = {
+  legs: TripLeg[]
+  stops: TripStop[]
+  plan: { days: TripPlanDay[]; line: string }
+  by: 'ai' | 'rules'
+  ai: { status: string; problems: string[] }
+}
+
+export type TripRequest = {
+  home: City
+  stops: { city: City; nights: number }[]
+  /** YYYY-MM-DD - the day of the first journey. */
+  start: string
+  returnHome: boolean
+  guests: number
+}

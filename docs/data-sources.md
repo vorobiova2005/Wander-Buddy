@@ -70,7 +70,9 @@ Trainline source (maviapi, key) is planned as the last train fallback.
 **Routes** - `JourneyPlanner` (`transit/types.ts`, `JOURNEY_PLANNER`, Transitous): `findCities(text)` →
 `/api/v1/geocode?type=PLACE`, settlements only (city, town, village, `place_N`), with country and region;
 `journeys({from, to, departure, count})` → `/api/v5/plan` with **every** mode (ICE, coaches, metro - unlike the
-regional one-to-all), walks left out. Live 02.12.2026: Fulda → Praha on 12.12 - 3 journeys (5 h 36 min - 6 h 9 min,
+regional one-to-all), walks left out. When the city points give no journey, once more between the cities' main
+stations (`geocode type=STOP` by the city's name near its point, the first with a rail mode within 15 km): on
+02.12.2026 Praha's Old Town Square gave 0 journeys to anywhere while Praha hl.n. had them. Live 02.12.2026: Fulda → Praha on 12.12 - 3 journeys (5 h 36 min - 6 h 9 min,
 ICE + FlixBus via Dresden, 1-3 transfers) in 0.5 s; "Praha" - the capital first, 0.17 s. Light requests, one per leg
 on a user's action.
 

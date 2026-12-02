@@ -1,5 +1,5 @@
 import type { SettlingProfile } from '../lib/progress'
-import type { AccountUser, Destinations, PlannedStep, Station, VerdictAnswer, WeekAnswer } from './types'
+import type { AccountUser, City, Destinations, PlannedStep, Station, TripAnswer, TripRequest, VerdictAnswer, WeekAnswer } from './types'
 
 /** What the user searched for; it is also the URL of the results (lib/router.ts), so a search can be shared. */
 export type Search = {
@@ -80,6 +80,11 @@ export const api = {
     get<{ steps: PlannedStep[] }>(`/api/settling/plan?${profileParams(p)}`, signal).then((b) => b.steps),
   settlingWeek: (p: SettlingProfile, done: string[], lang: string, signal?: AbortSignal) =>
     get<WeekAnswer>(`/api/settling/week?${profileParams(p)}&done=${encodeURIComponent(done.join(','))}&lang=${lang}`, signal),
+  /** "Travel Europe": cities and towns anywhere, for the trip's stops. */
+  cities: (q: string, signal?: AbortSignal) =>
+    get<{ cities: City[] }>(`/api/cities?q=${encodeURIComponent(q)}`, signal).then((b) => b.cities),
+  /** The whole trip: journeys, prices, places to sleep and see, the day plan (the AI's or ours). */
+  trip: (req: TripRequest, lang: string, signal?: AbortSignal) => call<TripAnswer>('POST', `/api/trip?lang=${lang}`, req, signal),
 }
 
 function profileParams(p: SettlingProfile): URLSearchParams {

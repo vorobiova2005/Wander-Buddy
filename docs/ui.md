@@ -36,6 +36,7 @@ the search and look broken.
 | Результати | the towns appear first, then Вандер's verdict; the map shows the start, the top 3 (orange) and two more; the other towns only when their list is open; pointing at a card highlights its pin; a card or a pin opens the town's quest |
 | Квест | the AI's plan for its first town, for any other town a plan from its places (arrival, sights, a café, the way back); a step is done by tapping it (tap again to undo), "+XP" pops up; the way back opens on bahn.de |
 | Прогрес | level and title, XP to the next level, towns, quests, the visited towns on a map, 6 badges; "Увійти" (signed out) or the account and its sync state (signed in) |
+| Подорож Європою (`/europe`, tab "Європа") | the trip form, then the budget and the days with journeys, tickets, places to sleep and to see ([trip.md](trip.md#in-the-app)) |
 | Перші 30 днів (`/start`, tab "30 днів") | the profile form, then the settling-in steps in order: tick, kind chip, due date or overdue, source, "Спершу: …" ([settling.md](settling.md#in-the-app)) |
 | Акаунт (`/account`, from Прогрес) | signed out: Вхід / Реєстрація, "Не пам'ятаєш пароль?" (email + recovery code + new password), Google when configured; after sign-up or recovery the recovery code, once ("Далі" only after "Код збережено"); signed in: the sync state, Вийти, Вийти на всіх пристроях, password, a new recovery code, deleting the account |
 

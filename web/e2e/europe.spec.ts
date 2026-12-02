@@ -1,0 +1,70 @@
+import { expect, test } from '@playwright/test'
+import { fakeApi } from '../src/test/fixtures'
+
+/** D09 "Travel Europe": cities picked by name → the trip day by day → a budget from the chosen fares and typed prices. */
+
+test.beforeEach(async ({ page }) => {
+  const api = fakeApi()
+  await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
+    const url = new URL(route.request().url())
+    const res = await api(url.pathname + url.search)
+    await route.fulfill({ status: res.status, contentType: 'application/json', body: await res.text() })
+  })
+})
+
+test('a narrow phone (360 px) shows all five tabs of the bottom bar, each one tappable', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the bottom bar is for phones')
+  await page.setViewportSize({ width: 360, height: 760 })
+  await page.goto('/results?from=Fulda&date=2026-11-21&time=09:00&maxMinutes=120')
+  const bar = page.getByRole('navigation', { name: 'Розділи' }).last()
+  const tabs = bar.getByRole('button')
+  await expect(tabs).toHaveCount(5)
+  for (const tab of await tabs.all()) {
+    const box = await tab.boundingBox()
+    expect(box && box.x >= 0 && box.x + box.width <= 360).toBe(true)
+  }
+  await bar.getByRole('button', { name: 'Прогрес' }).click()
+  await expect(page).toHaveURL(/\/progress$/)
+})
+
+test('travel Europe: pick cities, get the days, the budget follows the choices and is kept', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Європа', exact: true }).click()
+  await expect(page).toHaveURL(/\/europe$/)
+  await expect(page).toHaveTitle('Подорож Європою · Wander Buddy')
+
+  const pick = async (field: string, typed: string, choice: RegExp) => {
+    await page.getByLabel(field, { exact: true }).fill(typed)
+    await page.getByRole('button', { name: choice }).click()
+  }
+  await pick('Звідки', 'Ful', /^Fulda, DE/)
+  await pick('Місто 1', 'Pra', /^Praha, CZ/)
+  await page.getByRole('button', { name: 'Додати місто' }).click()
+  await pick('Місто 2', 'Wi', /^Wien, AT/)
+  await page.getByRole('button', { name: 'Спланувати поїздку' }).click()
+
+  await expect(page.getByText('Три країни за чотири дні - вперед!')).toBeVisible()
+  const days = page.getByRole('region', { name: 'План по днях' })
+  await expect(days.getByRole('heading', { level: 3 })).toHaveCount(4)
+  await expect(days.getByText('Fulda → Praha')).toBeVisible()
+  await expect(days.getByText(/ICE 696 → FlixBus 082/)).toBeVisible()
+  await expect(days.getByText('Розклади зараз недоступні - спробуй трохи згодом.')).toBeVisible()
+  await expect(days.getByText('Karlův most')).toBeVisible()
+  await expect(days.getByRole('link', { name: 'Ціни на Booking' }).first()).toHaveAttribute('href', /booking\.com/)
+
+  // Budget: the cheapest fare of each leg until another is chosen; Wien → Fulda has no price.
+  const budget = page.getByRole('region', { name: 'Бюджет' })
+  await expect(budget.getByText('48,77 €')).toHaveCount(2) // tickets and total
+  await expect(budget.getByText('Wien → Fulda: без ціни')).toBeVisible()
+  await days.getByLabel(/Автобус · FlixBus · від 15,88/).check()
+  await page.getByLabel('Ціна за ніч: Praha, €').fill('25')
+  await page.getByLabel('Ціна за ніч: Wien, €').fill('30')
+  // 35.87 + 15.88 tickets, 2 × 25 + 30 nights
+  await expect(budget.getByText('131,75 €')).toBeVisible()
+  await expect(budget.getByText(/впиши ціну житла/)).toHaveCount(0)
+
+  await page.reload()
+  await expect(page.getByText('Fulda, DE · Hessen')).toBeVisible()
+  await page.getByRole('button', { name: 'Спланувати поїздку' }).click()
+  await expect(page.getByRole('region', { name: 'Бюджет' }).getByText('131,75 €')).toBeVisible()
+})

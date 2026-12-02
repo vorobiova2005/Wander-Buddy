@@ -10,14 +10,15 @@
       "places": "Places: OpenTripMap",
       "osm": "© OpenStreetMap contributors"
     },
-    "titles": { "search": "Where to go", "results": "Trips", "quest": "Quest", "questTown": "Quest: {{town}}", "progress": "My progress", "account": "Account", "settle": "First 30 days" },
+    "titles": { "search": "Where to go", "results": "Trips", "quest": "Quest", "questTown": "Quest: {{town}}", "progress": "My progress", "account": "Account", "settle": "First 30 days", "europe": "Travel Europe" },
     "descriptions": {
       "search": "A day trip with the Deutschland-Ticket: reachable towns, weather, places to see and a plan for the day by Wander.",
       "results": "Where to go from {{origin}} · {{day}} · {{time}} · {{limit}}: towns, weather and Wander's top 3.",
       "quest": "A day in {{town}} - a quest by Wander: {{day}}, leaving at {{time}}.",
       "progress": "Level, experience, badges and the towns visited.",
       "account": "Sign in to Wander Buddy: your progress on your phone and laptop.",
-      "settle": "Your first 30 days in Germany: registration, insurance, bank, enrollment - in the right order, with deadlines."
+      "settle": "Your first 30 days in Germany: registration, insurance, bank, enrollment - in the right order, with deadlines.",
+      "europe": "A trip through a few European cities: routes and ticket prices, places to sleep, a day plan from Wander and a budget."
     },
     "error": {
       "title": "Something broke",
@@ -33,6 +34,7 @@
     "search": "Search",
     "map": "Map",
     "settle": "30 days",
+    "europe": "Europe",
     "progress": "Progress",
     "level": "Level {{level}}",
     "levelXp": "Level {{level}} · {{xp}} XP"
@@ -51,7 +53,9 @@
     "places_other": "{{count}} places",
     "sunshine": "{{h}} h of sun",
     "score": "points",
-    "rain": "rain {{p}} %"
+    "rain": "rain {{p}} %",
+    "nights_one": "{{count}} night",
+    "nights_other": "{{count}} nights"
   },
   "weather": {
     "unknown": "weather unknown",
@@ -503,5 +507,81 @@
         "A level up - a lighter backpack! Well, that's how it feels."
       ]
     }
+  },
+  "europe": {
+    "title": "Travel Europe",
+    "sub": "Pick the cities and nights - Wander finds the routes, prices and places to sleep and plans the days.",
+    "form": {
+      "home": "From",
+      "cities": "Cities of the trip",
+      "city": "City {{n}}",
+      "nights": "Nights",
+      "add": "Add a city",
+      "remove": "Remove",
+      "change": "Change",
+      "changeCity": "Change: {{label}}",
+      "removeCity": "Remove: {{label}}",
+      "cityPlaceholder": "Start typing a name",
+      "suggestions": "Cities found",
+      "found_one": "{{count}} city found",
+      "found_other": "{{count}} cities found",
+      "start": "First day",
+      "guests": "Travellers",
+      "returnHome": "Come back home at the end",
+      "submit": "Plan the trip"
+    },
+    "loading": "Wander is looking for routes, prices and places to sleep - up to half a minute…",
+    "errors": {
+      "bad_trip": "This trip cannot be planned: up to 4 cities, 7 nights in a city and 14 in all, a start within half a year.",
+      "busy": "Lots of requests right now - try again in a minute.",
+      "network": "The server does not answer. Check the internet and try again.",
+      "other": "The trip could not be planned. Try again a bit later."
+    },
+    "byRules": "Planned by the rules: Wander is not available right now.",
+    "mapLabel": "Map of the trip",
+    "days": "Day by day",
+    "day": "Day {{n}} · {{day}} · {{city}}",
+    "leg": "{{from}} → {{to}}",
+    "problem": {
+      "no_route": "No route on this day - look at another day.",
+      "route_unavailable": "Timetables are not available right now - try again a bit later."
+    },
+    "tickets": "Ticket (price per person)",
+    "mode": {
+      "train": "Train",
+      "bus": "Coach",
+      "flight": "Plane"
+    },
+    "from": "from",
+    "buy": "Buy",
+    "buyMode": "Buy: {{mode}}, {{carrier}}",
+    "noPrice": "No price found for this journey - look at the carrier's site.",
+    "sleep_one": "Sleeping in {{city}} · {{count}} night",
+    "sleep_other": "Sleeping in {{city}} · {{count}} nights",
+    "stay": {
+      "hostel": "hostel",
+      "hotel": "hotel",
+      "guest_house": "guest house"
+    },
+    "km": "{{km}} km from the centre",
+    "site": {
+      "booking": "Prices on Booking",
+      "airbnb": "Prices on Airbnb"
+    },
+    "nightly": "Price per night in {{city}}, €",
+    "tipPlaces": "Walk these places - they are close to each other.",
+    "tipFree": "Free time: a walk, a coffee and some rest.",
+    "budget": {
+      "title": "Budget",
+      "tickets_one": "Tickets",
+      "tickets_other": "Tickets for {{count}}",
+      "sleep": "Places to sleep",
+      "spending": "Spending there",
+      "total": "Total",
+      "daily": "Spending a day per person, €",
+      "legMissing": "{{from}} → {{to}}: no price",
+      "sleepMissing": "{{city}}: type in the price"
+    },
+    "sources": "Routes: Transitous · ticket prices: Kiwi.com, FlixBus, RegioJet, Trenitalia · places to sleep: © OpenStreetMap contributors (Photon) · sights: OpenTripMap. See prices of places to sleep on the booking sites."
   }
 }

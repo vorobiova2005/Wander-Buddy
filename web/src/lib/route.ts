@@ -12,6 +12,7 @@ export type Route =
   | { name: 'progress' }
   | { name: 'account' }
   | { name: 'settle' }
+  | { name: 'europe' }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -43,6 +44,7 @@ export function parseRoute(url: string): Route {
   if (path === '/progress') return { name: 'progress' }
   if (path === '/account') return { name: 'account' }
   if (path === '/start') return { name: 'settle' }
+  if (path === '/europe') return { name: 'europe' }
   const search = readSearch(params)
   if (path === '/results' && search) return { name: 'results', search }
   const quest = /^\/quest\/([^/]+)$/.exec(path)
@@ -72,6 +74,8 @@ export function routeUrl(route: Route): string {
       return '/account'
     case 'settle':
       return '/start'
+    case 'europe':
+      return '/europe'
     case 'results':
       return `/results?${searchParams(route.search)}`
     case 'quest':
