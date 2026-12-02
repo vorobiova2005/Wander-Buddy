@@ -229,7 +229,7 @@ Fulda, Sat 21.11.2026 09:00, 120 min → 31 towns, every one with weather and pl
 ## Origin search safety
 
 Geocoders are fuzzy: "Atlantisxyz" once came back as "Atlantic Av" in New York and started a search there.
-So an origin must be in `ORIGIN_COUNTRIES` (default `DE,AT,LV` since D12) and every word of the query (3+ letters) must start a
+So an origin must be in `ORIGIN_COUNTRIES` (default `DE,AT,LV,BE` since D12) and every word of the query (3+ letters) must start a
 word of the station name. Otherwise the API answers `404 origin_not_found` without a routing request.
 
 A start given as `lat`/`lon` is checked against rough boxes of the `ORIGIN_COUNTRIES` (`COUNTRY_BOXES` in
@@ -249,5 +249,10 @@ Latvia (`LV`, every mode too), 02.12.2026: from Rīga, Sat 09:00 - 120 min 9 tow
 OSM in Latvia has no admin levels 8 or 6: a state city is level 5 ("Rīga"), a town level 7 inside its "novads"
 (`municipalityOf`). Of two stops with one name the geocoder's railway station is taken first ("Rīga" gave a
 Lithuanian coach stop before the station).
+Belgium (`BE`, every mode too), 02.12.2026: from Bruxelles-Central, Sat 09:10 - 120 min 140 towns (Leuven 36,
+Gent 51, Mechelen 54, Liège 61), ≈ 32 000 stops, 365 stations. Two things the Belgian data needed: big cities come
+from the geocoder as `place_N` (Gent: `place_6`) - a town, not a village; and the 19 communes of the capital region
+(Schaerbeek, Ixelles, ...) are one city, "Bruxelles - Brussel" (`municipalityOf`), so a search from Brussels does not
+list its own districts. Station towns kept around Belgium before these fixes are looked up again once, on the first start after them (a marker file in `state/`, `index.ts`); Brussels' centre is fixed (Grand-Place).
 
 `/api/stations` takes `q` of 2-100 characters (anything else is `400 bad_request`).

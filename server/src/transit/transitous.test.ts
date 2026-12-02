@@ -146,6 +146,41 @@ describe('Transitous', () => {
     expect(town).toEqual({ name: 'Eisenach', kind: 'town', center: { lat: 50.9747, lon: 10.3194 } })
   })
 
+  it('a big city named "place_N" on level 8 is a town, not a village (Gent, real answer 02.12.2026)', async () => {
+    const areas = [
+      { name: 'Oost-Vlaanderen', adminLevel: 6 },
+      { name: 'Gent', adminLevel: 7 },
+      { name: 'Gent', adminLevel: 8 },
+      { name: 'Gent', adminLevel: 9 },
+    ]
+    const f = fakeFetch({
+      '/api/v1/reverse-geocode': [{ ...fullda, name: 'Gent-Sint-Pieters', areas }],
+      '/api/v1/geocode': [{ name: 'Gent', category: 'place_6', lat: 51.0538, lon: 3.7251, areas }],
+    })
+    expect(await client(f).localityAt({ lat: 51.0359, lon: 3.7107 })).toEqual({ name: 'Gent', kind: 'town', center: { lat: 51.0538, lon: 3.7251 } })
+  })
+
+  it('a village node next to its "place_N" boundary stays a village', async () => {
+    const areas = [{ name: 'Neuhof', adminLevel: 8 }]
+    const f = fakeFetch({
+      '/api/v1/reverse-geocode': [{ ...fullda, areas }],
+      '/api/v1/geocode': [
+        { name: 'Neuhof', category: 'place_8', lat: 50.45, lon: 9.61, areas },
+        { name: 'Neuhof', category: 'village', lat: 50.4547, lon: 9.6161, areas },
+      ],
+    })
+    expect((await client(f).localityAt({ lat: 50.45, lon: 9.61 }))?.kind).toBe('village')
+  })
+
+  it('Brussels gets its fixed centre, not a station', async () => {
+    const f = fakeFetch({
+      '/api/v1/reverse-geocode': [
+        { ...fullda, areas: [{ name: 'Région de Bruxelles-Capitale - Brussels Hoofdstedelijk Gewest', adminLevel: 4 }, { name: 'Ixelles - Elsene', adminLevel: 8 }] },
+      ],
+    })
+    expect(await client(f).localityAt({ lat: 50.83, lon: 4.37 })).toEqual({ name: 'Bruxelles - Brussel', kind: 'city', center: { lat: 50.8467, lon: 4.3525 } })
+  })
+
   it('turns an HTTP error into an UpstreamError', async () => {
     await expect(client(fakeFetch({})).findStations('x', 1)).rejects.toBeInstanceOf(UpstreamError)
   })
@@ -159,6 +194,18 @@ describe('municipalityOf', () => {
     expect(municipalityOf([lv, { name: 'Ropažu novads', adminLevel: 5 }, { name: 'Zaķumuiža', adminLevel: 9 }])).toBeNull()
     // a rural parish on level 7 is not a town either
     expect(municipalityOf([lv, { name: 'Ropažu novads', adminLevel: 5 }, { name: 'Ropažu pagasts', adminLevel: 7 }, { name: 'Zaķumuiža', adminLevel: 9 }])).toBeNull()
+  })
+
+  it('Brussels: its 19 communes are one city (real areas, 02.12.2026)', () => {
+    const schaerbeek = [
+      { name: 'België / Belgique / Belgien', adminLevel: 2 },
+      { name: 'Région de Bruxelles-Capitale - Brussels Hoofdstedelijk Gewest', adminLevel: 4 },
+      { name: 'Brussel-Hoofdstad - Bruxelles-Capitale', adminLevel: 7 },
+      { name: 'Schaerbeek - Schaarbeek', adminLevel: 8 },
+    ]
+    expect(municipalityOf(schaerbeek)?.name).toBe('Bruxelles - Brussel')
+    // a town of Flanders next to it stays itself
+    expect(municipalityOf([schaerbeek[0], { name: 'Vlaanderen', adminLevel: 4 }, { name: 'Vilvoorde', adminLevel: 8 }])?.name).toBe('Vilvoorde')
   })
 
   it('Czechia, Slovakia: the city above its districts, never "okres …" (real areas, 02.12.2026)', () => {

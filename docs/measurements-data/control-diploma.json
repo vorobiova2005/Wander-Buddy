@@ -1,0 +1,84 @@
+{
+  "about": "D10 control routes of the diploma: the reference planner's first connection at or after the departure time, written by hand (or from the browser) into `ref`; `npm run measure -w server -- control <YYYY-MM-DD>` adds Wander Buddy's answer for the same day. Times are local times of the origin (`zone`, default Europe/Berlin); `ref` = {dep: HH:MM, arr: HH:MM, transfers: n, lines: RE50 > RB53}. Window: 14.12.2026 - 28.02.2027 (after the timetable change of 13.12.2026). docs/measurements.md section 4.",
+  "threshold": { "regional": 10, "longDistance": 30 },
+  "sets": [
+    {
+      "id": "de-regional",
+      "what": "the coursework's 10 routes again, after the timetable change: regional only (Deutschland-Ticket)",
+      "reference": "bahn.de, filter \"Deutschland-Ticket connections only\", fastest connections, normal transfer time",
+      "kind": "reachable",
+      "from": "Fulda",
+      "time": "09:00",
+      "maxMinutes": 180,
+      "routes": [
+        { "to": "Schlüchtern", "ref": null },
+        { "to": "Bad Hersfeld", "ref": null },
+        { "to": "Gelnhausen", "ref": null },
+        { "to": "Hanau", "ref": null },
+        { "to": "Eisenach", "ref": null },
+        { "to": "Frankfurt am Main", "ref": null },
+        { "to": "Kassel", "ref": null },
+        { "to": "Gießen", "ref": null },
+        { "to": "Würzburg", "ref": null },
+        { "to": "Marburg", "ref": null }
+      ]
+    },
+    {
+      "id": "europe-legs",
+      "what": "Travel Europe (D09): long-distance legs with every train and coach",
+      "reference": "bahn.de, all trains (no filter), fastest connections",
+      "kind": "journey",
+      "time": "09:00",
+      "routes": [
+        { "from": "Fulda", "to": "Praha", "ref": null },
+        { "from": "Praha", "to": "Wien", "ref": null },
+        { "from": "Fulda", "to": "Kraków", "ref": null },
+        { "from": "Kraków", "to": "Praha", "ref": null },
+        { "from": "Praha", "to": "Fulda", "ref": null }
+      ]
+    },
+    {
+      "id": "at-weekend",
+      "what": "the weekend search from Vienna (D12c): every train and coach",
+      "reference": "ÖBB Scotty (oebb.at), all means of transport",
+      "kind": "reachable",
+      "from": "Wien",
+      "time": "09:00",
+      "maxMinutes": 180,
+      "routes": [
+        { "to": "St. Pölten", "ref": null },
+        { "to": "Wiener Neustadt", "ref": null },
+        { "to": "Linz", "ref": null }
+      ]
+    },
+    {
+      "id": "lv-weekend",
+      "what": "the weekend search from Riga (D12d): every train and bus",
+      "reference": "Pasažieru vilciens (pv.lv) for trains; the planner's first train at or after the time",
+      "kind": "reachable",
+      "from": "Rīga",
+      "zone": "Europe/Riga",
+      "time": "09:00",
+      "maxMinutes": 180,
+      "routes": [
+        { "to": "Jelgava", "ref": null },
+        { "to": "Sigulda", "ref": null },
+        { "to": "Cēsis", "ref": null }
+      ]
+    },
+    {
+      "id": "be-weekend",
+      "what": "the weekend search from Brussels (D12e): every train and bus",
+      "reference": "SNCB/NMBS (belgiantrain.be)",
+      "kind": "reachable",
+      "from": "Bruxelles-Central",
+      "time": "09:00",
+      "maxMinutes": 180,
+      "routes": [
+        { "to": "Gent", "ref": null },
+        { "to": "Antwerpen", "ref": null },
+        { "to": "Liège", "ref": null }
+      ]
+    }
+  ]
+}

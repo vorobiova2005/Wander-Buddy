@@ -1,3 +1,4 @@
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { serve } from '@hono/node-server'
 import { createApp } from './app.js'
@@ -10,7 +11,7 @@ import { AiStatsLog } from './ai-stats.js'
 import { createPgDb, migrate } from './db.js'
 import { SettlingWeekService } from './settling-week.js'
 import { todayIn } from './time.js'
-import { ReachabilityService } from './reachability.js'
+import { COUNTRY_BOXES, ReachabilityService } from './reachability.js'
 import { VerdictService } from './verdict.js'
 import { createJourneyPlanner, createLocalityResolver, createTransitProvider, type Locality } from './transit/index.js'
 import { createFareSearch } from './prices/index.js'
@@ -28,13 +29,34 @@ const locality = createLocalityResolver()
 // One file per resolver: switching LOCALITY_RESOLVER never serves the old resolver's answers.
 // v2: entries carry the town centre; v1 files (without it) are left alone and no longer read.
 // A city district kept as a town before the fix of 02.12.2026 ("okres Bratislava IV") is dropped on start and
-// looked up again; every other entry stays.
-const localityStore = new PersistentMap<Locality>(join(stateDir, `localities.${locality.name}.v2.json`), (l) =>
-  /^(okres|obvod|so|powiat)\s/i.test(l.name),
+// looked up again; so is every town or village around Belgium kept before the D12e fixes of the same day (Gent was
+// a "village", Schaerbeek a town of its own) - once: a marker file says it is done; every other entry stays.
+const AROUND_BELGIUM = COUNTRY_BOXES.BE
+const belgiumMarker = join(stateDir, `localities.${locality.name}.belgium-fix-2026-12-02`)
+const belgiumFix = !existsSync(belgiumMarker)
+const localityStore = new PersistentMap<Locality>(
+  join(stateDir, `localities.${locality.name}.v2.json`),
+  (l) =>
+    /^(okres|obvod|so|powiat)\s/i.test(l.name) ||
+    (belgiumFix &&
+      l.kind !== 'city' &&
+      l.center !== undefined &&
+      l.center.lat >= AROUND_BELGIUM[0] &&
+      l.center.lat <= AROUND_BELGIUM[2] &&
+      l.center.lon >= AROUND_BELGIUM[1] &&
+      l.center.lon <= AROUND_BELGIUM[3]),
 )
+if (belgiumFix) {
+  try {
+    mkdirSync(stateDir, { recursive: true })
+    writeFileSync(belgiumMarker, `${new Date().toISOString()}\n`)
+  } catch (err) {
+    console.warn(`Could not write ${belgiumMarker}: ${(err as Error).message}`) // the cleanup runs again next start
+  }
+}
 // Where an origin may be (ISO codes, comma-separated). Germany for the coursework.
-// D12 (02.12.2026): Austria and Latvia too - every train and coach there, regional transport in Germany (reachability.ts)
-const countries = (process.env.ORIGIN_COUNTRIES ?? 'DE,AT,LV').split(',').map((c) => c.trim()).filter(Boolean)
+// D12 (02.12.2026): Austria, Latvia and Belgium too - every train and coach there, regional transport in Germany (reachability.ts)
+const countries = (process.env.ORIGIN_COUNTRIES ?? 'DE,AT,LV,BE').split(',').map((c) => c.trim()).filter(Boolean)
 const reachability = new ReachabilityService({ transit, locality, localityStore, countries })
 
 const weather = createWeatherProvider()

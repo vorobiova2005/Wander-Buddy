@@ -1,0 +1,257 @@
+{
+  "base": "http://localhost:8080",
+  "at": "2026-12-02T16:41:21.499Z",
+  "cold": 2,
+  "warm": 5,
+  "date": "2026-12-12",
+  "table": [
+    {
+      "name": "reachable Wien",
+      "cold": {
+        "n": 2,
+        "mean": 8225.320050000004,
+        "median": 8225.320050000004,
+        "min": 1125.4309000000067,
+        "max": 15325.209200000001
+      },
+      "warm": {
+        "n": 10,
+        "mean": 5.273679999998967,
+        "median": 3.967550000003939,
+        "min": 2.399599999989732,
+        "max": 12.94839999999931
+      },
+      "notes": [
+        "cold x-cache=MISS towns=47",
+        "warm x-cache=HIT towns=47",
+        "warm x-cache=HIT towns=47",
+        "warm x-cache=HIT towns=47",
+        "warm x-cache=HIT towns=47",
+        "warm x-cache=HIT towns=47",
+        "cold x-cache=MISS towns=42",
+        "warm x-cache=HIT towns=42",
+        "warm x-cache=HIT towns=42",
+        "warm x-cache=HIT towns=42",
+        "warm x-cache=HIT towns=42",
+        "warm x-cache=HIT towns=42"
+      ]
+    },
+    {
+      "name": "verdict Wien",
+      "cold": {
+        "n": 2,
+        "mean": 19533.074099999998,
+        "median": 19533.074099999998,
+        "min": 11411.710599999991,
+        "max": 27654.437600000005
+      },
+      "warm": {
+        "n": 10,
+        "mean": 4.6203800000017505,
+        "median": 4.3353000000061,
+        "min": 2.6097000000008848,
+        "max": 8.793499999999767
+      },
+      "notes": [
+        "cold x-cache=MISS ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "cold x-cache=MISS ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok"
+      ]
+    },
+    {
+      "name": "reachable Rīga",
+      "cold": {
+        "n": 2,
+        "mean": 855.558400000009,
+        "median": 855.558400000009,
+        "min": 761.9317000000156,
+        "max": 949.1851000000024
+      },
+      "warm": {
+        "n": 10,
+        "mean": 5.891740000003483,
+        "median": 4.6995500000193715,
+        "min": 3.202800000028219,
+        "max": 12.868799999996554
+      },
+      "notes": [
+        "cold x-cache=MISS towns=10",
+        "warm x-cache=HIT towns=10",
+        "warm x-cache=HIT towns=10",
+        "warm x-cache=HIT towns=10",
+        "warm x-cache=HIT towns=10",
+        "warm x-cache=HIT towns=10",
+        "cold x-cache=MISS towns=9",
+        "warm x-cache=HIT towns=9",
+        "warm x-cache=HIT towns=9",
+        "warm x-cache=HIT towns=9",
+        "warm x-cache=HIT towns=9",
+        "warm x-cache=HIT towns=9"
+      ]
+    },
+    {
+      "name": "verdict Rīga",
+      "cold": {
+        "n": 2,
+        "mean": 5979.993299999973,
+        "median": 5979.993299999973,
+        "min": 3278.25079999998,
+        "max": 8681.735799999966
+      },
+      "warm": {
+        "n": 10,
+        "mean": 5.284980000002543,
+        "median": 4.837449999991804,
+        "min": 3.273800000024494,
+        "max": 8.566899999976158
+      },
+      "notes": [
+        "cold x-cache=MISS ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "cold x-cache=MISS ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok",
+        "warm x-cache=HIT ai=ok"
+      ]
+    },
+    {
+      "name": "trip/suggest",
+      "cold": {
+        "n": 2,
+        "mean": 179.55725000001257,
+        "median": 179.55725000001257,
+        "min": 140.16810000000987,
+        "max": 218.94640000001527
+      },
+      "warm": {
+        "n": 10,
+        "mean": 4.6359699999913575,
+        "median": 4.505499999970198,
+        "min": 3.3285000000614673,
+        "max": 6.566400000010617
+      },
+      "notes": [
+        "cold",
+        "warm",
+        "warm",
+        "warm",
+        "warm",
+        "warm",
+        "cold",
+        "warm",
+        "warm",
+        "warm",
+        "warm",
+        "warm"
+      ]
+    },
+    {
+      "name": "trip",
+      "cold": {
+        "n": 2,
+        "mean": 3102.216049999988,
+        "median": 3102.216049999988,
+        "min": 2907.3660999999847,
+        "max": 3297.0659999999916
+      },
+      "warm": {
+        "n": 10,
+        "mean": 5.68308000001125,
+        "median": 5.674050000030547,
+        "min": 3.628099999972619,
+        "max": 8.457099999999627
+      },
+      "notes": [
+        "cold ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "cold ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai"
+      ]
+    },
+    {
+      "name": "settling/week AT",
+      "cold": {
+        "n": 2,
+        "mean": 1563.6579500000225,
+        "median": 1563.6579500000225,
+        "min": 1517.0770000000484,
+        "max": 1610.2388999999966
+      },
+      "warm": {
+        "n": 10,
+        "mean": 2.885989999992307,
+        "median": 2.7171500000404194,
+        "min": 1.4588999999687076,
+        "max": 5.034199999994598
+      },
+      "notes": [
+        "cold ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "cold ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai"
+      ]
+    },
+    {
+      "name": "settling/week LV",
+      "cold": {
+        "n": 2,
+        "mean": 2031.4448000000557,
+        "median": 2031.4448000000557,
+        "min": 1911.6908000000985,
+        "max": 2151.198800000013
+      },
+      "warm": {
+        "n": 10,
+        "mean": 3.4319600000046195,
+        "median": 2.9073000000207685,
+        "min": 1.9050000000279397,
+        "max": 7.143500000005588
+      },
+      "notes": [
+        "cold ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "cold ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai",
+        "warm ai=ok by=ai"
+      ]
+    }
+  ]
+}

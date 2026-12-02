@@ -1,6 +1,6 @@
 # 📏 Measurements
 
-Two questions, real numbers only:
+Two questions, real numbers only (sections 1-2: the coursework; 3-5: the diploma):
 
 1. **Accuracy** - does Wander Buddy (on [Transitous](https://transitous.org) data) find the same journeys as Deutsche
    Bahn's own planner?
@@ -111,6 +111,43 @@ Germany × the next two Saturdays, 09:00, up to 120 min), 12 week plans (arrival
 - 3 more verdicts came while the AI was paused after a Groq 429 (8 000 tokens a minute; a verdict ≈ 3 400) - not
   in the log, nothing was asked. A sample needs ≥ 30 s between verdicts.
 - Small samples: shares are for the direction, not for the decimals.
+
+## 4. Speed of the diploma's parts (D10)
+
+`BASE=http://localhost:8080 npm run measure -w server -- diploma` against a local server on the `diploma` branch
+(production runs the coursework), 02.12.2026, the searches for Saturday 12.12.2026: each request new twice (another
+time or date - nothing of it cached as a whole), then the same request five times. Raw numbers:
+`measurements-data/timing-diploma-2026-12-02.json`.
+
+| Request | New: mean | min - max | n | The same again: mean | min - max | n |
+| ------- | ---: | ---: | -: | ---: | ---: | -: |
+| `/api/reachable` from Wien (every train and coach) | 8.2 s | 1.1 - 15.3 s | 2 | 5 ms | 2 - 13 ms | 10 |
+| `/api/verdict` Wien (with the towns' weather and places) | 19.5 s | 11.4 - 27.7 s | 2 | 5 ms | 3 - 9 ms | 10 |
+| `/api/reachable` from Rīga | 856 ms | 762 - 949 ms | 2 | 6 ms | 3 - 13 ms | 10 |
+| `/api/verdict` Rīga | 6.0 s | 3.3 - 8.7 s | 2 | 5 ms | 3 - 9 ms | 10 |
+| `/api/trip/suggest` (a route by our rules) | 180 ms | 140 - 219 ms | 2 | 5 ms | 3 - 7 ms | 10 |
+| `/api/trip` Fulda → Praha (2) → Wien (1) → Fulda | 3.1 s | 2.9 - 3.3 s | 2 | 6 ms | 4 - 8 ms | 10 |
+| `/api/settling/week` Austria (AI) | 1.6 s | 1.5 - 1.6 s | 2 | 3 ms | 1 - 5 ms | 10 |
+| `/api/settling/week` Latvia (AI) | 2.0 s | 1.9 - 2.2 s | 2 | 3 ms | 2 - 7 ms | 10 |
+
+- **The first search of a new region is the slow one:** Wien's first search (15.3 s) turned its stations into towns
+  for the first time; the second, a minute later from another hour, 1.1 s - the station towns were known by then. Rīga has few stations - under a second both times. The verdict here is
+  asked without `/api/destinations` first, so its row includes the weather and the places of every town (the
+  coursework's rows 2-3 together); Wien's places were all new.
+- **Every repeated answer comes from the server's cache in under 15 ms** (`x-cache: HIT`), about 140 (Rīga's towns) to 3 900 times (Wien's verdict) faster.
+- Every AI answer was accepted on the first try (`ai.status = ok`, `by = ai`).
+- Two new requests per row: the free quotas (Groq: 8 000 tokens a minute) - a minute between new requests.
+  The figures show the order of magnitude, not a distribution.
+
+## 5. Control routes of the diploma (D10, to be taken 14.12.2026 - 28.02.2027)
+
+The coursework's 10 routes again after the timetable change of 13.12.2026, plus what the diploma added: 5 legs of
+"Travel Europe" (vs bahn.de, every train), 3 routes each from Wien (vs ÖBB Scotty), Rīga (vs Pasažieru vilciens) and
+Bruxelles (vs SNCB). The list and the reference answers: `measurements-data/control-diploma.json` (`ref` is filled
+in by hand from the planner: the first connection at or after the time). Then
+`BASE=http://localhost:8080 npm run measure -w server -- control <date>` (a local `diploma` server) adds Wander Buddy's answer for the same day and prints the table
+(`control-diploma-<date>.json`). Pass thresholds, fixed before measuring: arrival within **±10 min** for the weekend
+search, within **±30 min** for a long-distance leg (another first train can be shown).
 
 ## Limits of these measurements
 

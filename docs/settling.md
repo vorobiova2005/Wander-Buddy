@@ -72,7 +72,7 @@ before entry ("an keine Fristen gebunden") - not a step after arrival.
 | `lv-enrollment`, `student-card`, `course-registration`, `library-card` | | semester | advice | all | |
 | `learning-agreement` | courses | semester start + 35 | programme | Erasmus | Erasmus+ KA131 |
 | `lv-bank-account` | - | arrival + 21 | advice | all | [Your Europe](https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/bank-accounts-eu/index_en.htm) - the right to a basic account |
-| `lv-eu-registration-certificate` | insurance | arrival + 90 (3 months) | law | EU staying **over a year** (or no end given) | [MK noteikumi Nr. 675](https://likumi.lv/ta/id/235499) p. 43; p. 26.3 - a student staying up to a year is free of it |
+| `lv-eu-registration-certificate` | insurance | arrival + 89 (3 months, the shortest) | law | EU staying **over a year** (or no end given) | [MK noteikumi Nr. 675](https://likumi.lv/ta/id/235499) p. 43; p. 26.3 - a student staying up to a year is free of it |
 | `lv-declare-residence` | - | arrival + 30 (a month) | law | non-EU (permit holders); EU - after the certificate, said in its text | [Dzīvesvietas deklarēšanas likums](https://likumi.lv/ta/id/64328-dzivesvietas-deklaresanas-likums) 4. p. (1), 6. p. (1) |
 | `lv-xray-check` | - | arrival + 30 | advice | non-EU | [EU Immigration Portal](https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/student-latvia_en) - required, no deadline stated |
 | `lv-residence-permit-renewal` | - | permit's end | advice | non-EU | [PMLP](https://www.pmlp.gov.lv/en/article/how-get-repeated-residence-permit) - while valid or 90 days after |
@@ -88,6 +88,33 @@ Facts in the step texts, with their pages (checked 02.12.2026 - the same researc
 
 Left out, not confirmed by an official page on 02.12.2026: a broadcasting fee, Riga's student transport pass, ISIC.
 The typical one-semester EU Erasmus student in Riga has no registration and no declaration duty.
+
+## Belgium (D12e)
+
+`country=BE` (+ `studyEnd`: a stay up to three months has a different duty). Checked 02.12.2026:
+
+| Step | Needs | Due | Kind | Who | Source |
+| --- | --- | --- | --- | --- | --- |
+| `be-sim-card` | - | arrival + 2 | advice | all | [BIPT](https://bipt.be/consumers/prepaid-cards) - identification of prepaid users is mandatory; unidentified - not sold or activated |
+| `be-health-insurance` | - | arrival + 7 | advice | all | [CAAMI-HZIV](https://www.caami-hziv.fgov.be/en/members/health-insurance-foreign-students): EEA - a fund free with the EHIC; others - a fund (78.93 € a quarter in 2026 for a student living abroad); no deadline - our advice |
+| `be-enrollment`, `student-card`, `course-registration`, `library-card` | | semester | advice | all | |
+| `learning-agreement` | courses | semester start + 35 | programme | Erasmus | Erasmus+ KA131 |
+| `be-bank-account` | - | arrival + 21 | advice | all | [Your Europe](https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/bank-accounts-eu/index_en.htm) - the right to a basic account |
+| `be-eu-registration` | admission, insurance | arrival + 89 (3 months, the shortest) | law | EU staying **over three months** (or no end given) | [ibz.be](https://ibz.be/en/node/2005) - "within three months of arriving", a fine of 200 € |
+| `be-eu-short-stay-report` | - | arrival + 10 | law | EU staying up to three calendar months | [ibz.be](https://ibz.be/en/node/2005) - "within 10 days of arriving", not in a hotel |
+| `be-municipality-registration` | - | arrival + 8 | law | non-EU staying over three months (D visa) | [EU Immigration Portal](https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/student-belgium_en) - "within 8 working days"; 8 calendar days are never later |
+| `be-residence-permit-renewal` | - | permit's end − 30 | law | non-EU, **only with the card's end given** (no guessed legal date) | [DOFI](https://dofi.ibz.be/en/themes/faq/extending-visa-or-residence-permit) - "between the 60th and 30th day before the expiry date" (Royal Decree of 8.10.1981, art. 32 § 1) |
+
+Facts in the step texts, with their pages (checked 02.12.2026 - the same research):
+- the EU registration: passport, enrolment certificate, proof of insurance, a statement on the means; an Annex 19,
+  then the registration certificate and an E card ([ibz.be](https://ibz.be/en/node/2005));
+- the A card: issued by the municipality, "up to one academic year + one month"; the renewal can be refused for
+  too few credits (45 a year for a bachelor) ([EU Immigration Portal](https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/student-belgium_en));
+- the renewal: the EU Immigration Portal says "at the latest 15 days before"; the DOFI FAQ, citing the Royal Decree
+  as amended on 12.12.2023, says 60-30 days - the app keeps the stricter, later-dated rule.
+
+Left out, not confirmed by an official page on 02.12.2026: a declaration of arrival for short stays of non-EU
+students (the Entry-Exit System changes it), the Flemish care premium (only over 25), student transport passes.
 
 ## The order - Kahn's topological sort
 

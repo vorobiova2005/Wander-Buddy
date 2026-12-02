@@ -45,8 +45,8 @@ export type Settling = {
   steps: Record<string, { done: boolean; at: string }>
 }
 
-/** The countries the app is set up for (D12): Germany as before, then Austria and Latvia. */
-export const PROFILE_COUNTRIES = ['DE', 'AT', 'LV'] as const
+/** The countries the app is set up for (D12): Germany as before, then Austria, Latvia and Belgium. */
+export const PROFILE_COUNTRIES = ['DE', 'AT', 'LV', 'BE'] as const
 export type ProfileCountry = (typeof PROFILE_COUNTRIES)[number]
 
 /**

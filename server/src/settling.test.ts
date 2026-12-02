@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createApp } from './app.js'
-import { CycleError, MissingStepError, settlingPlan, STEPS, STEPS_AT, STEPS_LV, topologicalOrder, type SettlingProfile } from './settling.js'
+import { CycleError, MissingStepError, settlingPlan, STEPS, STEPS_AT, STEPS_BE, STEPS_LV, topologicalOrder, type SettlingProfile } from './settling.js'
 
 const profile: SettlingProfile = { arrival: '2026-09-20', semesterStart: '2026-10-05', citizenship: 'eu', erasmus: true }
 const ids = (xs: { id: string }[]) => xs.map((x) => x.id)
@@ -164,7 +164,7 @@ describe('Latvia (D12d)', () => {
 
   it('an EU student staying longer, or with no end given: the certificate within 3 months', () => {
     const plan = settlingPlan({ ...lv, studyEnd: '2028-06-30' })
-    expect(plan.find((s) => s.id === 'lv-eu-registration-certificate')?.due).toBe('2027-04-25')
+    expect(plan.find((s) => s.id === 'lv-eu-registration-certificate')?.due).toBe('2027-04-24')
     expect(ids(lv)).toContain('lv-eu-registration-certificate')
   })
 
@@ -187,5 +187,54 @@ describe('Latvia (D12d)', () => {
 
   it('every Latvian legal deadline has an official source', () => {
     for (const s of STEPS_LV) if (s.due.kind === 'law') expect(s.source).toMatch(/^https:\/\/likumi\.lv\//)
+  })
+})
+
+describe('Belgium (D12e)', () => {
+  const be = { arrival: '2027-02-01', semesterStart: '2027-02-08', citizenship: 'eu' as const, erasmus: true, country: 'BE' as const }
+  const ids = (p: SettlingProfile) => settlingPlan(p).map((s) => s.id)
+
+  it('an EU semester (over three months): the municipality within three months, after admission and insurance', () => {
+    const plan = settlingPlan({ ...be, studyEnd: '2027-06-30' })
+    expect(plan.find((s) => s.id === 'be-eu-registration')).toMatchObject({ ownDue: '2027-05-01', kind: 'law' })
+    expect(plan.map((s) => s.id)).not.toContain('be-eu-short-stay-report')
+    const order = plan.map((s) => s.id)
+    expect(order.indexOf('be-enrollment')).toBeLessThan(order.indexOf('be-eu-registration'))
+    expect(order.indexOf('be-health-insurance')).toBeLessThan(order.indexOf('be-eu-registration'))
+  })
+
+  it('an EU stay up to three months: report within 10 days instead', () => {
+    const plan = settlingPlan({ ...be, studyEnd: '2027-04-15' })
+    expect(plan.find((s) => s.id === 'be-eu-short-stay-report')).toMatchObject({ due: '2027-02-11', kind: 'law' })
+    expect(plan.map((s) => s.id)).not.toContain('be-eu-registration')
+  })
+
+  it('a non-EU student: the municipality within 8 days, the A card renewed 30 days before it ends', () => {
+    const plan = settlingPlan({ ...be, citizenship: 'non_eu', visaEnd: '2027-09-30' })
+    expect(plan.find((s) => s.id === 'be-municipality-registration')).toMatchObject({ due: '2027-02-09', kind: 'law' })
+    expect(plan.find((s) => s.id === 'be-residence-permit-renewal')).toMatchObject({ due: '2027-08-31', kind: 'law' })
+    expect(ids({ ...be, citizenship: 'non_eu' })).not.toContain('be-eu-registration')
+    // without the card's end: no made-up renewal date
+    expect(ids({ ...be, citizenship: 'non_eu' })).not.toContain('be-residence-permit-renewal')
+  })
+
+  it('three calendar months: 1 Feb - 2 May is a long stay, 1 Feb - 1 May a short one', () => {
+    expect(ids({ ...be, studyEnd: '2027-05-02' })).toContain('be-eu-registration')
+    expect(ids({ ...be, studyEnd: '2027-05-01' })).toContain('be-eu-short-stay-report')
+    expect(ids({ ...be, citizenship: 'non_eu', studyEnd: '2027-04-15' })).not.toContain('be-municipality-registration')
+  })
+
+  it('the API takes Belgium and its study end', async () => {
+    const app = createApp()
+    const ask = async (extra: string) =>
+      ((await (await app.request(`/api/settling/plan?arrival=2027-02-01&semesterStart=2027-02-08&citizenship=eu&erasmus=true&country=BE${extra}`)).json()) as {
+        steps: { id: string }[]
+      }).steps.map((s) => s.id)
+    expect(await ask('&studyEnd=2027-04-15')).toContain('be-eu-short-stay-report')
+    expect(await ask('')).toContain('be-eu-registration')
+  })
+
+  it('every Belgian legal deadline has an official source', () => {
+    for (const s of STEPS_BE) if (s.due.kind === 'law') expect(s.source).toMatch(/^https:\/\/(ibz\.be|dofi\.ibz\.be|home-affairs\.ec\.europa\.eu)\//)
   })
 })

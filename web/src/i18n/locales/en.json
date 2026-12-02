@@ -100,6 +100,7 @@
     "note": "Regional transport: RE, RB, S-Bahn, buses - everything the Deutschland-Ticket covers.",
     "noteAll": "Every train and coach: Railjet, IC, REX, S-Bahn, long-distance coaches.",
     "noteLV": "Every train and bus: Pasažieru vilciens trains, intercity and city buses. The list shows towns with a railway station.",
+    "noteBE": "Every train and bus: SNCB/NMBS trains (IC, L, S), De Lijn and TEC buses. The list shows towns with a railway station.",
     "how": {
       "reach": { "title": "Where you get in time", "text": "Towns you reach by regional transport within your time." },
       "weather": { "title": "Weather and sights", "text": "The forecast for the trip day and what to see there." },
@@ -141,7 +142,7 @@
       "origin_not_found": "Could not find this station. Check the name or pick one from the list.",
       "upstream_unavailable": "A data source is not answering right now. Try again in a minute.",
       "network": "No connection to the server. Check your internet and try again.",
-      "origin_outside": "The search works in Germany, Austria and Latvia. Pick a town or station there.",
+      "origin_outside": "The search works in Germany, Austria, Latvia and Belgium. Pick a town or station there.",
       "date_out_of_range": "This day is over or still too far ahead. Pick a date within 60 days.",
       "busy": "Too many new searches right now. Try again in a minute.",
       "other": "Something went wrong. Try again."
@@ -256,7 +257,7 @@
       "citizenship": "Citizenship",
       "eu": "An EU country",
       "nonEu": "Not EU - a residence permit is needed",
-      "visaEnd": "Visa valid until (if you know)",
+      "visaEnd": "Visa or residence permit valid until (if you know)",
       "visaEndHint": "Don't know? Then it is 90 days from moving in, as with a usual national visa.",
       "erasmus": "I'm on Erasmus+",
       "save": "Make the plan",
@@ -369,7 +370,15 @@
       "lv-eu-registration-certificate": { "title": "Registration certificate (PMLP)", "text": "Only if you study in Latvia for more than a year: EU citizens get it in person at PMLP within three months of first entry. A student staying up to a year does not need it. Once you have it, declare your place of residence within a month." },
       "lv-declare-residence": { "title": "Declaring your place of residence", "text": "With a residence permit, declare your address within a month: free online at latvija.lv or in person (€4.27). You need a legal basis - a lease or another contract." },
       "lv-xray-check": { "title": "X-ray check", "text": "A residence permit for studies needs a radiologist's report on an X-ray or fluoroscopy done in Latvia." },
-      "lv-residence-permit-renewal": { "title": "Renewing the residence permit", "text": "A repeated permit is asked for at PMLP while the old one is valid (or up to 90 days after). It takes up to 30 days plus 10 working days for the card - apply early." }
+      "lv-residence-permit-renewal": { "title": "Renewing the residence permit", "text": "A repeated permit is asked for at PMLP while the old one is valid (or up to 90 days after). It takes up to 30 days plus 10 working days for the card - apply early." },
+      "be-sim-card": { "title": "SIM card", "text": "A Belgian number is needed for the bank, the university and appointments. A prepaid card works only once you are identified - in the shop with your passport, or online." },
+      "be-health-insurance": { "title": "Health insurance", "text": "Students from the EU and EEA: the EHIC; with it you can join a Belgian fund (mutualité / ziekenfonds) free of charge, for example the public CAAMI-HZIV. Students from outside the EU: join a fund; the contribution depends on your status (at CAAMI-HZIV a student whose residence is abroad pays €78.93 a quarter in 2026)." },
+      "be-enrollment": { "title": "University admission", "text": "At the international office: passport, exchange documents, insurance. The enrolment certificate is needed for the municipality." },
+      "be-bank-account": { "title": "Bank account", "text": "For the rent and a job. As a legal resident of an EU country you have the right to a basic payment account." },
+      "be-eu-registration": { "title": "Registering at the municipality (EU citizens)", "text": "If you stay in Belgium for more than three months: register at your municipality within three months of arrival, or a 200 € fine is possible. Bring your passport, the enrolment certificate, insurance and a statement on your means; the municipality issues an Annex 19 and later the certificate (E card)." },
+      "be-eu-short-stay-report": { "title": "Reporting your stay to the municipality", "text": "If you stay in Belgium up to three months and not in a hotel: report to your municipality within 10 days of arrival - you get an Annex 3ter." },
+      "be-municipality-registration": { "title": "Registering at the municipality (A card)", "text": "With a D visa, register at your municipality within 8 working days of arrival. It issues the A card - a residence permit for the study year." },
+      "be-residence-permit-renewal": { "title": "Renewing the A card", "text": "Apply at the municipality between the 60th and 30th day before the card ends. The renewal can be refused for too few study credits." }
     }
   },
   "account": {
@@ -533,7 +542,7 @@
   },
   "profile": {
     "title": "My profile",
-    "intro": "Optional. Give your country, city and study period - and Wander Buddy adapts to you: the search starts from your city (in Austria - with every train and coach), the map opens there, and \"First 30 days\" are for your country. Without a profile everything is set up for Germany.",
+    "intro": "Optional. Give your country, city and study period - and Wander Buddy adapts to you: the search starts from your city (in Austria, Latvia and Belgium - with every train and coach), the map opens there, and \"First 30 days\" are for your country. Without a profile everything is set up for Germany.",
     "badPeriod": "The studies end before they start - check the dates.",
     "country": "Country",
     "city": "Study city",

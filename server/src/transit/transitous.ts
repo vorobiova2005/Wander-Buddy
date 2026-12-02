@@ -189,6 +189,8 @@ export class Transitous implements TransitProvider, LocalityResolver, JourneyPla
     const near = await this.get<Match[]>('/api/v1/reverse-geocode', { place: `${point.lat},${point.lon}`, type: 'STOP' })
     const municipality = near.map((m) => municipalityOf(m.areas)).find(Boolean)
     if (!municipality) return null
+    // no area of that name to match: its centre is fixed (Grand-Place)
+    if (municipality === BRUSSELS) return { name: BRUSSELS.name, kind: 'city', center: BRUSSELS_CENTER }
 
     // The place itself in OSM: its category (town or village) and its centre.
     let places: Match[]
@@ -217,7 +219,11 @@ export class Transitous implements TransitProvider, LocalityResolver, JourneyPla
 
     // A municipality on admin level 6 is a city that is its own district (Frankfurt, Kassel, Würzburg).
     if (municipality.adminLevel < 8) return { name: municipality.name, kind: 'city', center }
-    const isTown = same.some((p) => TOWN_CATEGORIES.has(p.category ?? ''))
+    // Big cities come as "place_N" (Gent, Leuven, Antwerpen: place_6, seen 02.12.2026) - towns, unless the same name
+    // is also a village node (place_N is the boundary too).
+    const isTown =
+      same.some((p) => TOWN_CATEGORIES.has(p.category ?? '')) ||
+      (!same.some((p) => p.category === 'village') && same.some((p) => /^place_\d+$/.test(p.category ?? '')))
     return { name: municipality.name, kind: isTown ? 'town' : 'village', center }
   }
 
@@ -266,6 +272,8 @@ function toLeg(l: PlanLeg): JourneyLeg {
  */
 export function municipalityOf(areas: Area[] | undefined): Area | null {
   if (!areas) return null
+  // Brussels: its 19 communes (Schaerbeek, Ixelles, ...) are one city for a traveller - the capital region on level 4
+  if (areas.some((a) => a.adminLevel === 4 && BRUSSELS_REGION.test(a.name))) return BRUSSELS
   const level8 = areas.find((a) => a.adminLevel === 8)
   if (level8) return level8
   const level6 = areas.find((a) => a.adminLevel === 6)
@@ -294,4 +302,7 @@ export function municipalityOf(areas: Area[] | undefined): Area | null {
 }
 
 const CITY_DISTRICT = /^(okres|obvod|so|powiat|městská část|mestská časť)\s/i
+const BRUSSELS_REGION = /Bruxelles-Capitale|Brussels Hoofdstedelijk/i
+const BRUSSELS: Area = { name: 'Bruxelles - Brussel', adminLevel: 4 }
+const BRUSSELS_CENTER = { lat: 50.8467, lon: 4.3525 }
 const REGION = /\b(kraj|województwo|voivodeship)\b/i

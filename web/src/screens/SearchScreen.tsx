@@ -12,7 +12,7 @@ import { addDays, shortDay, todayBerlin, weekendDays } from '../lib/time'
 
 const LAST = 'wb.lastSearch'
 /** What the search goes by, in the profile's country (D12). */
-const NOTE = { DE: 'search.note', AT: 'search.noteAll', LV: 'search.noteLV' } as const
+const NOTE = { DE: 'search.note', AT: 'search.noteAll', LV: 'search.noteLV', BE: 'search.noteBE' } as const
 type Remembered = { from: string; time: string; maxMinutes: number }
 
 function remembered(): Remembered {

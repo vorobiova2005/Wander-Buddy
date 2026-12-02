@@ -240,6 +240,15 @@ const STEP_NAMES: Record<string, string> = {
   'lv-declare-residence': 'declare the place of residence (within a month)',
   'lv-xray-check': 'X-ray check in Latvia (for the residence permit)',
   'lv-residence-permit-renewal': 'renew the residence permit at PMLP',
+  // Belgium (D12e)
+  'be-sim-card': 'Belgian SIM card (a prepaid card works only after an ID check)',
+  'be-health-insurance': 'health insurance (a Belgian fund: free with the EHIC, a contribution for non-EU students)',
+  'be-enrollment': 'admission at the university',
+  'be-bank-account': 'Belgian bank account',
+  'be-eu-registration': 'register at the municipality (EU citizens, within 3 months; Annex 19)',
+  'be-eu-short-stay-report': 'report the stay at the municipality (EU citizens, up to 3 months, within 10 days)',
+  'be-municipality-registration': 'register at the municipality for the A card (within 8 working days)',
+  'be-residence-permit-renewal': 'renew the A card at the municipality (60-30 days before it ends)',
 }
 
 export class SettlingWeekService {
@@ -362,7 +371,7 @@ function weekMessages(open: PlannedStep[], done: Set<string>, win: WeekWindow, l
     {
       role: 'system',
       content: [
-        `You plan the first weeks of an international student who has just moved to ${({ DE: 'Germany', AT: 'Austria', LV: 'Latvia' } as const)[country]}.`,
+        `You plan the first weeks of an international student who has just moved to ${({ DE: 'Germany', AT: 'Austria', LV: 'Latvia', BE: 'Belgium' } as const)[country]}.`,
         `Lay the given open steps out over these days only: ${win.days.join(', ')}.`,
         'Rules: use only the given step ids, each at most once; a step comes after every step in its "needs" (an earlier day, or earlier in the same day);',
         `no step after its "due" date; a step already overdue (due before ${win.first}) goes this week, as early as you can; every step due by ${win.last} must be planned;`,
