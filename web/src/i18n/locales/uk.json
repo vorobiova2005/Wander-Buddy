@@ -37,6 +37,7 @@
     "europe": "Європа",
     "progress": "Прогрес",
     "level": "Рівень {{level}}",
+    "account": "Акаунт: {{who}} · {{sync}}",
     "levelXp": "Рівень {{level}} · {{xp}} XP"
   },
   "unit": {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Search } from './api/client'
-import { BottomNav, TopNav, type Tab } from './components/Nav'
+import { BottomNav, TopBarSmall, TopNav, type Tab } from './components/Nav'
 import { LANGUAGES, setLanguage } from './i18n'
 import { Wander } from './components/Wander'
 import { Button } from './components/ui'
@@ -70,7 +70,13 @@ export default function App() {
       <a href="#main" className="sr-only z-[2000] rounded bg-primary px-4 py-2 text-on-primary focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         {t('app.skip')}
       </a>
-      <TopNav tabs={tabs} active={tab} onSelect={select} level={level} xp={xp} />
+      <TopNav tabs={tabs} active={tab} onSelect={select} level={level} xp={xp} onAccount={route.name === 'account' ? undefined : () => navigate({ name: 'account' })} />
+      <TopBarSmall
+        level={level}
+        onHome={() => navigate({ name: 'search' })}
+        onProgress={() => navigate({ name: 'progress' })}
+        onAccount={route.name === 'account' ? undefined : () => navigate({ name: 'account' })}
+      />
 
       <main
         id="main"
@@ -78,14 +84,6 @@ export default function App() {
         tabIndex={-1}
         className="mx-auto w-full max-w-[640px] flex-1 px-4 pt-5 pb-8 outline-none sm:px-6 lg:max-w-[1248px] lg:px-12 lg:pt-10 lg:pb-16"
       >
-        {route.name === 'search' && (
-          <div className="mb-5 flex items-center justify-between lg:hidden">
-            <span className="font-display text-[24px] leading-8 font-bold text-primary">{t('app.title')}</span>
-            <button type="button" onClick={() => navigate({ name: 'progress' })} className="relative rounded-full bg-primary-soft px-3 py-1.5 text-[13px] font-bold text-primary-strong after:absolute after:-inset-2 after:content-['']">
-              {t('nav.level', { level })}
-            </button>
-          </div>
-        )}
         <Screen route={route} onLevelUp={setLevelUp} />
       </main>
 

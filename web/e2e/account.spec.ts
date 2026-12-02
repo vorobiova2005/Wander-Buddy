@@ -33,7 +33,7 @@ test('progress follows the account to another browser', async ({ browser }) => {
   await expect(phone.getByText(/^1 \/ 3 · \+\d+ XP$/)).toBeVisible()
 
   await phone.goto('/progress')
-  await phone.getByRole('button', { name: 'Увійти', exact: true }).click()
+  await phone.getByRole('main').getByRole('button', { name: 'Увійти', exact: true }).click()
   await expect(phone).toHaveURL(/\/account$/)
   await phone.getByRole('tab', { name: 'Реєстрація' }).click()
   await phone.getByLabel('Пошта').fill('valja@example.com')
@@ -48,6 +48,8 @@ test('progress follows the account to another browser', async ({ browser }) => {
   await go.click()
   await expect(phone).toHaveURL(/\/progress$/)
   await expect(phone.getByText('Прогрес збережено в акаунті')).toBeVisible()
+  // the header shows the account now, with the state of the sync
+  await expect(phone.getByRole('banner').getByRole('button', { name: /^Акаунт: valja@example\.com/ }).first()).toBeVisible()
 
   // One more step while signed in - sent to the account a moment later.
   await phone.goto(QUEST)
@@ -86,4 +88,15 @@ test('a wrong password says so, and nothing changes', async ({ page }) => {
   // (Next.js keeps its own empty role=alert - the route announcer.)
   await expect(page.getByRole('alert').filter({ hasText: 'Пошта або пароль не підходять.' })).toBeVisible()
   await expect(page).toHaveURL(/\/account$/)
+})
+
+test('signing in is in the header of every screen, for a guest', async ({ page }) => {
+  await serve(page, fakeAccountServer().browser())
+  await page.goto('/europe')
+  const header = page.getByRole('banner').filter({ has: page.getByRole('button', { name: 'Увійти', exact: true }) })
+  await expect(header).toHaveCount(1) // one header per screen size: the phone's or the desktop's
+  await header.getByRole('button', { name: 'Увійти', exact: true }).click()
+  await expect(page).toHaveURL(/\/account$/)
+  // on the account screen itself the header has no sign-in button: the form is right there
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Увійти', exact: true })).toHaveCount(0)
 })

@@ -18,8 +18,8 @@ Texts on screens 2-3 are a real `/api/verdict` answer from production (v0.4.0, F
 
 | Width | Layout |
 | ----- | ------ |
-| < 1024 px | one column, bottom bar; on tablets the column is at most 640 px, centred |
-| ≥ 1024 px | top bar (logo, tabs, level), content up to 1200 px; two columns: map or hero on the left, the decision on the right; the results map stays in view while the list scrolls |
+| < 1024 px | one column; a slim header on every screen (app name, level, **account**: "Увійти" for a guest, the first letter of the name with the sync state when signed in - not on the account screen itself), the bottom bar; on tablets the column is at most 640 px, centred; `scroll-padding-bottom` keeps a scrolled-to field above the bottom bar |
+| ≥ 1024 px | top bar (logo, tabs, level, account - as on phones), content up to 1200 px; two columns: map or hero on the left, the decision on the right; the results map stays in view while the list scrolls |
 
 The same components and tokens on both; checked by the e2e test on a Pixel 7 and a 1440 × 900 desktop (no sideways
 scrolling, the right navigation).

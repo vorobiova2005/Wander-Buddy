@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useAccount } from '../lib/account'
 import { formatInt } from './ui'
 
 export type Tab = 'search' | 'map' | 'europe' | 'settle' | 'progress'
@@ -82,7 +83,7 @@ export function BottomNav({ tabs, active, onSelect }: NavProps) {
 }
 
 /** From 1024 px: the "Верхнє меню (desktop)" component - logo, tabs, the player's level. */
-export function TopNav({ tabs, active, onSelect, level, xp }: NavProps & { level: number; xp: number }) {
+export function TopNav({ tabs, active, onSelect, level, xp, onAccount }: NavProps & { level: number; xp: number; onAccount?: () => void }) {
   const { t } = useTranslation()
   return (
     <header className="sticky top-0 z-[1000] hidden border-b border-line bg-surface/95 backdrop-blur lg:block">
@@ -108,14 +109,71 @@ export function TopNav({ tabs, active, onSelect, level, xp }: NavProps & { level
             ))}
           </ul>
         </nav>
-        <button
-          type="button"
-          onClick={() => onSelect('progress')}
-          className="min-h-11 rounded-full bg-primary-soft px-3.5 font-bold text-primary-strong"
-        >
-          {t('nav.levelXp', { level, xp: formatInt(xp) })}
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => onSelect('progress')}
+            className="min-h-11 rounded-full bg-primary-soft px-3.5 font-bold text-primary-strong"
+          >
+            {t('nav.levelXp', { level, xp: formatInt(xp) })}
+          </button>
+          {onAccount && <AccountButton onOpen={onAccount} />}
+        </div>
       </div>
     </header>
+  )
+}
+
+/**
+ * Phones and tablets: the app's name, the level and the account on every screen - signing in is not hidden away on
+ * the progress screen (the owner, 25.11 and 02.12.2026: "it looks optional, but it is not").
+ */
+export function TopBarSmall({ onHome, onProgress, onAccount, level }: { onHome: () => void; onProgress: () => void; onAccount?: () => void; level: number }) {
+  const { t } = useTranslation()
+  return (
+    <header className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2 sm:px-6 lg:hidden">
+      <button type="button" onClick={onHome} className="min-h-11 font-display text-[20px] leading-7 font-bold text-primary">
+        {t('app.title')}
+      </button>
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={onProgress} className="relative min-h-11 rounded-full bg-primary-soft px-3 text-[13px] font-bold text-primary-strong">
+          {t('nav.level', { level })}
+        </button>
+        {onAccount && <AccountButton onOpen={onAccount} />}
+      </div>
+    </header>
+  )
+}
+
+const SYNC_DOT: Record<string, string> = { saved: 'bg-success', saving: 'bg-ink-muted', offline: 'bg-accent', failed: 'bg-danger-strong' }
+
+/**
+ * The account in the header: a guest sees "Увійти" (a primary button - it matters), a signed-in player the first
+ * letter of their name with the state of the progress sync. Nothing while the account is being checked, when the
+ * server has no accounts, or on the account screen itself (no `onOpen`).
+ */
+export function AccountButton({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation()
+  const account = useAccount()
+  if (account.status === 'out') {
+    return (
+      <button type="button" onClick={onOpen} className="min-h-11 rounded-full bg-primary px-4 font-bold text-on-primary hover:bg-primary-strong">
+        {t('account.signIn')}
+      </button>
+    )
+  }
+  if (account.status !== 'in') return null
+  const who = account.user.name?.trim() || account.user.email
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={t('nav.account', { who, sync: t(`account.sync.${account.sync}`) })}
+      title={t(`account.sync.${account.sync}`)}
+      className="relative grid size-11 place-items-center rounded-full bg-primary font-bold text-on-primary uppercase"
+    >
+      {who.slice(0, 1)}
+      <span aria-hidden className={`absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface ${SYNC_DOT[account.sync] ?? 'bg-ink-muted'}`} />
+    </button>
   )
 }
