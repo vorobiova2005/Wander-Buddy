@@ -2,6 +2,20 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org); the version lives in [`VERSION`](VERSION).
 
+## [Unreleased]
+
+After the supervisor's review of the coursework (02.12.2026).
+
+### 🐛 Fixed
+- ☕ Cafés reach the AI: they are given apart from the sights, so a town with eight sights no longer loses them and
+  the lunch break of the quest can be at a real café.
+- 🤖 The AI is told to name only the places it was given - no restaurant from its own memory.
+
+### 🔒 Security and limits
+- One new AI verdict a minute for the whole server (was 20 calls): one verdict is about 4 000 tokens, the free Groq
+  plan has 8 000 a minute.
+- At most 500 new searches in 24 hours (Transitous asks to coordinate above ~720 heavy requests a day).
+
 ## [0.6.1] - 2026-11-18
 
 ### 🐛 Fixed

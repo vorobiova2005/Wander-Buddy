@@ -69,8 +69,16 @@ search. Search: Fulda, Sat 28.11.2026, up to 120 min.
 | `/api/destinations` | 726 ms | 1.1 s | 57 ms - 1.1 s | 3 | 48 ms | 47 ms | 42 - 67 ms | 30 |
 | `/api/verdict` (AI) | 2.5 s | 2.5 s | 2.1 - 2.7 s | 3 | 42 ms | 39 ms | 34 - 63 ms | 30 |
 
-A whole new search (towns → details → verdict, the sum of the means) takes **about 3.5 s**; the same search again
-about **0.13 s** (≈ 27 times faster). Every verdict was checked and accepted on the first try (`ai.status = ok`).
+A whole new search (towns → details → verdict, the sum of the **medians**) takes **about 4 s** (377 ms + 1.06 s +
+2.53 s); the same search again about **0.12 s** (37 + 47 + 39 ms). Only three new searches were made, so no ratio
+between the two is given. Every verdict was checked and accepted on the first try (`ai.status = ok`).
+
+**Why one new `/api/destinations` took 57 ms** (the others 1 064 and 1 058 ms): the three new searches differ only in
+the departure (07:43, 08:43, 09:43) and reach almost the same towns. The weather of a town on a day is kept in memory
+for 1 h and the places on the volume for 30 days, so the first searches fetch them and the third finds all of its
+towns already known - no call to Open-Meteo or OpenTripMap, only the score. Reproduced on a local server 03.12.2026
+(Fulda, Sat 12.12.2026, the same three times): `/api/destinations` 364 → 110 → 7 ms. The mean over these three
+(726 ms) mixes the two cases; the median is the honest middle.
 
 ### The worst case: an empty server (nothing known yet)
 
@@ -83,7 +91,7 @@ every station has to be turned into a town and every town's places fetched.
 | `/api/destinations` | 13.6 s | 9 ms |
 | `/api/verdict` (AI) | 2.9 s | 2 ms |
 
-**About 25 s** for the very first search on an empty server - that is why the station → town answers and the places
+**About 25 s** for the very first search on an empty server (**one measurement**) - that is why the station → town answers and the places
 are kept on the server's volume (30 days for places) and survive deploys: after the first searches of a region, a
 new search is about 3-4 s.
 
@@ -92,6 +100,6 @@ new search is about 3-4 s.
 - One origin (Fulda) and one day of the week (Saturday); timetables change in mid-December - after that the control
   routes are to be taken again on bahn.de (`control-routes.md`).
 - Few new searches (3 on production, 1 on the empty server): new searches cost the free quotas of the sources
-  (Groq: 8 000 tokens a minute, one verdict ≈ 3 400) and are spaced a minute apart; repeated searches cost nothing
+  (Groq: 8 000 tokens a minute, one verdict ≈ 3 400 at the time, ≈ 4 000 since the cafés are given apart) and are spaced a minute apart; repeated searches cost nothing
   and are measured more often.
 - Network time is included (client → server in Germany).

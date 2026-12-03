@@ -22,7 +22,7 @@ const verdictWith = (times: string[]): Verdict => ({
   character: { mood: 'happy', line: 'Поїхали!' },
 })
 
-const arrivingAt = (arrival: string): Candidate[] => [{ id: 'alpha', arrival, places: [] } as unknown as Candidate]
+const arrivingAt = (arrival: string): Candidate[] => [{ id: 'alpha', arrival, places: [], cafes: [] } as unknown as Candidate]
 
 describe('minutesAfter', () => {
   it.each([
@@ -168,7 +168,8 @@ describe('VerdictService - the AI time budget', () => {
           }),
       ),
     }
-    const service = new VerdictService({ destinations: fakeDestinations(), ai, aiBudgetMs: 30 })
+    // Two searches in one test: the per-minute limit is not what is tested here.
+    const service = new VerdictService({ destinations: fakeDestinations(), ai, aiBudgetMs: 30, verdictsPerMinute: 2 })
     const { result } = await service.verdict(query)
 
     expect(seen).toBeInstanceOf(AbortSignal)
@@ -185,16 +186,16 @@ describe('VerdictService - the AI time budget', () => {
   })
 })
 
-describe('VerdictService - AI calls per minute', () => {
+describe('VerdictService - new verdicts per minute', () => {
   it('gives the ranking without calling the AI once the minute is used up', async () => {
     let now = 0
     const ai: AiProvider = { name: 'fake-ai', model: 'm', completeJson: vi.fn(async () => goodAnswer) }
-    const service = new VerdictService({ destinations: fakeDestinations(), ai, aiCallsPerMinute: 1, now: () => now })
+    const service = new VerdictService({ destinations: fakeDestinations(), ai, verdictsPerMinute: 1, now: () => now })
 
     expect((await service.verdict(query)).result.ai.status).toBe('ok')
     const other = { ...query, departure: new Date('2026-11-21T09:00:00Z') }
     const limited = await service.verdict(other)
-    expect(limited.result.ai).toMatchObject({ status: 'unavailable', problems: ['too many AI calls this minute'] })
+    expect(limited.result.ai).toMatchObject({ status: 'unavailable', problems: ['too many new verdicts this minute'] })
     expect(limited.result.fallback).toEqual(['alpha', 'beta'])
     expect(ai.completeJson).toHaveBeenCalledTimes(1)
 

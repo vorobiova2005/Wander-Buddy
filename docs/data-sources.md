@@ -46,7 +46,7 @@ instance with European timetables. No key.
 | ------ | ---- |
 | open-source, non-commercial | MIT, no ads or subscriptions |
 | User-Agent with name, version, contact | `WanderBuddy/<VERSION> (+https://wander-buddy.zebaro.dev)` |
-| heavy requests (`/one-to-all` etc.) light, coordinate above ~720 / 24 h | one-to-all only when a user searches; answers cached 6 h; at most **30 new (uncached) searches a minute for the whole server** - beyond that `429 busy` (joining an identical search already running is free) |
+| heavy requests (`/one-to-all` etc.) light, coordinate above ~720 / 24 h | one-to-all only when a user searches; answers cached 6 h; one new search = one one-to-all; at most **30 new (uncached) searches a minute and 500 in 24 hours for the whole server** (below the ~720, counted in memory - a restart starts afresh) - beyond that `429 busy` (joining an identical search already running is free) |
 | link to the sources page, OpenStreetMap attribution | footer of the site |
 
 ### Query
