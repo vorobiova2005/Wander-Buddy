@@ -176,3 +176,17 @@ test('the progress screen shows the gadgets of the level and the badges earned (
   await expect(badges.getByText('Прописка є')).toContainText('отримано')
   await expect(badges.getByText('Три вихідні поспіль')).toContainText('ще ні')
 })
+
+test('the hours in the town and "+ Ще місце / − Менше місць" change the quest until its first tick (D14d)', async ({ page }) => {
+  // 8 hours in the town: the AI's quest (one museum) gets the town's other place to see
+  await page.goto('/quest/hunfeld?from=Fulda&date=2026-11-21&time=09%3A00&maxMinutes=120&hours=8')
+  const steps = page.getByRole('list').filter({ has: page.getByRole('button', { name: /Музей/ }) })
+  await expect(steps.getByRole('button', { name: /Hünfeld Kirche/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: '+ Ще місце' })).toBeDisabled() // the town has no more
+  await page.getByRole('button', { name: '− Менше місць' }).click()
+  await expect(steps.getByRole('button', { name: /Hünfeld Kirche/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '− Менше місць' })).toBeDisabled() // one place at least
+  // after the first tick the plan is fixed: no buttons
+  await page.getByRole('button', { name: 'Позначити крок виконаним' }).click()
+  await expect(page.getByRole('button', { name: '+ Ще місце' })).toHaveCount(0)
+})

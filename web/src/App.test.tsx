@@ -298,14 +298,14 @@ describe('back to the search', () => {
     await back({ from: 'Hünfeld', date: day, time: '10:15', maxMinutes: 150 })
     expect(screen.getByRole('combobox')).toHaveValue('Hünfeld')
     expect(screen.getByLabelText('Виїзд о')).toHaveValue('10:15')
-    expect(screen.getByRole('slider')).toHaveValue('150')
+    expect(screen.getByRole('slider', { name: 'Скільки в дорозі' })).toHaveValue('150')
   })
 
   it('restores "my place" for a search by position', async () => {
     await back({ from: '', lat: 50.55, lon: 9.68, date: day, time: '07:30', maxMinutes: 90 })
     expect(screen.getByRole('combobox')).toHaveValue('Моє місце')
     expect(screen.getByLabelText('Виїзд о')).toHaveValue('07:30')
-    expect(screen.getByRole('slider')).toHaveValue('90')
+    expect(screen.getByRole('slider', { name: 'Скільки в дорозі' })).toHaveValue('90')
   })
 
   it('a later day outside this weekend is restored as another date', async () => {

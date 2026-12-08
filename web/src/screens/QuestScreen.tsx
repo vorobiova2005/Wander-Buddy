@@ -12,7 +12,7 @@ import { BackLink, Button, Chip, LinkButton, formatScore, useDuration } from '..
 import { timetableLinks } from '../lib/bahn'
 import { chooseMood, EARLY_BEFORE, pickLine } from '../lib/mood'
 import { earnedBadges, levelOf, progressIsStored, saveProgress, toggleStep, totalXp, useProgress, type Badge, type QuestInfo } from '../lib/progress'
-import { isFoodStep, questFor, questKey, type QuestWords } from '../lib/quest'
+import { canAddSight, fitQuest, isFoodStep, questFor, questKey, sightsFor, sightsIn, type QuestWords } from '../lib/quest'
 import { navigate } from '../lib/router'
 import { localTime } from '../lib/time'
 import type { Loadable } from '../lib/trip'
@@ -92,6 +92,9 @@ function CityQuest({
 
   const v = verdict.status === 'ok' ? verdict.data.verdict : null
   const key = questKey(search.date, city.id)
+  // "+ Ще місце / − Менше місць" (D14d): the places to see for the hours the traveller chose, moved by the buttons until
+  // a tick; null - the quest as planned (the AI's own, or ours for 6 hours)
+  const [sights, setSights] = useState<number | null>(() => (search.hours === undefined ? null : sightsFor(search.hours)))
   const record = progress.quests[key]
   const started = record !== undefined && Object.keys(record.done).length > 0
   // A quest once started keeps its own plan: a new AI answer later must not move the ticks to other steps.
@@ -99,8 +102,11 @@ function CityQuest({
     ? { cityId: city.id, ...record.plan }
     : verdict.status === 'loading'
       ? null // until the AI has answered we do not know whose quest this town gets
-      : questFor(city, v, home, words, data.zone)
+      : sights === null
+        ? questFor(city, v, home, words, data.zone)
+        : fitQuest(questFor(city, v, home, words, data.zone), city, sights, words)
   const done = (i: number) => Boolean(record?.done[i])
+  const shown = quest ? sightsIn(quest, city) : 0
 
   const info: QuestInfo | null = quest && {
     key,
@@ -258,6 +264,16 @@ function CityQuest({
                 </span>
               </div>
               {!allDone && <p className="text-[13px] leading-[18px] text-ink-muted">{t('quest.hint')}</p>}
+              {!started && (
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" className="min-h-11 px-4" disabled={!canAddSight(quest, city)} onClick={() => setSights(shown + 1)}>
+                    {t('europe.places.more')}
+                  </Button>
+                  <Button variant="secondary" className="min-h-11 px-4" disabled={shown <= 1} onClick={() => setSights(Math.max(1, shown - 1))}>
+                    {t('europe.places.fewer')}
+                  </Button>
+                </div>
+              )}
               <ol className="space-y-2.5">
                 {quest.steps.map((step, i) => (
                   <StepRow key={`${i}-${step.time}`} step={step} place={step.placeId ? city.places.find((p) => p.id === step.placeId) : undefined} done={done(i)} onToggle={() => toggle(i)} />

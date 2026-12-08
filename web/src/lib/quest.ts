@@ -50,5 +50,56 @@ export function isFoodStep(step: QuestStep, places: Place[]): boolean {
   return place?.category === 'food' || FOOD_WORDS.test(step.title)
 }
 
+/** Hours to spend in a town (D14d): 6 by default - the three places of before. */
+export const QUEST_HOURS = { min: 2, max: 10, default: 6 }
+
+/** Places for the hours in a town: about an hour and a half a place, an hour for lunch (2 h → 1, 6 h → 3, 10 h → 6). */
+export function sightsFor(hours: number = QUEST_HOURS.default): number {
+  return Math.min(7, Math.max(1, Math.round((hours - 1) / 1.5)))
+}
+
+const isSight = (step: QuestStep, places: Place[]) => {
+  const place = step.placeId ? places.find((p) => p.id === step.placeId) : undefined
+  return place !== undefined && place.category !== 'food'
+}
+
+/**
+ * The quest with as many places to see as asked - the AI's or ours: the last ones go when there are too many; the
+ * town's best places not in it yet come before the way back when there are too few (as many as the town has).
+ */
+export function fitQuest<Q extends Quest>(quest: Q, city: Destination, sights: number, w: QuestWords): Q {
+  let steps = [...quest.steps]
+  // too many: the last places to see go
+  let count = steps.filter((s) => isSight(s, city.places)).length
+  for (let i = steps.length - 1; i >= 0 && count > sights; i--) {
+    if (isSight(steps[i], city.places)) {
+      steps.splice(i, 1)
+      count--
+    }
+  }
+  // too few: the best places left, before the way back (a last step without a place)
+  const inQuest = new Set(steps.map((s) => s.placeId).filter(Boolean))
+  const left = city.places
+    .filter((p) => p.category !== 'food' && !inQuest.has(p.id))
+    .sort((a, b) => b.rating - a.rating || a.distance - b.distance)
+  const back = steps.length > 1 && !steps[steps.length - 1].placeId ? steps.pop() : undefined
+  for (const p of left.slice(0, Math.max(0, sights - count))) {
+    const time = addMinutes(steps[steps.length - 1]?.time ?? '10:00', 75)
+    steps.push({ time, title: p.name, placeId: p.id, description: w.place(p.category), xp: 10 + 5 * Math.max(1, p.rating) })
+  }
+  if (back) {
+    const after = addMinutes(steps[steps.length - 1].time, 75)
+    steps = [...steps, { ...back, time: back.time > after ? back.time : after }]
+  }
+  return { ...quest, steps }
+}
+
+/** How many places to see the quest has. */
+export const sightsIn = (quest: Quest, city: Destination) => quest.steps.filter((s) => isSight(s, city.places)).length
+
+/** Has the town a place to see the quest does not hold yet ("+ Ще місце" can add it)? */
+export const canAddSight = (quest: Quest, city: Destination) =>
+  city.places.some((p) => p.category !== 'food' && !quest.steps.some((s) => s.placeId === p.id))
+
 /** One quest per town and day. */
 export const questKey = (date: string, cityId: string) => `${date}|${cityId}`

@@ -6,7 +6,9 @@ import { chooseMood, pickLine } from './mood'
 import { BADGES, GADGETS, earnedBadges, gadgetOfLevel, gadgetsAt, levelOf, levelStart, toggleStep, totalXp, visitedTowns, type Progress, type QuestInfo } from './progress'
 import { WANDER_ART, wearing, type WanderMood } from '../components/wanderArt'
 import uk from '../i18n/locales/uk.json'
-import { generatedQuest, isFoodStep, questFor, type QuestWords } from './quest'
+import { canAddSight, fitQuest, generatedQuest, isFoodStep, questFor, sightsFor, sightsIn, type QuestWords } from './quest'
+import { readSearch } from './route'
+import { searchParams } from '../api/client'
 import { parseRoute, routeUrl } from './router'
 import { addMinutes, shortDay, todayBerlin, weekendDays } from './time'
 import { weatherKind } from './weather'
@@ -189,6 +191,34 @@ const words: QuestWords = {
 }
 
 describe('quest', () => {
+  it('fits the places to see to the hours in the town (D14d)', () => {
+    expect([2, 6, 10].map(sightsFor)).toEqual([1, 3, 6])
+    const ours = generatedQuest(city, 'Fulda', words) // arrive, m, k, c (food), n, back
+    expect(sightsIn(ours, city)).toBe(3)
+    // fewer: the last places to see go, the café and the way back stay
+    expect(fitQuest(ours, city, 1, words).steps.map((x) => x.title)).toEqual(['arrive', 'm', 'c', 'back'])
+    // more than the town has: all it has, and nothing left to add
+    expect(sightsIn(fitQuest(ours, city, 5, words), city)).toBe(3)
+    expect(canAddSight(ours, city)).toBe(false)
+    // an AI quest with one place: the best ones left come before the way back, an hour and a quarter apart
+    const ai = { cityId: 'hunfeld', title: 'AI', steps: [
+      { time: '09:35', title: 'arrive', description: '', xp: 10 },
+      { time: '10:00', title: 'm', placeId: 'm', description: '', xp: 25 },
+      { time: '11:00', title: 'back', description: '', xp: 10 },
+    ] }
+    const more = fitQuest(ai, city, 2, words)
+    expect(more.steps.map((x) => [x.title, x.time])).toEqual([['arrive', '09:35'], ['m', '10:00'], ['k', '11:15'], ['back', '12:30']])
+    expect(canAddSight(more, city)).toBe(true)
+  })
+
+  it('keeps the hours in the link only when they are not the default', () => {
+    const base = { from: 'Fulda', date: '2026-11-21', time: '09:00', maxMinutes: 120 }
+    expect(searchParams({ ...base, hours: 6 }).has('hours')).toBe(false)
+    expect(searchParams({ ...base, hours: 8 }).get('hours')).toBe('8')
+    expect(readSearch(new URLSearchParams('from=Fulda&date=2026-11-21&time=09:00&maxMinutes=120&hours=8'))?.hours).toBe(8)
+    expect(readSearch(new URLSearchParams('from=Fulda&date=2026-11-21&time=09:00&maxMinutes=120&hours=40'))?.hours).toBeUndefined()
+  })
+
   it('without the AI builds a day from the places: arrival, sights, a café, the way back', () => {
     const q = generatedQuest(city, 'Fulda', words)
     expect(q.steps.map((s) => s.title)).toEqual(['arrive', 'm', 'k', 'c', 'n', 'back'])

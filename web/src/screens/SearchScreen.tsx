@@ -1,3 +1,4 @@
+import { QUEST_HOURS, sightsFor } from '../lib/quest'
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Search } from '../api/client'
@@ -13,7 +14,7 @@ import { addDays, shortDay, todayBerlin, weekendDays } from '../lib/time'
 const LAST = 'wb.lastSearch'
 /** What the search goes by, in the profile's country (D12). */
 const NOTE = { DE: 'search.note', AT: 'search.noteAll', LV: 'search.noteLV', BE: 'search.noteBE' } as const
-type Remembered = { from: string; time: string; maxMinutes: number }
+type Remembered = { from: string; time: string; maxMinutes: number; hours?: number }
 
 function remembered(): Remembered {
   try {
@@ -31,16 +32,17 @@ type Origin = { kind: 'name'; text: string } | { kind: 'point'; lat: number; lon
  * Where the form starts: the search of this tab's last results (back from the results - the same search, "my place"
  * and the day included), else what was remembered from an earlier visit, else the study city of the profile (D12).
  */
-function startingPoint(today: string): { origin: Origin; date: string | null; time: string; maxMinutes: number } {
+function startingPoint(today: string): { origin: Origin; date: string | null; time: string; maxMinutes: number; hours: number } {
   const last = lastResults()
   const s = last && 'search' in last ? last.search : null
   if (s && s.date >= today) {
     const origin: Origin = s.lat !== undefined && s.lon !== undefined ? { kind: 'point', lat: s.lat, lon: s.lon } : { kind: 'name', text: s.from }
-    return { origin, date: s.date, time: s.time, maxMinutes: s.maxMinutes }
+    return { origin, date: s.date, time: s.time, maxMinutes: s.maxMinutes, hours: s.hours ?? QUEST_HOURS.default }
   }
   const r = remembered()
   const from = r.from || currentProgress().profile?.city?.name || ''
-  return { origin: { kind: 'name', text: from }, date: null, time: r.time, maxMinutes: r.maxMinutes }
+  const hours = Number.isInteger(r.hours) && (r.hours as number) >= QUEST_HOURS.min && (r.hours as number) <= QUEST_HOURS.max ? (r.hours as number) : QUEST_HOURS.default
+  return { origin: { kind: 'name', text: from }, date: null, time: r.time, maxMinutes: r.maxMinutes, hours }
 }
 
 /**
@@ -68,6 +70,7 @@ export function SearchScreen() {
   const [otherDate, setOtherDate] = useState(start.date !== null && !weekend.includes(start.date))
   const [time, setTime] = useState(start.time)
   const [maxMinutes, setMaxMinutes] = useState(start.maxMinutes)
+  const [hours, setHours] = useState(start.hours)
   const [error, setError] = useState<string | null>(null)
   const [locating, setLocating] = useState(false)
   // Bumped on every edit of the origin: a position that arrives after the user typed a town is not used.
@@ -85,10 +88,10 @@ export function SearchScreen() {
     const day = date < today ? weekend[0] : date
     const search: Search =
       origin.kind === 'point'
-        ? { from: '', lat: origin.lat, lon: origin.lon, date: day, time, maxMinutes, ...(currentProgress().profile ? { country: profileCountry(currentProgress()) } : {}) }
-        : { from: text, date: day, time, maxMinutes }
+        ? { from: '', lat: origin.lat, lon: origin.lon, date: day, time, maxMinutes, hours, ...(currentProgress().profile ? { country: profileCountry(currentProgress()) } : {}) }
+        : { from: text, date: day, time, maxMinutes, hours }
     try {
-      localStorage.setItem(LAST, JSON.stringify({ from: text, time, maxMinutes }))
+      localStorage.setItem(LAST, JSON.stringify({ from: text, time, maxMinutes, hours }))
     } catch {
       // not remembered - fine
     }
@@ -241,6 +244,29 @@ export function SearchScreen() {
                 {t('unit.upTo', { value: duration(maxMinutes) })}
               </output>
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="hours" className="label block">
+              {t('search.hoursInTown')}
+            </label>
+            <div className="flex items-center gap-4">
+              <input
+                id="hours"
+                type="range"
+                min={QUEST_HOURS.min}
+                max={QUEST_HOURS.max}
+                step={1}
+                value={hours}
+                onChange={(e) => setHours(Number(e.target.value))}
+                aria-valuetext={t('search.hoursValue', { count: hours, places: sightsFor(hours) })}
+                className="h-11 flex-1 cursor-pointer accent-primary"
+              />
+              <output htmlFor="hours" className="w-28 text-right font-bold whitespace-nowrap">
+                {t('search.hoursShort', { count: hours })}
+              </output>
+            </div>
+            <p className="text-[13px] leading-[18px] text-ink-muted">{t('search.hoursPlaces', { count: sightsFor(hours) })}</p>
           </div>
         </Card>
 

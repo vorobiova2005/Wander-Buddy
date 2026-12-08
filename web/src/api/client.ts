@@ -1,3 +1,4 @@
+import { QUEST_HOURS } from '../lib/quest'
 import type { SettlingProfile } from '../lib/progress'
 import type { AccountUser, City, Destinations, PlannedStep, Station, SuggestRequest, Suggestion, TripAnswer, TripRequest, VerdictAnswer, WeekAnswer } from './types'
 
@@ -14,6 +15,8 @@ export type Search = {
   maxMinutes: number
   /** For "my place" near a border (Salzburg, Passau): the student's country - it decides the transport (D12). */
   country?: string
+  /** Hours to spend in the town (2-10, D14d): the quest gets as many places; none - 6. Only the app reads it. */
+  hours?: number
 }
 
 /** A failed call: `code` is the server's error code, or `network` / `bad_answer`. */
@@ -40,6 +43,8 @@ export function searchParams(s: Search): URLSearchParams {
   p.set('time', s.time)
   p.set('maxMinutes', String(s.maxMinutes))
   if (s.country && s.lat !== undefined) p.set('country', s.country)
+  // the default is left out: the links of before stay the same
+  if (s.hours !== undefined && s.hours !== QUEST_HOURS.default) p.set('hours', String(s.hours))
   return p
 }
 

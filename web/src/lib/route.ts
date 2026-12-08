@@ -1,3 +1,4 @@
+import { QUEST_HOURS } from './quest'
 import type { Search } from '../api/client'
 import { searchParams } from '../api/client'
 
@@ -26,15 +27,17 @@ export function readSearch(p: URLSearchParams): Search | null {
   const time = p.get('time') ?? ''
   const maxMinutes = Number(p.get('maxMinutes'))
   if (!DATE.test(date) || !TIME.test(time) || !Number.isInteger(maxMinutes) || maxMinutes < 15 || maxMinutes > 180) return null
+  const h = Number(p.get('hours'))
+  const hours = Number.isInteger(h) && h >= QUEST_HOURS.min && h <= QUEST_HOURS.max ? { hours: h } : {}
   const lat = p.get('lat'), lon = p.get('lon')
   if (lat !== null && lon !== null) {
     const la = lat.trim() ? Number(lat) : NaN, lo = lon.trim() ? Number(lon) : NaN
     if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return null
     const country = p.get('country') ?? ''
-    return { from: '', lat: la, lon: lo, date, time, maxMinutes, ...(/^[A-Z]{2}$/.test(country) ? { country } : {}) }
+    return { from: '', lat: la, lon: lo, date, time, maxMinutes, ...(/^[A-Z]{2}$/.test(country) ? { country } : {}), ...hours }
   }
   const from = (p.get('from') ?? '').trim()
-  return from ? { from, date, time, maxMinutes } : null
+  return from ? { from, date, time, maxMinutes, ...hours } : null
 }
 
 /** "/results?from=…" (a path with its query) → the screen. Anything unknown → the search. */

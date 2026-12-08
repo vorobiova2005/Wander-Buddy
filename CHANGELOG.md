@@ -28,6 +28,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
   LiteAPI (hotels, an official API; on with `LITEAPI_KEY`) for the trip's nights and travellers - up to 5 offers a
   city with the price a night for the party ("ліжко в загальній кімнаті" / "окрема кімната"); the budget counts the
   cheapest until another is picked ("Обрати") or a price is typed. A city no source knows - as before.
+- ⏱️ The weekend search asks "Скільки годин у місті" (2-10): the quest gets as many places to see (6 h - as before);
+  "+ Ще місце / − Менше місць" on the quest until its first tick.
 - 🚶 Travel Europe asks how many hours a day to walk around (2-10, 6 by default): each day gets as many places
   (about 1.5 h a place, half on a travel day); every day has "+ Ще місце" / "− Менше місць".
 - 🗺️ "На мапі ↗" at every place and town of a quest and of Travel Europe's days: Google Maps at its coordinates.
