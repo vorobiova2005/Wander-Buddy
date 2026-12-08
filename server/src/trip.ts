@@ -8,7 +8,7 @@ import type { Fare } from './prices/types.js'
 import { distanceKm } from './prices/http.js'
 import { bookingLinks, type BookingLink, type Stay, type StayProvider } from './stays/index.js'
 import { suggestTrip, type SuggestRequest, type Suggestion } from './suggest/index.js'
-import { addDays, zonedTimeToUtc } from './time.js'
+import { addDays, zonedTimeToUtc, zoneOf } from './time.js'
 import type { City, Journey, JourneyPlanner } from './transit/types.js'
 
 /**
@@ -68,6 +68,8 @@ export type TripLeg = {
   from: City
   to: City
   date: string
+  /** The clocks at both ends (Riga → Berlin): a departure is shown on the start's, an arrival on the end's. */
+  zones: { from: string; to: string }
   journeys: Journey[]
   fares: Fare[]
   /** What happened with every price source (for "prices from ..." and the research log). */
@@ -343,7 +345,7 @@ export class TripService {
         const hit = this.journeysCache.get(key)
         if (hit) return hit
         try {
-          const found = await this.deps.planner.journeys({ from: l.from, to: l.to, departure: zonedTimeToUtc(l.date, TRAVEL_FROM), count: 4 })
+          const found = await this.deps.planner.journeys({ from: l.from, to: l.to, departure: zonedTimeToUtc(l.date, TRAVEL_FROM, zoneOf(l.from.country)), count: 4 })
           this.journeysCache.set(key, found)
           return found
         } catch (err) {
@@ -355,6 +357,7 @@ export class TripService {
     ])
     return {
       ...l,
+      zones: { from: zoneOf(l.from.country), to: zoneOf(l.to.country) },
       journeys: journeys ?? [],
       fares: fares.fares,
       fareAttempts: fares.attempts,

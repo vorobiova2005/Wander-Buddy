@@ -1,6 +1,9 @@
-/** Dates and times of a trip - always in Europe/Berlin, whatever the device's time zone is. */
+/**
+ * Dates and times of a trip - on the clock where it starts (the server sends the zone: Europe/Riga for Latvia),
+ * Europe/Berlin when none is given; never the device's own time zone.
+ */
 
-const ZONE = 'Europe/Berlin'
+export const ZONE = 'Europe/Berlin'
 
 /**
  * The language dates and numbers are written in ("uk-UA", "en-GB"): set by the app's language switch (i18n/index.ts).
@@ -49,11 +52,11 @@ export function shortDay(date: string, lang = locale): string {
   return `${wd} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`
 }
 
-/** ISO instant → HH:MM in Berlin; empty for a broken input. */
-export function localTime(iso: string): string {
+/** ISO instant → HH:MM on the given clock (Berlin by default); empty for a broken input. */
+export function localTime(iso: string, zone: string = ZONE): string {
   const t = Date.parse(iso)
   if (!Number.isFinite(t)) return ''
-  return new Intl.DateTimeFormat('de-DE', { timeZone: ZONE, hour: '2-digit', minute: '2-digit' }).format(t)
+  return new Intl.DateTimeFormat('de-DE', { timeZone: zone, hour: '2-digit', minute: '2-digit' }).format(t)
 }
 
 /** HH:MM + minutes → HH:MM, kept within the day (23:59 at most). */

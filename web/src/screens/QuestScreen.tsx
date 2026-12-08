@@ -98,7 +98,7 @@ function CityQuest({
     ? { cityId: city.id, ...record.plan }
     : verdict.status === 'loading'
       ? null // until the AI has answered we do not know whose quest this town gets
-      : questFor(city, v, home, words)
+      : questFor(city, v, home, words, data.zone)
   const done = (i: number) => Boolean(record?.done[i])
 
   const info: QuestInfo | null = quest && {
@@ -177,7 +177,7 @@ function CityQuest({
             </Chip>
             <Chip>
               <span aria-hidden>🕘</span>
-              {t('results.arrival', { time: localTime(city.arrival) })}
+              {t('results.arrival', { time: localTime(city.arrival, data.zone) })}
             </Chip>
             <WeatherChip city={city} enrichment={data.enrichment} />
             {city.weather && city.weather.sunshineHours > 0 && (

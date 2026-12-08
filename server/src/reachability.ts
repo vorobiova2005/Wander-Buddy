@@ -1,4 +1,5 @@
 import { BusyError, PersistentMap, RateLimiter, TtlCache } from './cache.js'
+import { zoneOf } from './time.js'
 import type {
   Coordinates,
   Locality,
@@ -30,6 +31,8 @@ export type Reachability = {
   maxMinutes: number
   /** What the search went by: regional transport only (Germany, the Deutschland-Ticket) or every train and coach. */
   transport: Transport
+  /** The time zone of the start (Europe/Riga for Latvia): the departure and arrivals are shown on that clock. */
+  zone: string
   cities: City[]
   /** How much raw data became the answer - for the measurements chapter. */
   stats: { stops: number; railStops: number; stations: number; localityLookups: number; localityFailures: number }
@@ -266,6 +269,7 @@ export class ReachabilityService {
       departure: query.departure.toISOString(),
       maxMinutes: query.maxMinutes,
       transport: transportOf(query.origin.country),
+      zone: zoneOf(query.origin.country),
       cities: byTown.sort((a, b) => a.minutes - b.minutes || a.name.localeCompare(b.name)),
       stats: {
         stops: stops.length,

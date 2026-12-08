@@ -344,12 +344,12 @@ function Duration({ minutes }: { minutes: number }) {
   return <>{h === 0 ? t('unit.minutes', { m }) : m === 0 ? t('unit.hours', { h }) : t('unit.hoursMinutes', { h, m })}</>
 }
 
-function JourneyLine({ j }: { j: Journey }) {
+function JourneyLine({ j, zones }: { j: Journey; zones?: TripLeg['zones'] }) {
   const { t } = useTranslation()
   return (
     <li className="text-[13px] leading-[18px]">
       <span className="font-bold">
-        {localTime(j.departure)}–{localTime(j.arrival)}
+        {localTime(j.departure, zones?.from)}–{localTime(j.arrival, zones?.to)}
       </span>{' '}
       · <Duration minutes={j.minutes} /> · {t('unit.transfers', { count: j.transfers })} · {j.legs.map((l) => l.line ?? l.mode).join(' → ')}
     </li>
@@ -369,7 +369,7 @@ function Leg({ leg, legIndex, choices, onChoices }: { leg: TripLeg; legIndex: nu
       ) : (
         <ul className="space-y-1">
           {leg.journeys.slice(0, 3).map((j) => (
-            <JourneyLine key={j.departure + j.arrival} j={j} />
+            <JourneyLine key={j.departure + j.arrival} j={j} zones={leg.zones} />
           ))}
         </ul>
       )}

@@ -190,7 +190,7 @@ function Loaded({
             ) : (
               <ol className="space-y-4">
                 {top.map(({ city, reason }, i) => (
-                  <CityCard key={city.id} city={city} rank={i + 1} reason={reason} enrichment={data.enrichment} onOpen={() => onOpen(city.id)} onActive={pointAt(city.id)} />
+                  <CityCard key={city.id} city={city} rank={i + 1} reason={reason} enrichment={data.enrichment} zone={data.zone} onOpen={() => onOpen(city.id)} onActive={pointAt(city.id)} />
                 ))}
               </ol>
             )}
@@ -227,7 +227,7 @@ function Loaded({
               {showAll && (
                 <ol start={top.length + 1} className="space-y-2">
                   {rest.map((city, i) => (
-                    <CityCard key={city.id} city={city} rank={top.length + i + 1} enrichment={data.enrichment} onOpen={() => onOpen(city.id)} onActive={pointAt(city.id)} compact />
+                    <CityCard key={city.id} city={city} rank={top.length + i + 1} enrichment={data.enrichment} zone={data.zone} onOpen={() => onOpen(city.id)} onActive={pointAt(city.id)} compact />
                   ))}
                 </ol>
               )}

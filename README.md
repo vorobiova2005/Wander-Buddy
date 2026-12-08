@@ -163,7 +163,7 @@ Error codes and their HTTP statuses: [`docs/architecture.md`](docs/architecture.
 | `GET` | `/api/verdict?…` (same parameters) | the AI verdict over the best 5: top 3, comparison, warnings, a quest, the character 🤖 |
 
 `/api/reachable` takes `from=<place>` or `lat=…&lon=…` (inside the supported countries); `date`/`time` are
-Europe/Berlin (default: today 09:00), `date` from yesterday to 60 days ahead; `maxMinutes` 15-180 (default 120);
+on the start's clock - Europe/Riga for Latvia, Europe/Berlin elsewhere, the answer's `zone` (default: today 09:00), `date` from yesterday to 60 days ahead; `maxMinutes` 15-180 (default 120);
 `villages=true` also lists villages. Each town comes with minutes (waiting
 included), transfers, arrival and the station. The `x-cache` header says `HIT` when the answer came from the cache.
 

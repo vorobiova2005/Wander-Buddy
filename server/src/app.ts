@@ -11,7 +11,7 @@ import { parseLang, type VerdictService } from './verdict.js'
 import { BusyError } from './cache.js'
 import { ALL_STEP_IDS, settlingPlan, type SettlingProfile } from './settling.js'
 import type { SettlingWeekService } from './settling-week.js'
-import { addDays, isValidDateTime, todayIn, zonedTimeToUtc } from './time.js'
+import { addDays, isValidDateTime, todayIn, zonedTimeToUtc, zoneOf } from './time.js'
 import { UpstreamError } from './transit/types.js'
 import { SUGGEST_COUNTRIES, SuggestRequestSchema } from './suggest/index.js'
 import { requestProblem, TripRequestSchema, type TripService } from './trip.js'
@@ -166,7 +166,7 @@ export function createApp(
 
     /**
      * The search both endpoints share:
-     * from=Fulda | lat=..&lon=..  [&date=YYYY-MM-DD&time=HH:MM (Europe/Berlin, default today 09:00)]
+     * from=Fulda | lat=..&lon=..  [&date=YYYY-MM-DD&time=HH:MM (the start's clock - zoneOf, default today 09:00)]
      * [&maxMinutes=15..180, default 120] [&villages=true]
      */
     const parseSearch = async (
@@ -207,7 +207,8 @@ export function createApp(
       } else {
         return bad('Give from=<place> or lat and lon')
       }
-      return { query: { origin, departure: zonedTimeToUtc(date, time), maxMinutes }, villages: q.villages === 'true' }
+      // the time is the clock at the start: 09:00 in Riga is 08:00 in Berlin
+      return { query: { origin, departure: zonedTimeToUtc(date, time, zoneOf(origin.country)), maxMinutes }, villages: q.villages === 'true' }
     }
 
     // Towns reachable within the time (regional transport from Germany, every train and coach elsewhere): GET /api/reachable?<search>

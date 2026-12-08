@@ -1,3 +1,26 @@
+/**
+ * The time zone of a country (ISO 3166-1 alpha-2): the times a student types and reads are the clock where the trip
+ * starts. Most of Europe is on Berlin's time; the countries listed are not. Unknown or missing → Berlin.
+ */
+const ZONES: Record<string, string> = {
+  LV: 'Europe/Riga',
+  LT: 'Europe/Vilnius',
+  EE: 'Europe/Tallinn',
+  FI: 'Europe/Helsinki',
+  RO: 'Europe/Bucharest',
+  BG: 'Europe/Sofia',
+  GR: 'Europe/Athens',
+  CY: 'Asia/Nicosia',
+  UA: 'Europe/Kyiv',
+  MD: 'Europe/Chisinau',
+  PT: 'Europe/Lisbon',
+  IE: 'Europe/Dublin',
+  GB: 'Europe/London',
+  IS: 'Atlantic/Reykjavik',
+}
+export const DEFAULT_ZONE = 'Europe/Berlin'
+export const zoneOf = (country: string | undefined): string => ZONES[(country ?? '').toUpperCase()] ?? DEFAULT_ZONE
+
 /** Wall-clock date and time in a time zone → the UTC instant. Handles summer/winter time. */
 export function zonedTimeToUtc(date: string, time: string, timeZone = 'Europe/Berlin'): Date {
   const [y, mo, d] = date.split('-').map(Number)

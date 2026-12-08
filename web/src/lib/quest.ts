@@ -14,15 +14,16 @@ export type QuestWords = {
  * The quest for a town: the AI's plan when the verdict made one for this town; otherwise a plan built from the
  * town's places - the user always gets a quest, with or without the AI.
  */
-export function questFor(city: Destination, verdict: Verdict | null, origin: string, words: QuestWords): Quest & { byAi: boolean } {
+export function questFor(city: Destination, verdict: Verdict | null, origin: string, words: QuestWords, zone?: string): Quest & { byAi: boolean } {
   if (verdict && verdict.quest.cityId === city.id) return { ...verdict.quest, byAi: true }
-  return { ...generatedQuest(city, origin, words), byAi: false }
+  return { ...generatedQuest(city, origin, words, zone), byAi: false }
 }
 
-export function generatedQuest(city: Destination, origin: string, w: QuestWords): Quest {
+export function generatedQuest(city: Destination, origin: string, w: QuestWords, zone?: string): Quest {
   const sights = city.places.filter((p) => p.category !== 'food').slice(0, 3)
   const cafe = city.places.find((p) => p.category === 'food')
-  const start = localTime(city.arrival) || '10:00'
+  // the quest starts on arrival, on the clock of the trip (Riga's for a search from Riga)
+  const start = localTime(city.arrival, zone) || '10:00'
   const steps: QuestStep[] = [{ time: start, title: w.arrival.title, description: w.arrival.description(city.station.name), xp: 10 }]
   let time = addMinutes(start, 15)
   sights.forEach((p, i) => {

@@ -61,7 +61,7 @@ Fulda → Praha (2 nights) → Wien (1) → Fulda from 12.12.2026:
 | 14.12 | Wien | yes (Praha → Wien) | 2 |
 | 15.12 | Wien | yes (Wien → Fulda) | 2 |
 
-Journeys are looked for from 07:00 Berlin time of the travel day (`TRAVEL_FROM`), 4 of them, every mode.
+Journeys are looked for from 07:00 on the start city's clock (`TRAVEL_FROM`, `zoneOf` - Riga's for Riga, else Berlin's); each leg says its `zones` (from, to), and the screen shows a departure on the start's clock, an arrival on the end's, 4 of them, every mode.
 
 ## The day plan and its check
 

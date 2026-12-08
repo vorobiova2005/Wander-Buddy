@@ -69,6 +69,8 @@ export type Destinations = {
   maxMinutes: number
   /** Regional transport only (Germany) or every train and coach (Austria) - D12. */
   transport?: 'regional' | 'all'
+  /** The clock of the start (Europe/Riga for Latvia); missing in answers cached before it - Berlin. */
+  zone?: string
   cities: Destination[]
   enrichment: Enrichment
 }
@@ -156,6 +158,8 @@ export type TripLeg = {
   from: City
   to: City
   date: string
+  /** The clocks at both ends: a departure on the start's, an arrival on the end's (Riga → Berlin). */
+  zones?: { from: string; to: string }
   journeys: Journey[]
   /** Cheapest first within each mode. */
   fares: Fare[]

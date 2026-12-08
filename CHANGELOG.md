@@ -55,6 +55,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
 - 👆 Everything clickable shows the hand cursor (Tailwind 4 leaves buttons with the arrow); a disabled control
   shows "not allowed".
 - 👁️ Every password field has a "show / hide" button - a typo at sign-up no longer locks the user out.
+- 🕐 Times are on the clock of the start, not always Berlin's: "09:00" typed in Riga is 09:00 in Riga (it was read
+  as 10:00 Riga time), arrivals and the quest are shown on Riga's clock, the AI reads them so; the weather is each
+  town's own day. Travel Europe: a departure on the start city's clock, an arrival on the end city's. The answer
+  says its `zone`; the form's hint is "за місцевим часом там, звідки їдеш".
 
 ### 🐛 Fixed (from the coursework, `main` 7fe2bf0)
 - ☕ Cafés reach the AI: they are given apart from the sights, so a town with eight sights no longer loses them and

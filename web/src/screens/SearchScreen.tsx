@@ -43,7 +43,10 @@ function startingPoint(today: string): { origin: Origin; date: string | null; ti
   return { origin: { kind: 'name', text: from }, date: null, time: r.time, maxMinutes: r.maxMinutes }
 }
 
-/** The device is not on German time: the departure is still read as German time, so the form says so. */
+/**
+ * The device is not on German time: the departure is read on the clock of the start (Riga's for Riga, else Berlin's),
+ * not the device's - the form says so.
+ */
 const notBerlinTime = () => {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone !== 'Europe/Berlin'

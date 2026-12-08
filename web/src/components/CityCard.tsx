@@ -10,6 +10,7 @@ export function CityCard({
   rank,
   reason,
   enrichment,
+  zone,
   onOpen,
   onActive,
   compact = false,
@@ -18,6 +19,8 @@ export function CityCard({
   rank: number
   reason?: string
   enrichment: Enrichment
+  /** The clock of the start (Destinations.zone): the arrival is shown on it. */
+  zone?: string
   onOpen: () => void
   /** The card is pointed at or focused (true) or left (false) - the map highlights its pin. */
   onActive?: (active: boolean) => void
@@ -54,7 +57,7 @@ export function CityCard({
           </span>{' '}
           <span className="block text-[13px] leading-[18px] text-ink-muted">
             {duration(city.minutes)} · {t('unit.transfers', { count: city.transfers })} ·{' '}
-            {t('results.arrival', { time: localTime(city.arrival) })}
+            {t('results.arrival', { time: localTime(city.arrival, zone) })}
             <span className="sr-only">, </span>
           </span>{' '}
           {!compact && (

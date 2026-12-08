@@ -2,7 +2,7 @@ import { PersistentMap, TtlCache } from './cache.js'
 import type { Place, PlacesNearby, PlacesProvider, Weather, WeatherProvider } from './enrichment/types.js'
 import { mapLimit, type City, type Reachability, type ReachabilityQuery, type ReachabilityService } from './reachability.js'
 import { DEFAULT_WEIGHTS, score, type Score, type Weights } from './scoring.js'
-import { todayIn } from './time.js'
+import { todayIn, zoneOf } from './time.js'
 import type { Coordinates } from './transit/types.js'
 
 /** A reachable town with what makes it worth the trip. */
@@ -90,7 +90,7 @@ export class DestinationService {
     const { result: reach, cached } = await this.deps.reachability.reachable(query)
     // Villages are filtered before enrichment: no requests for towns nobody will see.
     const cities = options.villages ? reach.cities : reach.cities.filter((c) => c.kind !== 'village')
-    const date = todayIn('Europe/Berlin', query.departure)
+    const date = todayIn(reach.zone ?? zoneOf(query.origin.country), query.departure)
     // Weather and places around the town centre, not the (sometimes suburban) fastest station.
     const points = cities.map((c) => c.center)
     // Places only for towns (not villages), the fastest first, at most maxPlacesTowns per search.

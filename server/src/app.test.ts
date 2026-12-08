@@ -5,7 +5,7 @@ import { ReachabilityService } from './reachability.js'
 import { UpstreamError, type LocalityResolver, type TransitProvider } from './transit/types.js'
 import { VERSION_FILE } from './version.js'
 
-function appWith(transit: Partial<TransitProvider>) {
+function appWith(transit: Partial<TransitProvider>, countries?: string[]) {
   const provider: TransitProvider = {
     name: 'fake',
     findStations: async (text) => (text === 'Fulda' ? [{ id: 'f', name: 'Fulda', lat: 50.55, lon: 9.68 }] : []),
@@ -21,7 +21,7 @@ function appWith(transit: Partial<TransitProvider>) {
       p.lat === 50.34 ? { name: 'Schlüchtern', kind: 'town' } : p.lat === 50.5 ? { name: 'Eichenzell', kind: 'village' } : null,
   }
   // A fixed "today": the searched days below stay within the allowed range whenever the tests run.
-  return createApp({ reachability: new ReachabilityService({ transit: provider, locality }), today: () => '2026-11-18' })
+  return createApp({ reachability: new ReachabilityService({ transit: provider, locality, countries }), today: () => '2026-11-18' })
 }
 
 describe('GET /api/reachable', () => {
@@ -38,6 +38,17 @@ describe('GET /api/reachable', () => {
     const second = await app.request('/api/reachable?from=Fulda&maxMinutes=120&date=2026-11-21&time=09:00&villages=true')
     expect(second.headers.get('x-cache')).toBe('HIT')
     expect((await second.json()).cities.map((c: { name: string }) => c.name)).toEqual(['Eichenzell', 'Schlüchtern'])
+  })
+
+  it('reads the time on the clock of the start: 09:00 in Riga is 07:00 UTC in winter, Berlin 08:00', async () => {
+    const app = appWith({
+      findStations: async (text) => (text === 'Riga' ? [{ id: 'r', name: 'Rīga', lat: 56.95, lon: 24.12, country: 'LV' }] : []),
+    }, ['DE', 'LV'])
+    const body = await (await app.request('/api/reachable?from=Riga&date=2026-11-21&time=09:00')).json()
+    expect(body.departure).toBe('2026-11-21T07:00:00.000Z')
+    expect(body.zone).toBe('Europe/Riga')
+    const fulda = await (await appWith({}).request('/api/reachable?from=Fulda&date=2026-11-21&time=09:00')).json()
+    expect(fulda.zone).toBe('Europe/Berlin')
   })
 
   it('accepts coordinates instead of a name', async () => {

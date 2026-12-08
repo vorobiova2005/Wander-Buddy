@@ -4,6 +4,7 @@ import { VERDICT_JSON_SCHEMA, VerdictSchema, type AiProvider, type ChatMessage, 
 import type { Destination, DestinationService, Destinations } from './destinations.js'
 import { transportOf, type ReachabilityQuery, type Transport } from './reachability.js'
 import type { Weights } from './scoring.js'
+import { DEFAULT_ZONE } from './time.js'
 
 /**
  * Data → computation → AI. The formula ranks; the AI explains, compares, warns and plans the day - choosing only
@@ -127,7 +128,7 @@ export class VerdictService {
 
   private async compute(query: ReachabilityQuery, key: string, lang: Lang): Promise<VerdictAnswer> {
     const { result: dest } = await this.deps.destinations.destinations(query, { villages: false })
-    const candidates = dest.cities.slice(0, this.deps.candidates ?? 5).map(toCandidate)
+    const candidates = dest.cities.slice(0, this.deps.candidates ?? 5).map((d) => toCandidate(d, dest.zone))
     const answer: VerdictAnswer = {
       origin: dest.origin,
       date: dest.date,
@@ -168,7 +169,7 @@ export class VerdictService {
         // A typed origin's town; a user's own location ("Я тут", no name) is never written to disk, not even its town.
         origin: dest.origin.name ? (dest.origin.locality ?? dest.origin.name) : '(location)',
         date: dest.date,
-        departure: localTime(dest.departure),
+        departure: localTime(dest.departure, dest.zone),
         maxMinutes: dest.maxMinutes,
         transport: dest.transport,
         candidates: candidates.length,
@@ -445,7 +446,7 @@ export function buildMessages(dest: Destinations, candidates: Candidate[], lang:
   const context = {
     origin: dest.origin.locality ?? dest.origin.name,
     date: dest.date,
-    departure: localTime(dest.departure),
+    departure: localTime(dest.departure, dest.zone),
     maxMinutes: dest.maxMinutes,
     candidates,
   }
@@ -462,14 +463,14 @@ function retryMessage(problems: string[]): ChatMessage {
   }
 }
 
-export function toCandidate(d: Destination): Candidate {
+export function toCandidate(d: Destination, zone = DEFAULT_ZONE): Candidate {
   return {
     id: d.id,
     name: d.name,
     kind: d.kind,
     minutes: d.minutes,
     transfers: d.transfers,
-    arrival: localTime(d.arrival),
+    arrival: localTime(d.arrival, zone),
     station: d.station.name,
     score: d.score,
     weather: d.weather
@@ -489,9 +490,9 @@ export function toCandidate(d: Destination): Candidate {
 
 const toCandidatePlace = (p: Destination['places'][number]): CandidatePlace => ({ id: p.id, name: p.name, category: p.category })
 
-/** ISO instant → HH:MM in Europe/Berlin; empty for an empty or broken input. */
-export function localTime(iso: string): string {
+/** ISO instant → HH:MM on the start's clock (Europe/Berlin unless given); empty for an empty or broken input. */
+export function localTime(iso: string, timeZone = DEFAULT_ZONE): string {
   const t = Date.parse(iso)
   if (!Number.isFinite(t)) return ''
-  return new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }).format(t)
+  return new Intl.DateTimeFormat('de-DE', { timeZone, hour: '2-digit', minute: '2-digit' }).format(t)
 }

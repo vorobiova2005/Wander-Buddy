@@ -178,7 +178,7 @@ day, 5 000 an hour, 600 a minute.
 
 - `GET /v1/forecast` with **all towns of a search in one call** (comma lists of latitude/longitude, 50 per call):
   `weather_code` (WMO), max/min temperature, precipitation probability and sum, max wind, sunshine duration,
-  `timezone=Europe/Berlin`, `start_date = end_date = the trip day`.
+  `timezone=auto` (each town's own day: Riga's, Berlin's), `start_date = end_date = the trip day`.
 - Forecasts reach **15 days ahead**. A later (or past) day is not an error: `enrichment.weather = "out_of_range"`,
   each town's `weather` is `null`. Source down → `"unavailable"`, the rest of the answer still comes.
 - Looked up at the **town centre**. Cached 1 h per day and point (memory).

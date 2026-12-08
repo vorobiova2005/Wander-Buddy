@@ -48,7 +48,8 @@ export class OpenMeteo implements WeatherProvider {
       latitude: points.map((p) => p.lat.toFixed(4)).join(','),
       longitude: points.map((p) => p.lon.toFixed(4)).join(','),
       daily: DAILY.join(','),
-      timezone: 'Europe/Berlin',
+      // each town's own day (Riga's, Berlin's) - Open-Meteo picks the zone from the coordinates
+      timezone: 'auto',
       start_date: date,
       end_date: date,
     }).toString()

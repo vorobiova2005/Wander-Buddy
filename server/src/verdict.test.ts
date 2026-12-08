@@ -318,6 +318,8 @@ describe('prompt and helpers', () => {
     expect(localTime('2026-11-21T08:35:00Z')).toBe('09:35')
     expect(localTime('2026-07-04T08:35:00Z')).toBe('10:35')
     expect(localTime('')).toBe('')
+    // a search from Riga: the AI reads the times on Riga's clock
+    expect(localTime('2026-11-21T08:35:00Z', 'Europe/Riga')).toBe('10:35')
   })
 })
 

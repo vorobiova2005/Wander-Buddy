@@ -197,6 +197,10 @@ describe('quest', () => {
     expect(q.steps.find((s) => s.title === 'c')?.placeId).toBe('c')
   })
 
+  it('starts on the clock of the trip: a search from Riga, Riga time', () => {
+    expect(generatedQuest(city, 'Rīga', words, 'Europe/Riga').steps[0].time).toBe('10:35')
+  })
+
   it("uses the AI's quest only for its own town", () => {
     const quest = { cityId: 'hunfeld', title: 'AI', steps: [] }
     const verdict = { top: [], comparison: '', warnings: [], quest, character: { mood: 'happy' as const, line: '' } }
