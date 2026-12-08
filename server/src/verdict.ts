@@ -30,8 +30,16 @@ export type Candidate = {
     sunshineHours: number
   } | null
   sightsTotal: number | null
-  places: { id: string; name: string; category: string }[]
+  /** Sights, up to 8 - the best first. */
+  places: CandidatePlace[]
+  /** Cafés apart from the sights: 8 sights must not crowd them out of the lunch break. */
+  cafes: CandidatePlace[]
 }
+
+type CandidatePlace = { id: string; name: string; category: string }
+
+/** Every place the AI may name in a town: its sights and its cafés. */
+const placesOf = (c: Candidate): CandidatePlace[] => [...c.places, ...c.cafes]
 
 /** ok - verdict checked; disabled - no AI configured; unavailable - the AI failed; invalid - it answered wrongly twice. */
 export type AiStatus = 'ok' | 'disabled' | 'unavailable' | 'invalid' | 'no_candidates'
@@ -72,8 +80,12 @@ type Deps = {
    * may already have taken a part of it; past the budget the user gets the formula's ranking, not an error page.
    */
   aiBudgetMs?: number
-  /** Calls to the AI per minute for the whole server (the free plan: 1 000 a day, 8 000 tokens a minute). */
-  aiCallsPerMinute?: number
+  /**
+   * New verdicts per minute for the whole server. The free plan has 8 000 tokens a minute and one call is about
+   * 4 000 (`docs/ai-verdict.md`), so one verdict a minute. Its second try is not counted: it is rare (an answer
+   * that fails the checks), and if Groq refuses it for the quota, the AI pauses and the user gets the ranking.
+   */
+  verdictsPerMinute?: number
   /** Where each verdict asked of the AI is recorded (tries, problems, outcome) - the research log. */
   stats?: AiStatsRecorder
   now?: () => number
@@ -84,11 +96,11 @@ export class VerdictService {
   private readonly inflight = new Map<string, Promise<VerdictAnswer>>()
   /** AI-wide breaker: until this moment every request gets the ranking without asking the AI. */
   private pausedUntil = 0
-  private readonly aiCalls: RateLimiter
+  private readonly newVerdicts: RateLimiter
 
   constructor(private readonly deps: Deps) {
     this.cache = new TtlCache(deps.ttlMs ?? 6 * 3600_000, 500, () => this.now())
-    this.aiCalls = new RateLimiter(deps.aiCallsPerMinute ?? 20, 60_000, () => this.now())
+    this.newVerdicts = new RateLimiter(deps.verdictsPerMinute ?? 1, 60_000, () => this.now())
   }
 
   private now(): number {
@@ -174,11 +186,9 @@ export class VerdictService {
         problems = [...problems, 'no time left for a second try']
         break
       }
-      // Too many calls this minute: the ranking without the AI, kept only seconds - a slot frees up soon.
-      if (!this.aiCalls.tryTake()) {
-        // After a rejected first answer this still belongs in the log; before any answer it is only a busy minute.
-        if (tries.length) record('unavailable')
-        return this.keep(key, { ...answer, ai: { ...answer.ai, status: 'unavailable', problems: ['too many AI calls this minute'] } }, false, 10_000)
+      // Too many new verdicts this minute: the ranking without the AI, kept only seconds - a slot frees up soon.
+      if (attempt === 1 && !this.newVerdicts.tryTake()) {
+        return this.keep(key, { ...answer, ai: { ...answer.ai, status: 'unavailable', problems: ['too many new verdicts this minute'] } }, false, 10_000)
       }
       const ask = attempt === 1 ? messages : [...messages, retryMessage(problems)]
       const budget = AbortSignal.timeout(Math.max(1, left))
@@ -245,7 +255,7 @@ export function checkVerdict(raw: string, candidates: Candidate[], lang: Lang = 
   if (new Set(topIds).size !== topIds.length) problems.push('top: the same city twice')
   if (v.quest.cityId !== topIds[0]) problems.push(`quest.cityId must be the first of top ("${topIds[0]}")`)
   const questCity = byId.get(v.quest.cityId)
-  const placeIds = new Set(questCity?.places.map((p) => p.id) ?? [])
+  const placeIds = new Set(questCity ? placesOf(questCity).map((p) => p.id) : [])
   v.quest.steps
     .filter((s) => s.placeId && !placeIds.has(s.placeId))
     .forEach((s) => problems.push(`quest step "${s.title}": place id "${s.placeId}" is not a place of ${v.quest.cityId}`))
@@ -374,7 +384,7 @@ function idsInTexts(v: Verdict, candidates: Candidate[]): string[] {
   const texts = verdictTexts(v)
   const escape = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const prefixes = [
-    ...new Set(candidates.flatMap((c) => c.places.filter((p) => p.id.includes(':')).map((p) => p.id.split(':')[0] + ':'))),
+    ...new Set(candidates.flatMap((c) => placesOf(c).filter((p) => p.id.includes(':')).map((p) => p.id.split(':')[0] + ':'))),
   ]
   const patterns = [
     // City ids are lowercase slugs ("hunfeld"); names in the texts are written as names ("Hünfeld").
@@ -416,10 +426,14 @@ ${LANGUAGE_RULES[lang]}
 - "comparison": how the top destinations differ (trip time, weather, what there is to see).
 - "warnings": rain or cold, long trips, transfers; always remind to check the train back in the evening.
 - "quest": a plan for the day in the FIRST destination of "top" ("cityId" = its id). Steps start at the arrival time
-  given for that city, local times HH:MM in order, 3-8 steps. Put "placeId" on a step at one of that city's places.
-  Include a lunch or coffee break (a café if the city has one). "xp" 5-100 per step - more for a bigger effort.
+  given for that city, local times HH:MM in order, 3-8 steps. Put "placeId" on a step at one of that city's
+  "places" or "cafes". Include a lunch or coffee break: at one of the city's "cafes" if it has any.
+  "xp" 5-100 per step - more for a bigger effort.
   The quest is a plan for the coming day: write step titles and descriptions as invitations in the imperative or the future tense
   ${IMPERATIVE[lang]}.
+- Name ONLY places given in the city's "places" and "cafes". Never invent a restaurant, café, museum or any other
+  place, and never name one you know from elsewhere: you cannot know whether it exists or is open. With no café
+  given, write the break without a name.
 - "character": "mood" one of happy, excited, thoughtful, worried, and one "line" the companion says.
 Answer with ONE JSON object that matches this JSON Schema exactly, and nothing else:
 ${JSON.stringify(VERDICT_JSON_SCHEMA)}`
@@ -468,9 +482,12 @@ export function toCandidate(d: Destination): Candidate {
         }
       : null,
     sightsTotal: d.sightsTotal,
-    places: d.places.slice(0, 8).map((p) => ({ id: p.id, name: p.name, category: p.category })),
+    places: d.places.filter((p) => p.category !== 'food').slice(0, 8).map(toCandidatePlace),
+    cafes: d.places.filter((p) => p.category === 'food').slice(0, 3).map(toCandidatePlace),
   }
 }
+
+const toCandidatePlace = (p: Destination['places'][number]): CandidatePlace => ({ id: p.id, name: p.name, category: p.category })
 
 /** ISO instant → HH:MM in Europe/Berlin; empty for an empty or broken input. */
 export function localTime(iso: string): string {

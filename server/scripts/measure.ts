@@ -142,7 +142,7 @@ async function timing() {
       await run('destinations', `/api/destinations?${q(time)}`, 'warm')
       await run('verdict', `/api/verdict?${q(time)}`, 'warm')
     }
-    // Groq's free plan: 8 000 tokens a minute, one verdict ≈ 3 400 - keep new verdicts a minute apart.
+    // Groq's free plan: 8 000 tokens a minute, one verdict ≈ 4 000 - keep new verdicts a minute apart.
     if (i < times.length - 1) await sleep(60_000)
   }
 

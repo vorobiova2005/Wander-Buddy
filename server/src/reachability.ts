@@ -60,6 +60,11 @@ type Deps = {
   countries?: string[]
   /** New (uncached) searches allowed per minute for the whole server - politeness towards Transitous. */
   searchesPerMinute?: number
+  /**
+   * New searches per 24 hours (a sliding window). Transitous asks to coordinate above ~720 heavy (one-to-all)
+   * requests a day; one new search is one such request. Counted in memory - a restart starts afresh.
+   */
+  searchesPerDay?: number
   now?: () => number
 }
 
@@ -90,6 +95,7 @@ export class ReachabilityService {
   /** Station suggestions while typing: the same letters are asked again and again. */
   private readonly suggestions = new TtlCache<Station[]>(24 * 3600_000, 2000)
   private readonly searches: RateLimiter
+  private readonly searchesToday: RateLimiter
   /** Origin towns: memory only - an origin can be a user's own location, it is never written to disk. */
   private readonly originTowns = new TtlCache<Locality | null>(24 * 3600_000)
   /** Stations the resolver could not place: retried after a day, never stored for good. */
@@ -108,6 +114,7 @@ export class ReachabilityService {
     this.radius = deps.stationRadiusMeters ?? 400
     this.countries = new Set((deps.countries ?? ['DE']).map((c) => c.toUpperCase()))
     this.searches = new RateLimiter(deps.searchesPerMinute ?? 30, 60_000, deps.now)
+    this.searchesToday = new RateLimiter(deps.searchesPerDay ?? 500, 24 * 3600_000, deps.now)
   }
 
   /**
@@ -181,7 +188,8 @@ export class ReachabilityService {
     if (hit) return { result: hit, cached: true }
     // A new search costs Transitous a heavy one-to-all query and many lookups: limited for the whole server.
     // Joining a search already running costs nothing.
-    if (!this.inflight.has(`reach|${key}`) && !this.searches.tryTake()) throw new BusyError()
+    // The minute first: a search refused for the minute must not use up a place of the day.
+    if (!this.inflight.has(`reach|${key}`) && !(this.searches.tryTake() && this.searchesToday.tryTake())) throw new BusyError()
     const result = await this.once(`reach|${key}`, () => this.compute(query, key))
     return { result, cached: false }
   }

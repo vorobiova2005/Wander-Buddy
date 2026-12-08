@@ -5,7 +5,8 @@ import { createApp } from './app.js'
 import { DestinationService } from './destinations.js'
 import { ReachabilityService } from './reachability.js'
 import { UpstreamError, type Coordinates, type Locality } from './transit/types.js'
-import { checkVerdict, localTime, SYSTEM_PROMPT, VerdictService, type Candidate } from './verdict.js'
+import { checkVerdict, localTime, SYSTEM_PROMPT, toCandidate, VerdictService, type Candidate } from './verdict.js'
+import type { Destination } from './destinations.js'
 
 // ---- a whole fake pipeline: two towns, weather, places -------------------------------------------------
 
@@ -93,13 +94,41 @@ function aiAnswering(...answers: (string | Error)[]): AiProvider & { completeJso
 // ---- the checks ------------------------------------------------------------------------------------
 
 const candidates: Candidate[] = [
-  { id: 'hunfeld', places: [{ id: 'otm:ZUSE', name: 'Zuse', category: 'museum' }] } as Candidate,
-  { id: 'schluchtern', places: [{ id: 'otm:KLOSTER', name: 'Kloster', category: 'architecture' }] } as Candidate,
+  { id: 'hunfeld', places: [{ id: 'otm:ZUSE', name: 'Zuse', category: 'museum' }], cafes: [{ id: 'otm:CAFE', name: 'Café', category: 'food' }] } as Candidate,
+  { id: 'schluchtern', places: [{ id: 'otm:KLOSTER', name: 'Kloster', category: 'architecture' }], cafes: [] as Candidate['cafes'] } as Candidate,
 ]
+
+describe('toCandidate', () => {
+  const place = (id: string, category: string) => ({ id, name: id, category, rating: 3, distance: 100, lat: 0, lon: 0 })
+  const town = (places: ReturnType<typeof place>[]) =>
+    ({ id: 'x', name: 'X', station: { name: 'X' }, arrival: '', weather: null, places }) as unknown as Destination
+
+  it('gives the cafés apart, so eight sights do not crowd them out', () => {
+    const sights = Array.from({ length: 8 }, (_, i) => place(`otm:S${i}`, 'museum'))
+    const c = toCandidate(town([...sights, place('otm:C1', 'food'), place('otm:C2', 'food')]))
+    expect(c.places.map((p) => p.id)).toEqual(sights.map((p) => p.id))
+    expect(c.cafes.map((p) => p.id)).toEqual(['otm:C1', 'otm:C2'])
+  })
+
+  it('gives at most three cafés', () => {
+    const cafes = Array.from({ length: 5 }, (_, i) => place(`otm:C${i}`, 'food'))
+    expect(toCandidate(town(cafes)).cafes).toHaveLength(3)
+  })
+})
 
 describe('checkVerdict', () => {
   it('accepts an answer that follows the schema and uses only given ids', () => {
     expect(checkVerdict(JSON.stringify(goodVerdict), candidates)).toEqual({ verdict: goodVerdict, problems: [] })
+  })
+
+  it("accepts a quest step at one of the city's cafés", () => {
+    const steps = goodVerdict.quest.steps.map((s, i) => (i === 2 ? { ...s, placeId: 'otm:CAFE' } : s))
+    const withCafe = { ...goodVerdict, quest: { ...goodVerdict.quest, steps } }
+    expect(checkVerdict(JSON.stringify(withCafe), candidates).problems).toEqual([])
+  })
+
+  it('tells the AI to name only the given places', () => {
+    expect(SYSTEM_PROMPT).toMatch(/Name ONLY places given/)
   })
 
   it('rejects text that is not JSON', () => {

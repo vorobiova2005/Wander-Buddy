@@ -31,6 +31,7 @@ const candidates: Candidate[] = [
     arrival: '09:35',
     weather: { code: 3, tempMin: 3.6, tempMax: 7.2, rainChance: 10, sunshineHours: 2 },
     places: [{ id: 'otm:ZUSE', name: 'Konrad-Zuse-Museum', category: 'museum' }],
+    cafes: [] as Candidate['cafes'],
   } as Candidate,
 ]
 

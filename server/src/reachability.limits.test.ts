@@ -72,6 +72,31 @@ describe('search limit', () => {
     expect(transit.reachableStops).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps to the daily limit (Transitous: ~720 heavy requests a day) and frees a place after 24 hours', async () => {
+    let now = 0
+    const { transit, locality } = setup([stop('A', 50.1, 9.5, 30)], fuldaOrigin)
+    const service = new ReachabilityService({ transit, locality, searchesPerMinute: 10, searchesPerDay: 2, now: () => now })
+    await service.reachable(query)
+    now = 60_000
+    await service.reachable({ ...query, maxMinutes: 90 })
+    now = 2 * 3600_000
+    await expect(service.reachable({ ...query, maxMinutes: 60 })).rejects.toBeInstanceOf(BusyError)
+    expect(transit.reachableStops).toHaveBeenCalledTimes(2)
+
+    now = 24 * 3600_000
+    expect((await service.reachable({ ...query, maxMinutes: 60 })).cached).toBe(false)
+  })
+
+  it('does not spend a place of the day on a search refused for the minute', async () => {
+    let now = 0
+    const { transit, locality } = setup([stop('A', 50.1, 9.5, 30)], fuldaOrigin)
+    const service = new ReachabilityService({ transit, locality, searchesPerMinute: 1, searchesPerDay: 2, now: () => now })
+    await service.reachable(query)
+    await expect(service.reachable({ ...query, maxMinutes: 90 })).rejects.toBeInstanceOf(BusyError)
+    now = 60_000
+    expect((await service.reachable({ ...query, maxMinutes: 90 })).cached).toBe(false)
+  })
+
   it('serves a cached repeat even when the limit is used up', async () => {
     const { transit, locality } = setup([stop('A', 50.1, 9.5, 30)], fuldaOrigin)
     const service = new ReachabilityService({ transit, locality, searchesPerMinute: 1, now: () => 0 })

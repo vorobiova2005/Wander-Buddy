@@ -51,6 +51,16 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
 - 🚉 A station picked from the suggestions as is ("Kassel Hbf") is found: the station search answers it as
   "Kassel Hauptbahnhof", which the name check used to drop - "Не знайшов такої станції".
 
+### 🐛 Fixed (from the coursework, `main` 7fe2bf0)
+- ☕ Cafés reach the AI: they are given apart from the sights, so a town with eight sights no longer loses them and
+  the lunch break of the quest can be at a real café.
+- 🤖 The AI is told to name only the places it was given - no restaurant from its own memory.
+
+### 🔒 Limits (from the coursework, `main` 7fe2bf0)
+- One new AI verdict a minute for the whole server (was 20 calls): one verdict is about 4 000 tokens, the free Groq
+  plan has 8 000 a minute.
+- At most 500 new searches in 24 hours (Transitous asks to coordinate above ~720 heavy requests a day).
+
 ## [0.6.1] - 2026-11-18
 
 ### 🐛 Fixed

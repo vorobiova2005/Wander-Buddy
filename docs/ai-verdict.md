@@ -27,9 +27,11 @@ The user always gets an answer: without the AI it is the formula's ranking (`fal
 ## Why ids
 
 The model may only **choose** among the candidates and must name towns (`hunfeld`) and places (`otm:N1637963470`)
-by the ids it was given. So every claim of the verdict points at real data, and a check can follow each id back.
-The coursework checks that the ids exist and fit (the quest city is the first of the top, the quest's places belong
-to it); the diploma can add checking the content against the data (times, weather, facts).
+by the ids it was given, so a check can follow each id back. What the server checks is the **form**: the schema,
+the ids (they exist and fit: the quest city is the first of the top, the quest's places belong to it), the order
+of the quest times, no ids and no Russian letters in the texts. The **content** of the texts is not checked: a
+sentence may still say something the data does not (a restaurant without a `placeId` passes, 02.12.2026). The prompt
+forbids naming places that are not given; checking the content against the data is for the diploma.
 
 ## Checking the content, and the research log
 
@@ -96,6 +98,8 @@ System message (`SYSTEM_PROMPT` in `verdict.ts`), in English for the model, aski
 - Ukrainian words ("кава", not "кофе") and never the letters ё, ы, э, ъ;
 - names of towns and places exactly as given in the candidates - the original German name, as on the map and on
   signs ("Kloster Schlüchtern"), not translated or transliterated;
+- name only the places given in "places" and "cafes" - never invent a restaurant or café, never name one known from
+  elsewhere; with no café given, the break goes without a name;
 - warnings about rain, cold, long trips and transfers, always a reminder to check the train back;
 - the quest starts at the arrival time in the first destination, has a lunch or coffee break, xp by effort;
 - answer with one JSON object matching the JSON Schema that follows.
@@ -175,6 +179,23 @@ User message - the search and the candidates as JSON. One candidate from the rea
           "id": "otm:N1637963444",
           "name": "Kirschberg",
           "category": "nature"
+        }
+      ],
+      "cafes": [
+        {
+          "id": "otm:W208974969",
+          "name": "Happ",
+          "category": "food"
+        },
+        {
+          "id": "otm:W208972844",
+          "name": "Eiscafe Venezia",
+          "category": "food"
+        },
+        {
+          "id": "otm:N3441941752",
+          "name": "Cafeteria im Hallenbad Hünfeld",
+          "category": "food"
         }
       ]
     },
@@ -284,16 +305,19 @@ on 18.11.2026 the same search gave "Kloster Schlüchtern", "Lauterschlösschen".
 | Groq down, its own timeout, 429 | `unavailable` | the ranking; **the AI is paused for 60 s for every search** |
 | our 40 s budget runs out (the AI is slow this once) | `unavailable` on the first try, `invalid` on the second (`problems` say "did not answer in time") | the ranking; kept 2 min; **no pause** for others |
 | a search while the AI is paused | `unavailable` | the ranking, without asking the AI |
-| more than **20 AI calls this minute** for the whole server | `unavailable` (`problems: ["too many AI calls this minute"]`) | the ranking; kept 10 s (a slot frees up soon) |
+| more than **1 new verdict this minute** for the whole server | `unavailable` (`problems: ["too many new verdicts this minute"]`) | the ranking; kept 10 s (a slot frees up soon) |
 | answer not JSON / breaks the schema / unknown ids / fails a check below | (asked once more with the problems) | |
 | … wrong again, or under 5 s of the budget left for the second try | `invalid` + `problems[]` | the ranking; not asked again for 2 min |
 | no towns reachable | `no_candidates` | empty lists |
 | checked verdict | `ok` | the verdict; reused for 6 h |
 
 Groq free plan (17.11.2026): 1 000 requests a day and 8 000 tokens a minute per model. **One verdict costs
-≈ 3 400 tokens** (measured: 2 428 in + 948 out with `reasoning_effort: low`), so the minute quota fits about two
-fresh verdicts for the whole site - hence the cache (6 h), the shared in-flight call for identical requests, and the
-60-second pause after a failure, and the server-wide limit of 20 AI calls a minute. Each call logs its token use.
+≈ 4 000 tokens** (measured 03.12.2026 with the cafés given apart: 3 029 in + 1 011 out = 4 040, `reasoning_effort:
+low`; before them 2 428 + 948 ≈ 3 400). So the server starts **one new verdict a minute** (`verdictsPerMinute`):
+20 calls a minute (until v0.6.1) were ~68 000 tokens against the 8 000. The second try of a verdict is not counted:
+it is rare, and if Groq refuses it for the quota, the AI pauses for 60 s and the user gets the ranking. Besides the
+limit: the cache (6 h), the shared in-flight call for identical requests, the pause after a failure. Each call logs
+its token use.
 
 **Time budget:** both tries together get at most **40 s** (the web proxy waits 90 s for the whole request, and the
 towns may already have taken part of it). The rest of the budget goes to the provider as an `AbortSignal`; Groq's
