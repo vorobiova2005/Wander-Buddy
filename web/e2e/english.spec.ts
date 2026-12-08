@@ -41,6 +41,8 @@ async function ukrainianLeft(page: Page): Promise<string[]> {
 }
 
 test('the switch turns every screen English, and the choice is kept', async ({ page }) => {
+  // Every screen with reloads: past the default 30 s on a busy laptop (08.12.2026) - three times the time, same checks.
+  test.slow()
   await page.goto('/')
   await page.getByRole('button', { name: 'English' }).click()
   await expect(page.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')

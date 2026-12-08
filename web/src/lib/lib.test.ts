@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Destination, Place } from '../api/types'
 import { bahnSearchUrl, timetableLinks } from './bahn'
+import { mapsUrl } from './maps'
 import { chooseMood, pickLine } from './mood'
 import { BADGES, GADGETS, earnedBadges, gadgetOfLevel, gadgetsAt, levelOf, levelStart, toggleStep, totalXp, visitedTowns, type Progress, type QuestInfo } from './progress'
 import { WANDER_ART, wearing, type WanderMood } from '../components/wanderArt'
@@ -246,6 +247,13 @@ describe('bahn.de', () => {
     expect(hash.get('so')).toBe('Hünfeld')
     expect(hash.get('zo')).toBe('Fulda')
     expect(hash.get('hd')).toBe('2026-11-21T16:00:00')
+  })
+
+  it('opens a point in Google Maps by its coordinates', () => {
+    const url = new URL(mapsUrl({ lat: 50.0865, lon: 14.4114 }))
+    expect(`${url.host}${url.pathname}`).toBe('www.google.com/maps/search/')
+    expect(url.searchParams.get('api')).toBe('1')
+    expect(url.searchParams.get('query')).toBe('50.086500,14.411400')
   })
 
   it("opens the country's own railway: ÖBB filled in; SNCB and Vivi empty, with bahn.de filled in along", () => {

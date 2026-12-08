@@ -1,4 +1,9 @@
 {
+  "maps": {
+    "open": "On the map",
+    "place": "{{name}} on Google Maps",
+    "city": "{{name}} on Google Maps"
+  },
   "app": {
     "title": "Wander Buddy",
     "tagline": "Where to go for the weekend by regional transport",

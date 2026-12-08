@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
-import type { Fare, Journey, TripAnswer, TripLeg, TripStop } from '../api/types'
+import type { City, Fare, Journey, TripAnswer, TripLeg, TripStop } from '../api/types'
+import { MapLink } from '../components/MapLink'
 import { TripMap } from '../components/LazyTripMap'
 import type { MapPoint } from '../components/TripMap'
 import { CityPicker } from '../components/CityPicker'
@@ -286,7 +287,8 @@ function SuggestBox({ draft, onChange }: { draft: Draft; onChange: DraftChange }
 function Trip({ trip, guests, choices, onChoices }: { trip: TripAnswer; guests: number; choices: BudgetChoices; onChoices: (c: BudgetChoices) => void }) {
   const { t } = useTranslation()
   const cityName = (id: string) => trip.stops.find((s) => s.city.id === id)?.city.name ?? ''
-  const placeName = new Map(trip.stops.flatMap((s) => s.places.map((p) => [p.id, p.name] as const)))
+  const cityOf = (id: string) => trip.stops.find((s) => s.city.id === id)?.city
+  const placeOf = new Map(trip.stops.flatMap((s) => s.places.map((p) => [p.id, p] as const)))
   const points: MapPoint[] = [
     { ...trip.legs[0].from, id: `home-${trip.legs[0].from.id}`, label: trip.legs[0].from.name, kind: 'origin' },
     ...trip.stops.map((s, i): MapPoint => ({ id: `${s.city.id}-${i}`, lat: s.city.lat, lon: s.city.lon, label: s.city.name, kind: 'top', number: i + 1 })),
@@ -314,16 +316,30 @@ function Trip({ trip, guests, choices, onChoices }: { trip: TripAnswer; guests: 
             return (
               <li key={d.date}>
                 <Card className="space-y-3 p-4">
-                  <h3 className="font-bold">{t('europe.day', { n: i + 1, day: shortDay(d.date), city: cityName(d.city) })}</h3>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <h3 className="font-bold">{t('europe.day', { n: i + 1, day: shortDay(d.date), city: cityName(d.city) })}</h3>
+                    {cityOf(d.city) && <MapLink point={cityOf(d.city) as City} label={t('maps.city', { name: cityName(d.city) })} />}
+                  </div>
                   {legs.map((leg) => (
                     <Leg key={`${leg.from.id}-${leg.to.id}`} leg={leg} legIndex={trip.legs.indexOf(leg)} choices={choices} onChoices={onChoices} />
                   ))}
                   {stop && <Sleep stop={stop} guests={guests} choices={choices} onChoices={onChoices} />}
                   {d.places.length > 0 && (
                     <ul className="list-disc pl-5 text-[15px] leading-[20px]">
-                      {d.places.map((id) => (
-                        <li key={id}>{placeName.get(id) ?? id}</li>
-                      ))}
+                      {d.places.map((id) => {
+                        const place = placeOf.get(id)
+                        return (
+                          <li key={id}>
+                            {place?.name ?? id}
+                            {place && (
+                              <>
+                                {' · '}
+                                <MapLink point={place} label={t('maps.place', { name: place.name })} />
+                              </>
+                            )}
+                          </li>
+                        )
+                      })}
                     </ul>
                   )}
                   <p className="text-[13px] leading-[18px] text-ink-muted">{d.tip || t(d.places.length ? 'europe.tipPlaces' : 'europe.tipFree')}</p>

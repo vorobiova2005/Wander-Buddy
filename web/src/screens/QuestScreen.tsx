@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Search } from '../api/client'
-import type { Destination, Destinations, PlaceCategory, Quest, QuestStep, VerdictAnswer } from '../api/types'
+import type { Destination, Destinations, Place, PlaceCategory, Quest, QuestStep, VerdictAnswer } from '../api/types'
+import { MapLink } from '../components/MapLink'
 import { WeatherChip } from '../components/CityCard'
 import { TripMap } from '../components/LazyTripMap'
 import type { MapPoint } from '../components/TripMap'
@@ -165,7 +166,10 @@ function CityQuest({
         <header className="space-y-3 max-lg:order-1">
           <BackLink onClick={() => navigate({ name: 'results', search })}>{t('quest.back')}</BackLink>
           <div className="flex items-start justify-between gap-3">
-            <h1 className="min-w-0 text-[28px] leading-[34px] font-bold break-words">{city.name}</h1>
+            <div className="min-w-0">
+              <h1 className="text-[28px] leading-[34px] font-bold break-words">{city.name}</h1>
+              <MapLink point={city.center} label={t('maps.city', { name: city.name })} />
+            </div>
             <Chip tone="primary" className="mt-1">
               {formatScore(city.score.total)} {t('unit.score')}
             </Chip>
@@ -256,7 +260,7 @@ function CityQuest({
               {!allDone && <p className="text-[13px] leading-[18px] text-ink-muted">{t('quest.hint')}</p>}
               <ol className="space-y-2.5">
                 {quest.steps.map((step, i) => (
-                  <StepRow key={`${i}-${step.time}`} step={step} done={done(i)} onToggle={() => toggle(i)} />
+                  <StepRow key={`${i}-${step.time}`} step={step} place={step.placeId ? city.places.find((p) => p.id === step.placeId) : undefined} done={done(i)} onToggle={() => toggle(i)} />
                 ))}
               </ol>
               <p className="text-[13px] leading-[18px] text-ink-muted">
@@ -283,9 +287,10 @@ function CityQuest({
 }
 
 /** One step: the whole row is a toggle; its state is told by aria-pressed, its text is read as it is. */
-function StepRow({ step, done, onToggle }: { step: QuestStep; done: boolean; onToggle: () => void }) {
+function StepRow({ step, place, done, onToggle }: { step: QuestStep; place?: Place; done: boolean; onToggle: () => void }) {
+  const { t } = useTranslation()
   return (
-    <li>
+    <li className="space-y-1">
       <button
         type="button"
         onClick={onToggle}
@@ -316,6 +321,8 @@ function StepRow({ step, done, onToggle }: { step: QuestStep; done: boolean; onT
           +{step.xp} XP
         </Chip>
       </button>
+      {/* outside the toggle: a link inside a button is not allowed */}
+      {place && <MapLink point={place} label={t('maps.place', { name: place.name })} className="pl-3" />}
     </li>
   )
 }

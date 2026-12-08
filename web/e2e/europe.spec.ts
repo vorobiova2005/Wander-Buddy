@@ -50,6 +50,8 @@ test('travel Europe: pick cities, get the days, the budget follows the choices a
   await expect(days.getByText(/ICE 696 → FlixBus 082/)).toBeVisible()
   await expect(days.getByText('Розклади зараз недоступні - спробуй трохи згодом.')).toBeVisible()
   await expect(days.getByText('Karlův most')).toBeVisible()
+  await expect(days.getByRole('link', { name: 'Karlův most на Google Maps' })).toHaveAttribute('href', /google\.com\/maps\/search\/\?api=1&query=/)
+  await expect(days.getByRole('link', { name: 'Praha на Google Maps' }).first()).toBeVisible()
   await expect(days.getByRole('link', { name: 'Ціни на Booking' }).first()).toHaveAttribute('href', /booking\.com/)
 
   // Budget: the cheapest fare of each leg until another is chosen; Wien → Fulda has no price. Wien's night - the
