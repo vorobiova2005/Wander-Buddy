@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Destination, Place } from '../api/types'
-import { bahnSearchUrl } from './bahn'
+import { bahnSearchUrl, timetableLinks } from './bahn'
 import { chooseMood, pickLine } from './mood'
 import { BADGES, GADGETS, earnedBadges, gadgetOfLevel, gadgetsAt, levelOf, levelStart, toggleStep, totalXp, visitedTowns, type Progress, type QuestInfo } from './progress'
 import { WANDER_ART, wearing, type WanderMood } from '../components/wanderArt'
@@ -246,5 +246,17 @@ describe('bahn.de', () => {
     expect(hash.get('so')).toBe('Hünfeld')
     expect(hash.get('zo')).toBe('Fulda')
     expect(hash.get('hd')).toBe('2026-11-21T16:00:00')
+  })
+
+  it("opens the country's own railway: ÖBB filled in; SNCB and Vivi empty, with bahn.de filled in along", () => {
+    expect(timetableLinks('DE', 'Hünfeld', 'Fulda', '2026-11-21', '16:00').map((l) => l.site)).toEqual(['bahn'])
+    expect(timetableLinks(undefined, 'Hünfeld', 'Fulda', '2026-11-21', '16:00').map((l) => l.site)).toEqual(['bahn'])
+    const [oebb] = timetableLinks('AT', 'Salzburg Hbf', 'Wien Hbf', '2026-12-19', '16:00')
+    const q = new URL(oebb.url).searchParams
+    expect([new URL(oebb.url).host, q.get('S'), q.get('Z'), q.get('date'), q.get('time'), q.get('start')]).toEqual([
+      'fahrplan.oebb.at', 'Salzburg Hbf', 'Wien Hbf', '19.12.2026', '16:00', '1',
+    ])
+    expect(timetableLinks('BE', 'Brugge', 'Brussel', '2026-12-19', '16:00').map((l) => [l.site, l.filled])).toEqual([['sncb', false], ['bahn', true]])
+    expect(timetableLinks('lv', 'Sigulda', 'Rīga', '2026-12-19', '16:00').map((l) => l.site)).toEqual(['vivi', 'bahn'])
   })
 })

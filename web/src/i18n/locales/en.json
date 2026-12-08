@@ -165,7 +165,13 @@
       "readyNoAi": "Ready: {{towns}}. The AI's advice is not available.",
       "failed": "Could not find any trips."
     },
-    "bahn": "Timetable back on bahn.de",
+    "timetable": {
+      "bahn": "Timetable back on bahn.de",
+      "oebb": "Timetable back on ÖBB Scotty",
+      "sncb": "Timetable back on SNCB",
+      "vivi": "Timetable back on Vivi",
+      "empty": "type the stations"
+    },
     "byAi": "The AI made this plan from the town's data.",
     "byWander": "Wander made this plan from the town's sights.",
     "byWanderNoAi": "The AI is not available right now - Wander made this plan from the town's sights.",

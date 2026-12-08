@@ -8,7 +8,7 @@ import type { MapPoint } from '../components/TripMap'
 import { CardSkeleton, WaitingWander } from '../components/Waiting'
 import { WanderSays } from '../components/Wander'
 import { BackLink, Button, Chip, LinkButton, formatScore, useDuration } from '../components/ui'
-import { bahnSearchUrl } from '../lib/bahn'
+import { timetableLinks } from '../lib/bahn'
 import { chooseMood, EARLY_BEFORE, pickLine } from '../lib/mood'
 import { earnedBadges, levelOf, progressIsStored, saveProgress, toggleStep, totalXp, useProgress, type Badge, type QuestInfo } from '../lib/progress'
 import { isFoodStep, questFor, questKey, type QuestWords } from '../lib/quest'
@@ -212,10 +212,13 @@ function CityQuest({
               {t('quest.markNext')}
             </Button>
           )}
-          <LinkButton className="w-full" href={bahnSearchUrl(city.station.name, home, search.date, lastTime)}>
-            {t('quest.bahn')}
-            <span aria-hidden>↗</span>
-          </LinkButton>
+          {timetableLinks(data.origin.country, city.station.name, home, search.date, lastTime).map((l, i) => (
+            <LinkButton key={l.site} className={i === 0 ? 'w-full' : 'w-full min-h-11 text-[13px]'} href={l.url}>
+              {t(`quest.timetable.${l.site}`)}
+              {!l.filled && <span className="font-normal"> · {t('quest.timetable.empty')}</span>}
+              <span aria-hidden>↗</span>
+            </LinkButton>
+          ))}
         </div>
       </div>
       <div className="contents lg:block lg:space-y-6">
