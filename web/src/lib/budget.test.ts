@@ -47,6 +47,7 @@ describe('tripBudget', () => {
     expect(b.sleep).toBe(25 * 2 + 30.5)
     expect(b.spending).toBe(20 * 4 * 2)
     expect(b.total).toBe(265.8 + 80.5 + 160)
+    expect(b.perPerson).toBe((265.8 + 80.5 + 160) / 2) // two travellers share it
     expect(b.citiesWithoutPrice).toEqual([])
   })
 

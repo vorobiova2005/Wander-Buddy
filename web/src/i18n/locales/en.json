@@ -657,6 +657,7 @@
       "sleep": "Places to sleep",
       "spending": "Spending there",
       "total": "Total",
+      "perPerson": "Per person",
       "daily": "Spending a day per person, €",
       "legMissing": "{{from}} → {{to}}: no price",
       "sleepMissing": "{{city}}: type in the price"

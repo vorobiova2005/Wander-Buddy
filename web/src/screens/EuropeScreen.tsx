@@ -514,6 +514,10 @@ function Budget({ trip, guests, choices, onChoices }: { trip: TripAnswer; guests
             <dt className="font-bold">{t('europe.budget.total')}</dt>
             <dd className="font-bold">{euro(b.total)}</dd>
           </div>
+          <div className="flex justify-between gap-3 text-ink-muted">
+            <dt>{t('europe.budget.perPerson')}</dt>
+            <dd className="font-bold">{euro(b.perPerson)}</dd>
+          </div>
         </dl>
         <label className="block space-y-1">
           <span className="label block">{t('europe.budget.daily')}</span>

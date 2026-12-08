@@ -22,6 +22,8 @@ export type Budget = {
   sleep: number
   spending: number
   total: number
+  /** The total split evenly between the travellers (the room and beds shared). */
+  perPerson: number
   /** Legs with no price at all (no source knows them): the total is without them. */
   legsWithoutPrice: number[]
   /** Cities whose price per night is not typed in yet. */
@@ -92,6 +94,8 @@ export function tripBudget(trip: TripAnswer, choices: BudgetChoices, guests: num
     sleep: cents(sleep),
     spending: cents(spending),
     total: cents(tickets + sleep + spending),
+    // the room is shared: the whole trip split evenly between the travellers
+    perPerson: cents((tickets + sleep + spending) / Math.max(1, guests)),
     legsWithoutPrice,
     citiesWithoutPrice,
   }

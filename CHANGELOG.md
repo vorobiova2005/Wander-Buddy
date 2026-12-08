@@ -28,6 +28,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
   LiteAPI (hotels, an official API; on with `LITEAPI_KEY`) for the trip's nights and travellers - up to 5 offers a
   city with the price a night for the party ("ліжко в загальній кімнаті" / "окрема кімната"); the budget counts the
   cheapest until another is picked ("Обрати") or a price is typed. A city no source knows - as before.
+- 💶 Travel Europe's budget says the price per person too ("На 1 людину": the total split between the travellers).
 
 ### 🔧 Changed
 - ⚡ The web app is served by **Next.js 16** (a standalone Node server) instead of Vite + nginx: the same screens and

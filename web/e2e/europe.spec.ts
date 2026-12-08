@@ -56,25 +56,26 @@ test('travel Europe: pick cities, get the days, the budget follows the choices a
   // cheapest live offer (22,50 €) until another is chosen; Praha has none - its price is to be typed.
   const budget = page.getByRole('region', { name: 'Бюджет' })
   await expect(budget.getByText('48,77 €')).toBeVisible()
-  await expect(budget.getByText('71,27 €')).toBeVisible() // 48.77 + 22.50
+  await expect(budget.getByText('71,27 €')).toHaveCount(2) // 48.77 + 22.50: the total and, for one traveller, per person
   await expect(budget.getByText('Wien → Fulda: без ціни')).toBeVisible()
   await expect(budget.getByText('Praha: впиши ціну житла')).toBeVisible()
   await expect(days.getByText('22,50 € за ніч')).toBeVisible()
   await expect(days.getByText('ліжко в загальній кімнаті')).toBeVisible()
   await expect(days.getByRole('button', { name: 'У бюджеті' })).toHaveAttribute('aria-pressed', 'true')
   await days.getByRole('button', { name: 'Обрати' }).click() // the hotel, 61 €
-  await expect(budget.getByText('109,77 €')).toBeVisible()
+  await expect(budget.getByText('109,77 €')).toHaveCount(2)
   await days.getByLabel(/Автобус · FlixBus · від 15,88/).check()
   await page.getByLabel('Ціна за ніч: Praha, €').fill('25')
   await page.getByLabel('Ціна за ніч: Wien, €').fill('30')
   // 35.87 + 15.88 tickets, 2 × 25 + 30 nights
-  await expect(budget.getByText('131,75 €')).toBeVisible()
+  await expect(budget.getByText('131,75 €')).toHaveCount(2)
+  await expect(budget.getByText('На 1 людину')).toBeVisible()
   await expect(budget.getByText(/впиши ціну житла/)).toHaveCount(0)
 
   await page.reload()
   await expect(page.getByText('Fulda, DE · Hessen')).toBeVisible()
   await page.getByRole('button', { name: 'Спланувати поїздку' }).click()
-  await expect(page.getByRole('region', { name: 'Бюджет' }).getByText('131,75 €')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Бюджет' }).getByText('131,75 €').first()).toBeVisible()
 })
 
 test('travel Europe: suggest a route from the defaults, then again with the changes', async ({ page }) => {

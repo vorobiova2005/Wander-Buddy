@@ -21,6 +21,9 @@ async function serve(page: Page, browser: ReturnType<ReturnType<typeof fakeAccou
 }
 
 test('progress follows the account to another browser', async ({ browser }) => {
+  // Two browsers, a sign-up, a sign-out and a sign-in: on a busy laptop this takes over the default 30 s (08.12.2026:
+  // every step passed, the whole test ran out of time) - three times the time, the same checks.
+  test.slow()
   const server = fakeAccountServer()
 
   // Browser 1: a guest's quest, then a new account - the progress moves in.
