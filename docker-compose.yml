@@ -31,6 +31,7 @@ services:
       # Values come from the deploy step (GitHub Actions secrets), never from this file.
       - GROQ_API_KEY
       - OPENTRIPMAP_API_KEY
+      - LITEAPI_KEY
       - ADMIN_TOKEN
       - GOOGLE_CLIENT_ID
       - GOOGLE_CLIENT_SECRET

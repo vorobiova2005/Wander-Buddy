@@ -222,6 +222,18 @@ describe('TripService', () => {
     expect(trip.legs.map((l) => l.problem)).toEqual(['no_route', 'route_unavailable', 'no_route'])
   })
 
+  it('gives each city the live prices of every source, cheapest first; a failed source is left out', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { svc: base } = service(null)
+    const offer = (id: string, amount: number) => ({ id, name: id, kind: 'hostel' as const, distanceKm: 1, lat: 0, lon: 0, pricePerNight: { amount, currency: 'EUR' } })
+    const cheap = { name: 'cheap', priced: vi.fn(async () => [offer('a', 30), offer('b', 12)].sort((x, y) => x.pricePerNight.amount - y.pricePerNight.amount)) }
+    const broken = { name: 'broken', priced: vi.fn(async () => Promise.reject(new UpstreamError('broken', 'HTTP 503'))) }
+    const svc = new TripService({ ...(base as unknown as { deps: ConstructorParameters<typeof TripService>[0] }).deps, stayPrices: [cheap, broken] })
+    const trip = await svc.plan(req)
+    expect(trip.stops[0].offers.map((o) => o.id)).toEqual(['b', 'a'])
+    expect(cheap.priced).toHaveBeenCalledWith(expect.objectContaining({ checkIn: '2026-12-12', checkOut: '2026-12-14', guests: 1 }))
+  })
+
   it('answers the same trip from memory, and computes two identical asks at once only once', async () => {
     const { svc, planner } = service(null)
     await Promise.all([svc.plan(req), svc.plan(req)])

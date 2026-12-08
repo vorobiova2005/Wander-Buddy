@@ -21,7 +21,7 @@ Limits (`TRIP_LIMITS`): 1-4 cities, 1-7 nights each, 14 nights in all, a start f
 1-6 travellers, never the same city twice in a row (with `returnHome`, the last city is not home either).
 
 Answer: `legs` (from, to, date, `journeys`, `fares`, `fareAttempts`, `problem?` = `no_route` / `route_unavailable`),
-`stops` (city, arrive, leave, nights, `stays`, `links`, `places`), `plan` (`days[]` of `{date, city, places, tip}`,
+`stops` (city, arrive, leave, nights, `stays`, `offers` - live prices, `links`, `places`), `plan` (`days[]` of `{date, city, places, tip}`,
 `line`), `by` (`ai` / `rules`), `ai` (`status`, `problems`).
 
 ## Suggest a route
@@ -87,16 +87,19 @@ of filling the first day; no texts (the app shows its own). Every AI plan goes t
 ## Budget
 
 Not on the server: `web/src/lib/budget.ts` (pure functions, tests in `budget.test.ts`) adds the chosen fare of each
-leg (the cheapest in euro by default) times the travellers, the price per night the traveller types in after looking
-at Booking or Airbnb times the nights - OpenStreetMap has no prices (`data-sources.md`) - and, if they want, an amount
-a day per traveller. Legs without any price and cities without a typed price are named under the total.
+leg (the cheapest in euro by default) times the travellers; the price per night of each city times its nights - the
+offer the traveller picked or the price they typed, else the cheapest live offer (`offers`: Hostelworld, LiteAPI -
+`data-sources.md`); and, if they want, an amount a day per traveller. Legs without any price and cities with neither
+an offer nor a typed price are named under the total.
 
 ## In the app
 
 Tab "Європа" (`/europe`, `web/src/screens/EuropeScreen.tsx`): the start and up to 4 cities picked by name (suggestions
 after a pause in typing), nights, the first day, travellers, "back home" → Wander's line, a map of the cities, the
 budget, then the days: each journey of the day (3 journeys, the cheapest ticket of each mode to choose, "Купити"),
-on an arrival day the places to sleep (5 nearest, Booking and Airbnb with the dates, the price per night), the
+on an arrival day the places to sleep - up to 5 live offers, cheapest first, with the price a night for the party
+("ліжко в загальній кімнаті" / "окрема кімната"), "Обрати" puts one into the budget; without offers the 5 nearest from
+OpenStreetMap - Booking and Airbnb with the dates and a field for the price per night, the
 day's places and the tip (ours when the AI's plan is not there). The form, the chosen fares and typed prices stay in
 the browser (`wb.europe.v1`); e2e: `web/e2e/europe.spec.ts`.
 
@@ -107,6 +110,7 @@ the browser (`wb.europe.v1`); e2e: `web/e2e/europe.spec.ts`.
 | whole trip | 30 min (2 min when our plan stood in for a failed AI, or a source failed) |
 | journeys of a leg | 6 h |
 | places to sleep of a city | 7 days |
+| live prices of a city, per source, dates and travellers | 3 h (a failed source - not kept, the trip 2 min) |
 | places to see of a city | 24 h |
 | ticket prices | 30 min (in `prices/`) |
 

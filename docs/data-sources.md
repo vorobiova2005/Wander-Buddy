@@ -88,10 +88,31 @@ on a user's action.
 **Places to sleep** - `StayProvider` (`stays/types.ts`, `STAYS_PROVIDER`, Photon): hostels, hotels and guest houses
 from OpenStreetMap around the city centre, `photon.komoot.io/reverse` with `osm_tag=tourism:hostel|hotel|guest_house`
 (no key, fair use, ODbL attribution). Live 02.12.2026: Praha, 3 km - 30 places in 0.2 s; Fulda - 30 in 0.8 s.
-No prices: `stays/links.ts` gives Booking and Airbnb searches with the city and dates; the traveller types the
-price per night into the budget. Live prices (Hostelworld, Airbnb) were looked at and set aside for now - Hostelworld
-prices a city only by its own numeric id, with no public way to find the id by name, and its city pages need English
-names (`/hostels/europe/czech-republic/prague/`).
+No prices here: `stays/links.ts` gives Booking and Airbnb searches with the city and dates.
+
+**Live prices of places to sleep** (08.12.2026, the owner's choice) - `StayPriceProvider` (`stays/types.ts`,
+`STAY_PRICES`, default all): every source is asked at once for the city, the nights and the travellers; the offers
+come cheapest first, a price is for the whole party, one night.
+- **Hostelworld** (`stays/hostelworld.ts`) - hostels and some hotels, the mobile app's API, no key:
+  `api.m.hostelworld.com/2.2/cities/{id}/properties/?date-start&num-nights&currency=EUR` → each property's lowest
+  price a night for a dorm bed and a private room; the party's price = the cheaper of a bed per guest or one private
+  room (for 1-2 guests). A city only by Hostelworld's own id - no public search by name (02.12.2026: `/suggestions/`,
+  `/search/`, `/autocomplete/` - 404) - so the ids of **42 cities** were read once by hand from their public pages
+  (`hostels/europe/<country>/<city>/` holds `type=city&id=…`) into `stays/hostelworld-cities.ts`, the centre = the
+  median of the properties' positions; a trip's city matches within 20 km in the same country. Live 08.12.2026:
+  Praha, 15-17.01.2027 - 46 properties, a dorm bed from 11,77 €, 0.7 s. Not in the table (Kassel - not on
+  Hostelworld at all) → no Hostelworld prices.
+- **LiteAPI** (Nuitée, `stays/liteapi.ts`) - hotels, an official API; a free sandbox key without a card
+  (`LITEAPI_KEY`; none → the source is off). `POST api.liteapi.travel/v3.0/hotels/rates` with the city's point
+  (5 km), the dates, `currency=EUR`, `guestNationality=DE` (required; the app does not ask it), rooms of two adults,
+  `maxRatesPerHotel=1`; the answer's `offerRetailRate` is for the whole stay and all rooms → a night = ÷ nights. A
+  public price is never below the hotel's `suggestedSellingPrice` (the docs' display rule), so the higher is shown.
+  Free within a 5000:1 search-to-book ratio, sandbox 5 requests a second. Docs read 08.12.2026 (docs.nuitee.com:
+  reference/post_hotels-rates, rate-limiting, api-pricing-usage-costs, revenue-management-and-commission); no live
+  answer yet - the test (`stays/prices.test.ts`) follows the documented shape.
+- **Not used:** Airbnb - only through its site's internal GraphQL with a TLS mask against its bot protection;
+  Booking.com - a contract-only API (Demand API for partners), its search page answers bots with a challenge.
+Without any offer the traveller types the price per night, as before.
 Overpass (OSM's own query API) did not answer from here on 02.12.2026 (two servers, 40-60 s) - hence Photon.
 
 ## Transitous (current provider of transit, localities and trip routes)

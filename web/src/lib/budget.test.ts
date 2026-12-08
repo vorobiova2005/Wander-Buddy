@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Fare, TripAnswer } from '../api/types'
-import { chosenFare, fareKey, NO_CHOICES, tripBudget } from './budget'
+import { chosenFare, fareKey, NO_CHOICES, nightlyPrice, tripBudget } from './budget'
 
 const fare = (source: string, mode: Fare['mode'], amount: number, currency = 'EUR'): Fare => ({
   source,
@@ -42,7 +42,7 @@ describe('tripBudget', () => {
   })
 
   it('adds the chosen fares for every traveller, the nights and the spending a day', () => {
-    const b = tripBudget(trip, { fares: { 0: fareKey(trip.legs[0].fares[1]) }, nightly: { praha: 25, wien: 30.5 }, daily: 20 }, 2)
+    const b = tripBudget(trip, { ...NO_CHOICES, fares: { 0: fareKey(trip.legs[0].fares[1]) }, nightly: { praha: 25, wien: 30.5 }, daily: 20 }, 2)
     expect(b.tickets).toBe((120 + 12.9) * 2)
     expect(b.sleep).toBe(25 * 2 + 30.5)
     expect(b.spending).toBe(20 * 4 * 2)
@@ -50,8 +50,27 @@ describe('tripBudget', () => {
     expect(b.citiesWithoutPrice).toEqual([])
   })
 
+  it('counts the cheapest live offer of a city until a price is picked or typed', () => {
+    const offer = (id: string, amount: number, currency = 'EUR') => ({ id, name: id, kind: 'hostel' as const, distanceKm: 1, lat: 0, lon: 0, pricePerNight: { amount, currency } })
+    const withOffers: TripAnswer = {
+      ...trip,
+      stops: [{ ...trip.stops[0], offers: [offer('usd', 5, 'USD'), offer('b', 40), offer('a', 23.5)] }, trip.stops[1]],
+    }
+    const auto = tripBudget(withOffers, NO_CHOICES, 1)
+    expect(auto.sleep).toBe(23.5 * 2)
+    expect(auto.citiesWithoutPrice).toEqual(['wien'])
+    expect(nightlyPrice(withOffers.stops[0], NO_CHOICES)).toMatchObject({ amount: 23.5, typed: false, offer: { id: 'a' } })
+    // a picked offer counts at its price in these offers; a typed price wins over both
+    expect(tripBudget(withOffers, { ...NO_CHOICES, stays: { praha: 'b' } }, 1).sleep).toBe(80)
+    expect(nightlyPrice(withOffers.stops[0], { ...NO_CHOICES, stays: { praha: 'b' }, nightly: { praha: 10 } })).toEqual({ amount: 10, typed: true })
+    // re-planned (another party): the same offer, its new price; an offer that is gone - the cheapest again
+    const repriced: TripAnswer = { ...withOffers, stops: [{ ...withOffers.stops[0], offers: [offer('a', 47), offer('b', 80)] }, trip.stops[1]] }
+    expect(nightlyPrice(repriced.stops[0], { ...NO_CHOICES, stays: { praha: 'b' } })?.amount).toBe(80)
+    expect(nightlyPrice(repriced.stops[0], { ...NO_CHOICES, stays: { praha: 'gone' } })?.amount).toBe(47)
+  })
+
   it('ignores a price that is not a number, and a fare that is gone', () => {
-    const b = tripBudget(trip, { fares: { 1: 'gone|train|x|1' }, nightly: { praha: Number.NaN, wien: -5 }, daily: -10 }, 1)
+    const b = tripBudget(trip, { ...NO_CHOICES, fares: { 1: 'gone|train|x|1' }, nightly: { praha: Number.NaN, wien: -5 }, daily: -10 }, 1)
     expect(b.tickets).toBe(48.77)
     expect(b.citiesWithoutPrice).toEqual(['praha', 'wien'])
     expect(b.spending).toBe(0)

@@ -89,6 +89,7 @@ export function parseSaved(raw: string | null, today: string): Saved {
   const choices: BudgetChoices = {
     fares: strings(c.fares),
     nightly: numbers(c.nightly),
+    stays: strings(c.stays),
     daily: typeof c.daily === 'number' && Number.isFinite(c.daily) && c.daily >= 0 ? c.daily : 0,
   }
   return { draft, choices }
@@ -127,6 +128,7 @@ export function choicesFor(trip: TripAnswer, c: BudgetChoices): BudgetChoices {
   return {
     fares: Object.fromEntries(Object.entries(c.fares).filter(([i]) => Number(i) < trip.legs.length)),
     nightly: Object.fromEntries(Object.entries(c.nightly).filter(([id]) => cities.has(id))),
+    stays: Object.fromEntries(Object.entries(c.stays).filter(([id]) => cities.has(id))),
     daily: c.daily,
   }
 }

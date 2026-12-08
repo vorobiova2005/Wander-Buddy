@@ -129,6 +129,10 @@ export const europeTrip: TripAnswer = {
       leave: '2026-12-15',
       nights: 1,
       stays: [],
+      offers: [
+        { id: 'hostelworld:1', name: 'Wombat\'s City Hostel', kind: 'hostel', distanceKm: 1.2, lat: 48.197, lon: 16.36, pricePerNight: { amount: 22.5, currency: 'EUR' }, priceFor: 'dorm', source: 'hostelworld' },
+        { id: 'liteapi:lp9', name: 'Hotel am Naschmarkt', kind: 'hotel', distanceKm: 1.4, lat: 48.198, lon: 16.362, pricePerNight: { amount: 61, currency: 'EUR' }, source: 'liteapi' },
+      ],
       links: [{ site: 'booking', url: 'https://www.booking.com/searchresults.html?ss=Wien%2C+Austria' }],
       places: [{ id: 'otm:w1', name: 'Stephansdom', category: 'architecture', rating: 3, distance: 50, lat: 48.208, lon: 16.373 }],
     },

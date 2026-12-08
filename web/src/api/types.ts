@@ -150,7 +150,19 @@ export type Fare = {
   url: string
 }
 
-export type Stay = Coordinates & { id: string; name: string; kind: 'hostel' | 'hotel' | 'guest_house'; distanceKm: number; address?: string }
+export type Stay = Coordinates & {
+  id: string
+  name: string
+  kind: 'hostel' | 'hotel' | 'guest_house'
+  distanceKm: number
+  address?: string
+  /** A live price for the whole party, one night (an offer); none for a place from OpenStreetMap. */
+  pricePerNight?: { amount: number; currency: string }
+  /** "hostelworld", "liteapi" - where the price is from. */
+  source?: string
+  /** Beds in a dorm or a private room (Hostelworld); none - a room. */
+  priceFor?: 'dorm' | 'private'
+}
 
 export type BookingLink = { site: 'booking' | 'airbnb'; url: string }
 
@@ -166,7 +178,17 @@ export type TripLeg = {
   problem?: 'no_route' | 'route_unavailable'
 }
 
-export type TripStop = { city: City; arrive: string; leave: string; nights: number; stays: Stay[]; links: BookingLink[]; places: Place[] }
+export type TripStop = {
+  city: City
+  arrive: string
+  leave: string
+  nights: number
+  stays: Stay[]
+  /** Live prices for these nights and guests, cheapest first (missing in answers from before them). */
+  offers?: Stay[]
+  links: BookingLink[]
+  places: Place[]
+}
 
 export type TripPlanDay = { date: string; city: string; places: string[]; tip: string }
 

@@ -15,7 +15,7 @@ import { COUNTRY_BOXES, ReachabilityService } from './reachability.js'
 import { VerdictService } from './verdict.js'
 import { createJourneyPlanner, createLocalityResolver, createTransitProvider, type Locality } from './transit/index.js'
 import { createFareSearch } from './prices/index.js'
-import { createStayProvider } from './stays/index.js'
+import { createStayPriceProviders, createStayProvider } from './stays/index.js'
 import { TripService } from './trip.js'
 import { APP_VERSION } from './version.js'
 
@@ -80,6 +80,7 @@ const trips = new TripService({
   planner: createJourneyPlanner(),
   fares: createFareSearch(),
   stays: createStayProvider(),
+  stayPrices: createStayPriceProviders(),
   places,
   ai,
   stats: aiStats,

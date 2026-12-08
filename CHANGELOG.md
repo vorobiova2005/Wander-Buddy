@@ -24,6 +24,10 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
   sign out (also everywhere), password, a new code, deleting the account. Signed in, the progress follows the player:
   a guest's quests move into the account, every tick is saved to it, two devices are merged quest by quest (the later
   change wins - an undo too); signing out clears this browser only once everything is saved.
+- 🛏️ Live prices of places to sleep on Travel Europe: Hostelworld (hostels, 42 popular cities by their ids) and
+  LiteAPI (hotels, an official API; on with `LITEAPI_KEY`) for the trip's nights and travellers - up to 5 offers a
+  city with the price a night for the party ("ліжко в загальній кімнаті" / "окрема кімната"); the budget counts the
+  cheapest until another is picked ("Обрати") or a price is typed. A city no source knows - as before.
 
 ### 🔧 Changed
 - ⚡ The web app is served by **Next.js 16** (a standalone Node server) instead of Vite + nginx: the same screens and

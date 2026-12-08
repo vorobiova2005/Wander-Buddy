@@ -7,7 +7,7 @@ import type { MapPoint } from '../components/TripMap'
 import { CityPicker } from '../components/CityPicker'
 import { Wander } from '../components/Wander'
 import { Button, Card, Chip, LinkButton, ScreenTitle } from '../components/ui'
-import { chosenFare, fareKey, tripBudget, type BudgetChoices } from '../lib/budget'
+import { chosenFare, fareKey, nightlyPrice, tripBudget, type BudgetChoices } from '../lib/budget'
 import { choicesFor, daysOf, LIMITS, maxNights, newStopId, parseSaved, STORE, toRequest, toSuggest, withSuggestion, type Draft, type Saved } from '../lib/europe'
 import { addDays, localTime, shortDay, splitMinutes, todayBerlin } from '../lib/time'
 
@@ -318,7 +318,7 @@ function Trip({ trip, guests, choices, onChoices }: { trip: TripAnswer; guests: 
                   {legs.map((leg) => (
                     <Leg key={`${leg.from.id}-${leg.to.id}`} leg={leg} legIndex={trip.legs.indexOf(leg)} choices={choices} onChoices={onChoices} />
                   ))}
-                  {stop && <Sleep stop={stop} choices={choices} onChoices={onChoices} />}
+                  {stop && <Sleep stop={stop} guests={guests} choices={choices} onChoices={onChoices} />}
                   {d.places.length > 0 && (
                     <ul className="list-disc pl-5 text-[15px] leading-[20px]">
                       {d.places.map((id) => (
@@ -409,13 +409,49 @@ function Leg({ leg, legIndex, choices, onChoices }: { leg: TripLeg; legIndex: nu
   )
 }
 
-function Sleep({ stop, choices, onChoices }: { stop: TripStop; choices: BudgetChoices; onChoices: (c: BudgetChoices) => void }) {
+function Sleep({ stop, guests, choices, onChoices }: { stop: TripStop; guests: number; choices: BudgetChoices; onChoices: (c: BudgetChoices) => void }) {
   const { t } = useTranslation()
   const typed = choices.nightly[stop.city.id]
+  const counted = nightlyPrice(stop, choices)
+  const offers = (stop.offers ?? []).filter((s) => s.pricePerNight?.currency === 'EUR')
+  const sources = [...new Set(offers.map((s) => s.source).filter((s): s is string => Boolean(s)))]
+  // picking an offer drops a typed price (it would win); typing a price is the traveller's own choice
+  const pick = (offerId: string) => {
+    const nightly = { ...choices.nightly }
+    delete nightly[stop.city.id]
+    onChoices({ ...choices, nightly, stays: { ...choices.stays, [stop.city.id]: offerId } })
+  }
   return (
     <div className="space-y-2 rounded-md border-2 border-line p-3">
       <p className="font-semibold">{t('europe.sleep', { city: stop.city.name, count: stop.nights })}</p>
-      {stop.stays.length > 0 && (
+      {offers.length > 0 && (
+        <>
+          <ul className="space-y-1.5 text-[13px] leading-[18px]">
+            {offers.slice(0, 5).map((s) => {
+              const amount = s.pricePerNight?.amount ?? 0
+              const chosen = counted?.offer?.id === s.id
+              return (
+                <li key={s.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-md p-2 ${chosen ? 'bg-primary-soft' : 'bg-surface-alt'}`}>
+                  <span>
+                    <span className="font-semibold">{s.name}</span> · {t(`europe.stay.${s.kind}`)} · {t('europe.km', { km: s.distanceKm })}
+                    <span className="block">
+                      <span className="font-bold">{t('europe.offer.perNight', { price: euro(amount) })}</span>
+                      {s.priceFor && <> · {t(`europe.offer.${s.priceFor}`, { count: guests })}</>}
+                    </span>
+                  </span>
+                  <Button variant="secondary" className="min-h-11 px-4" aria-pressed={chosen} onClick={() => pick(s.id)}>
+                    {chosen ? t('europe.offer.chosen') : t('europe.offer.choose')}
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="text-[12px] text-ink-muted">
+            {t('europe.offer.note', { sources: sources.map((s) => t(`europe.offer.source.${s}`, { defaultValue: s })).join(', ') })}
+          </p>
+        </>
+      )}
+      {offers.length === 0 && stop.stays.length > 0 && (
         <ul className="space-y-0.5 text-[13px] leading-[18px]">
           {stop.stays.slice(0, 5).map((s) => (
             <li key={s.id}>
@@ -439,6 +475,7 @@ function Sleep({ stop, choices, onChoices }: { stop: TripStop; choices: BudgetCh
           min={0}
           step="0.01"
           value={typed ?? ''}
+          placeholder={counted && !counted.typed ? String(counted.amount) : undefined}
           onChange={(e) => {
             const nightly = { ...choices.nightly }
             if (e.target.value === '') delete nightly[stop.city.id]

@@ -634,6 +634,20 @@
       "airbnb": "Prices on Airbnb"
     },
     "nightly": "Price per night in {{city}}, €",
+    "offer": {
+      "perNight": "{{price}} a night",
+      "dorm_one": "a bed in a dorm",
+      "dorm_other": "{{count}} beds in a dorm",
+      "private_one": "a private room",
+      "private_other": "a private room",
+      "choose": "Choose",
+      "chosen": "In the budget",
+      "note": "Live prices for these nights: {{sources}}. The budget counts the cheapest until you choose another or type your own.",
+      "source": {
+        "hostelworld": "Hostelworld",
+        "liteapi": "LiteAPI (hotels)"
+      }
+    },
     "tipPlaces": "Walk these places - they are close to each other.",
     "tipFree": "Free time: a walk, a coffee and some rest.",
     "budget": {

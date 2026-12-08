@@ -19,8 +19,15 @@ export type Stay = Coordinates & {
   distanceKm: number
   /** Street and house number, when known. */
   address?: string
-  /** Only from a source with live prices; OpenStreetMap has none. */
+  /**
+   * Only from a source with live prices (StayPriceProvider); OpenStreetMap has none. For the whole party, one night
+   * (the average over the stay): beds in a dorm times the guests, or one private room.
+   */
   pricePerNight?: Money
+  /** The source of a live price ("hostelworld", "liteapi"); none for OpenStreetMap. */
+  source?: string
+  /** "a bed in a dorm" or "a private room" - what the price is for (Hostelworld); none = a room (LiteAPI). */
+  priceFor?: 'dorm' | 'private'
 }
 
 export type StayQuery = {
@@ -33,4 +40,25 @@ export interface StayProvider {
   readonly name: string
   /** Places to sleep around the point, nearest first; [] when there are none. Throws UpstreamError when broken. */
   near(query: StayQuery): Promise<Stay[]>
+}
+
+/** A city and the nights in it: what a source of live prices is asked. */
+export type PricedStayQuery = {
+  city: Coordinates & { name: string; country: string }
+  /** YYYY-MM-DD, the first night. */
+  checkIn: string
+  /** YYYY-MM-DD, the morning of leaving (after the last night). */
+  checkOut: string
+  guests: number
+  limit: number
+}
+
+/**
+ * A source of live prices of places to sleep (Hostelworld, LiteAPI). Like a FareProvider: one file and a line in
+ * the registry (index.ts); the trip shows every source's offers, cheapest first.
+ */
+export interface StayPriceProvider {
+  readonly name: string
+  /** Offers with `pricePerNight`, cheapest first; [] when the source does not know the city. Throws UpstreamError when broken. */
+  priced(query: PricedStayQuery): Promise<Stay[]>
 }

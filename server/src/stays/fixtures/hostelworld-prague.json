@@ -1,0 +1,156 @@
+{
+ "properties": [
+  {
+   "id": 314630,
+   "name": "Luma Terra Prague Hostel",
+   "type": "HOSTEL",
+   "latitude": 50.0762855,
+   "longitude": 14.4304646,
+   "address1": "Legerova 619/72",
+   "distance": {
+    "value": 1.37,
+    "units": "km"
+   },
+   "lowestPricePerNight": {
+    "value": "19.49",
+    "currency": "EUR"
+   },
+   "lowestDormPricePerNight": {
+    "value": "19.49",
+    "currency": "EUR"
+   },
+   "lowestPrivatePricePerNight": {
+    "value": "71.18",
+    "currency": "EUR"
+   },
+   "overallRating": {
+    "overall": 92,
+    "numberOfRatings": "966"
+   }
+  },
+  {
+   "id": 326941,
+   "name": "Onefam Arbes",
+   "type": "HOSTEL",
+   "latitude": 50.0761343,
+   "longitude": 14.4045979,
+   "address1": "Arbesovo nám. 258/6",
+   "distance": {
+    "value": 1.59,
+    "units": "km"
+   },
+   "lowestPricePerNight": {
+    "value": "20.12",
+    "currency": "EUR"
+   },
+   "lowestDormPricePerNight": {
+    "value": "20.12",
+    "currency": "EUR"
+   },
+   "lowestPrivatePricePerNight": {
+    "value": "80.47",
+    "currency": "EUR"
+   },
+   "overallRating": {
+    "overall": 96,
+    "numberOfRatings": "1323"
+   }
+  },
+  {
+   "id": 14982,
+   "name": "Czech Inn",
+   "type": "HOSTEL",
+   "latitude": 50.0718487,
+   "longitude": 14.4464123,
+   "address1": "Francouzska 76",
+   "distance": {
+    "value": 2.5,
+    "units": "km"
+   },
+   "lowestPricePerNight": {
+    "value": "11.77",
+    "currency": "EUR"
+   },
+   "lowestDormPricePerNight": {
+    "value": "11.77",
+    "currency": "EUR"
+   },
+   "lowestPrivatePricePerNight": {
+    "value": "46.58",
+    "currency": "EUR"
+   },
+   "overallRating": {
+    "overall": 87,
+    "numberOfRatings": "11286"
+   }
+  },
+  {
+   "id": 5007,
+   "name": "Hostel ELF",
+   "type": "HOSTEL",
+   "latitude": 50.0869722,
+   "longitude": 14.4457822,
+   "address1": "Husitska 11, 130 00 Prague 3",
+   "distance": {
+    "value": 1.85,
+    "units": "km"
+   },
+   "lowestPricePerNight": {
+    "value": "21.82",
+    "currency": "EUR"
+   },
+   "lowestDormPricePerNight": {
+    "value": "21.82",
+    "currency": "EUR"
+   },
+   "lowestPrivatePricePerNight": {
+    "value": "64.71",
+    "currency": "EUR"
+   },
+   "overallRating": {
+    "overall": 90,
+    "numberOfRatings": "4975"
+   }
+  },
+  {
+   "id": 315964,
+   "name": "Minimino hotel",
+   "type": "HOTEL",
+   "latitude": 50.1066131,
+   "longitude": 14.4358294,
+   "address1": "U Vystaviste 1",
+   "distance": {
+    "value": 2.5,
+    "units": "km"
+   },
+   "lowestPricePerNight": {
+    "value": "51.00",
+    "currency": "EUR"
+   },
+   "lowestDormPricePerNight": null,
+   "lowestPrivatePricePerNight": {
+    "value": "51.00",
+    "currency": "EUR"
+   },
+   "overallRating": null
+  }
+ ],
+ "location": {
+  "city": {
+   "id": 19,
+   "name": "Prague",
+   "idCountry": 56,
+   "country": "Czech Republic"
+  },
+  "region": {
+   "id": "484",
+   "name": "Prague 7"
+  }
+ },
+ "pagination": {
+  "next": "",
+  "prev": "",
+  "numberOfPages": 1,
+  "totalNumberOfItems": 50
+ }
+}

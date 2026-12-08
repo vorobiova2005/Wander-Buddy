@@ -10,14 +10,14 @@ describe('parseSaved', () => {
       const { draft, choices } = parseSaved(raw, today)
       expect(draft.stops).toHaveLength(1)
       expect(draft.start).toBe('2026-12-09')
-      expect(choices).toEqual({ fares: {}, nightly: {}, daily: 0 })
+      expect(choices).toEqual({ fares: {}, nightly: {}, stays: {}, daily: 0 })
     }
   })
 
   it('keeps a good draft, gives old stops an id, moves a past start, drops broken prices', () => {
     const raw = JSON.stringify({
       draft: { home: cities.fulda, stops: [{ city: cities.praha, nights: 2 }, { city: { name: 'x' }, nights: 1 }], start: '2026-11-01', returnHome: false, guests: 2 },
-      choices: { fares: { 0: 'flixbus|bus|t|35.87' }, nightly: { praha: 25, wien: 'a lot', x: -1 }, daily: 'many' },
+      choices: { fares: { 0: 'flixbus|bus|t|35.87' }, nightly: { praha: 25, wien: 'a lot', x: -1 }, stays: { wien: 'hostelworld:1', praha: 7 }, daily: 'many' },
     })
     const { draft, choices } = parseSaved(raw, today)
     expect(draft.home?.name).toBe('Fulda')
@@ -25,7 +25,7 @@ describe('parseSaved', () => {
     expect(draft.stops.every((s) => s.id.length > 0)).toBe(true)
     expect(draft.start).toBe('2026-12-09')
     expect(draft).toMatchObject({ returnHome: false, guests: 2 })
-    expect(choices).toEqual({ fares: { 0: 'flixbus|bus|t|35.87' }, nightly: { praha: 25 }, daily: 0 })
+    expect(choices).toEqual({ fares: { 0: 'flixbus|bus|t|35.87' }, nightly: { praha: 25 }, stays: { wien: 'hostelworld:1' }, daily: 0 })
   })
 })
 
@@ -76,7 +76,7 @@ describe('the form rules', () => {
   })
 
   it('keeps only the choices of the trip on screen', () => {
-    const c = { fares: { 0: 'a', 7: 'b' }, nightly: { [cities.praha.id]: 25, 'node/elsewhere': 40 }, daily: 15 }
-    expect(choicesFor(europeTrip, c)).toEqual({ fares: { 0: 'a' }, nightly: { [cities.praha.id]: 25 }, daily: 15 })
+    const c = { fares: { 0: 'a', 7: 'b' }, nightly: { [cities.praha.id]: 25, 'node/elsewhere': 40 }, stays: { [cities.wien.id]: 'x', 'node/elsewhere': 'y' }, daily: 15 }
+    expect(choicesFor(europeTrip, c)).toEqual({ fares: { 0: 'a' }, nightly: { [cities.praha.id]: 25 }, stays: { [cities.wien.id]: 'x' }, daily: 15 })
   })
 })

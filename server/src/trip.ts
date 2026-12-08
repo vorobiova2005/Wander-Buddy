@@ -6,7 +6,7 @@ import type { Place, PlacesProvider } from './enrichment/types.js'
 import type { FareAttempt, FareSearch } from './prices/index.js'
 import type { Fare } from './prices/types.js'
 import { distanceKm } from './prices/http.js'
-import { bookingLinks, type BookingLink, type Stay, type StayProvider } from './stays/index.js'
+import { bookingLinks, type BookingLink, type Stay, type StayPriceProvider, type StayProvider } from './stays/index.js'
 import { suggestTrip, type SuggestRequest, type Suggestion } from './suggest/index.js'
 import { addDays, zonedTimeToUtc, zoneOf } from './time.js'
 import type { City, Journey, JourneyPlanner } from './transit/types.js'
@@ -39,6 +39,8 @@ export const PER_DAY = { stay: 4, travel: 2 }
 const PLACES_PER_CITY = 12
 const PLACES_RADIUS_M = 3000
 const STAYS = { radiusKm: 3, limit: 20 }
+/** Live prices: the cheapest of each source, and of all together on the screen. */
+const OFFERS = { perSource: 10, total: 8 }
 /** Journeys are looked for from this local time on the travel day. */
 const TRAVEL_FROM = '07:00'
 
@@ -85,6 +87,8 @@ export type TripStop = {
   leave: string
   nights: number
   stays: Stay[]
+  /** Live prices for these nights and guests (Hostelworld, LiteAPI), cheapest first; [] when no source knows the city. */
+  offers: Stay[]
   links: BookingLink[]
   places: Place[]
 }
@@ -227,6 +231,8 @@ type Deps = {
   planner: JourneyPlanner
   fares: FareSearch
   stays: StayProvider
+  /** Sources of live prices of places to sleep; none - the traveller types the price (as before). */
+  stayPrices?: StayPriceProvider[]
   places: PlacesProvider | null
   ai: AiProvider | null
   stats?: AiStatsRecorder
@@ -242,6 +248,7 @@ export class TripService {
   private readonly inflight = new Map<string, Promise<TripAnswer>>()
   private readonly journeysCache: TtlCache<Journey[]>
   private readonly staysCache: TtlCache<Stay[]>
+  private readonly offersCache: TtlCache<Stay[]>
   private readonly placesCache: TtlCache<Place[]>
   private readonly citiesCache: TtlCache<City[]>
   private readonly trips: RateLimiter
@@ -252,6 +259,8 @@ export class TripService {
     this.answers = new TtlCache(30 * 60_000, 200, now)
     this.journeysCache = new TtlCache(6 * 3600_000, 500, now)
     this.staysCache = new TtlCache(7 * 24 * 3600_000, 500, now)
+    // prices move: a few hours, per city, dates and party
+    this.offersCache = new TtlCache(3 * 3600_000, 500, now)
     this.placesCache = new TtlCache(24 * 3600_000, 500, now)
     this.citiesCache = new TtlCache(24 * 3600_000, 1000, now)
     this.trips = new RateLimiter(deps.tripsPerMinute ?? 10, 60_000, now)
@@ -323,11 +332,16 @@ export class TripService {
       Promise.all(legsOf(req).map((l) => this.leg(l))),
       Promise.all(
         schedule(req).map(async (s) => {
-          const [foundStays, foundPlaces] = await Promise.all([this.staysNear(s.city), this.placesNear(s.city)])
+          const [foundStays, foundPlaces, found] = await Promise.all([
+            this.staysNear(s.city),
+            this.placesNear(s.city),
+            this.offersFor({ city: s.city, checkIn: s.arrive, checkOut: s.leave, guests: req.guests }),
+          ])
           const stays = orNone(foundStays)
           const places = orNone(foundPlaces)
+          if (found.failed) degraded = true
           const links = bookingLinks({ city: s.city.name, country: s.city.country, checkIn: s.arrive, checkOut: s.leave, guests: req.guests })
-          return { ...s, stays, places, links }
+          return { ...s, stays, offers: found.offers, places, links }
         }),
       ),
     ])
@@ -363,6 +377,35 @@ export class TripService {
       fareAttempts: fares.attempts,
       ...(journeys === null ? { problem: 'route_unavailable' as const } : journeys.length === 0 ? { problem: 'no_route' as const } : {}),
     }
+  }
+
+  /**
+   * Live prices from every source at once, cheapest first. A source that fails is left out (and the answer is kept
+   * briefly - `failed`); its offers are not remembered, the others' are.
+   */
+  private async offersFor(q: { city: City; checkIn: string; checkOut: string; guests: number }): Promise<{ offers: Stay[]; failed: boolean }> {
+    const sources = this.deps.stayPrices ?? []
+    if (sources.length === 0 || q.checkOut <= q.checkIn) return { offers: [], failed: false }
+    const key = `${cityKey(q.city)}|${q.checkIn}|${q.checkOut}|${q.guests}`
+    let failed = false
+    const found = await Promise.all(
+      sources.map(async (source) => {
+        const k = `${source.name}|${key}`
+        const hit = this.offersCache.get(k)
+        if (hit) return hit
+        try {
+          const offers = await source.priced({ ...q, limit: OFFERS.perSource })
+          this.offersCache.set(k, offers)
+          return offers
+        } catch (err) {
+          failed = true
+          console.warn(`trip: ${source.name} prices in ${q.city.name}: ${(err as Error).message}`)
+          return []
+        }
+      }),
+    )
+    const offers = found.flat().sort((a, b) => (a.pricePerNight?.amount ?? 0) - (b.pricePerNight?.amount ?? 0))
+    return { offers: offers.slice(0, OFFERS.total), failed }
   }
 
   /** null - the source failed (not remembered). */

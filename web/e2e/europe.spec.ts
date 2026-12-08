@@ -52,10 +52,18 @@ test('travel Europe: pick cities, get the days, the budget follows the choices a
   await expect(days.getByText('Karlův most')).toBeVisible()
   await expect(days.getByRole('link', { name: 'Ціни на Booking' }).first()).toHaveAttribute('href', /booking\.com/)
 
-  // Budget: the cheapest fare of each leg until another is chosen; Wien → Fulda has no price.
+  // Budget: the cheapest fare of each leg until another is chosen; Wien → Fulda has no price. Wien's night - the
+  // cheapest live offer (22,50 €) until another is chosen; Praha has none - its price is to be typed.
   const budget = page.getByRole('region', { name: 'Бюджет' })
-  await expect(budget.getByText('48,77 €')).toHaveCount(2) // tickets and total
+  await expect(budget.getByText('48,77 €')).toBeVisible()
+  await expect(budget.getByText('71,27 €')).toBeVisible() // 48.77 + 22.50
   await expect(budget.getByText('Wien → Fulda: без ціни')).toBeVisible()
+  await expect(budget.getByText('Praha: впиши ціну житла')).toBeVisible()
+  await expect(days.getByText('22,50 € за ніч')).toBeVisible()
+  await expect(days.getByText('ліжко в загальній кімнаті')).toBeVisible()
+  await expect(days.getByRole('button', { name: 'У бюджеті' })).toHaveAttribute('aria-pressed', 'true')
+  await days.getByRole('button', { name: 'Обрати' }).click() // the hotel, 61 €
+  await expect(budget.getByText('109,77 €')).toBeVisible()
   await days.getByLabel(/Автобус · FlixBus · від 15,88/).check()
   await page.getByLabel('Ціна за ніч: Praha, €').fill('25')
   await page.getByLabel('Ціна за ніч: Wien, €').fill('30')
