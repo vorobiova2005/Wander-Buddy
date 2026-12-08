@@ -121,6 +121,7 @@ export const europeTrip: TripAnswer = {
       places: [
         { id: 'otm:p1', name: 'Karlův most', category: 'architecture', rating: 3, distance: 600, lat: 50.086, lon: 14.411 },
         { id: 'otm:p2', name: 'Pražský orloj', category: 'historic', rating: 3, distance: 100, lat: 50.087, lon: 14.42 },
+        { id: 'otm:p3', name: 'Vyšehrad', category: 'historic', rating: 2, distance: 3000, lat: 50.064, lon: 14.418 },
       ],
     },
     {

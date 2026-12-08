@@ -52,6 +52,13 @@ test('travel Europe: pick cities, get the days, the budget follows the choices a
   await expect(days.getByText('Karlův most')).toBeVisible()
   await expect(days.getByRole('link', { name: 'Karlův most на Google Maps' })).toHaveAttribute('href', /google\.com\/maps\/search\/\?api=1&query=/)
   await expect(days.getByRole('link', { name: 'Praha на Google Maps' }).first()).toBeVisible()
+  // more places on day 2 (Vyšehrad - the one Praha has left), then fewer again
+  const day2 = days.getByRole('listitem').filter({ has: page.getByRole('heading', { name: /^День 2/ }) })
+  await day2.getByRole('button', { name: '+ Ще місце' }).click()
+  await expect(day2.getByText('Vyšehrad')).toBeVisible()
+  await expect(day2.getByRole('button', { name: '+ Ще місце' })).toBeDisabled()
+  await day2.getByRole('button', { name: '− Менше місць' }).click()
+  await expect(day2.getByText('Vyšehrad')).toHaveCount(0)
   await expect(days.getByRole('link', { name: 'Ціни на Booking' }).first()).toHaveAttribute('href', /booking\.com/)
 
   // Budget: the cheapest fare of each leg until another is chosen; Wien → Fulda has no price. Wien's night - the

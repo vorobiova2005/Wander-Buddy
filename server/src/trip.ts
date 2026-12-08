@@ -32,9 +32,20 @@ export const TRIP_LIMITS = {
   /** How far ahead a trip may start: timetables and prices are rarely known further. */
   aheadDays: 180,
   guests: { min: 1, max: 6 },
+  /** Hours a day the traveller wants to walk around (D14d); 6 - the four places a day of before. */
+  hours: { min: 2, max: 10, default: 6 },
 }
-/** Places a day may hold: fewer on a day spent partly on a train. */
-export const PER_DAY = { stay: 4, travel: 2 }
+/** The most places a day may hold (10 hours of walking). */
+export const MAX_PER_DAY = 7
+
+/**
+ * Places a day may hold for the hours a day the traveller wants to walk: about an hour and a half a place (the place
+ * and the way to the next one) - 2 h → 1, 6 h → 4, 10 h → 7; half of it on a day spent partly on a train.
+ */
+export function placesPerDay(hours: number = TRIP_LIMITS.hours.default): { stay: number; travel: number } {
+  const stay = Math.min(MAX_PER_DAY, Math.max(1, Math.round(hours / 1.5)))
+  return { stay, travel: Math.max(1, Math.floor(stay / 2)) }
+}
 /** Candidate places per city given to the AI (and to our plan). */
 const PLACES_PER_CITY = 12
 const PLACES_RADIUS_M = 3000
@@ -62,6 +73,8 @@ export const TripRequestSchema = z.object({
   start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   returnHome: z.boolean(),
   guests: z.number().int(),
+  /** Hours a day to walk around; none - TRIP_LIMITS.hours.default. */
+  hours: z.number().int().optional(),
 })
 export type TripRequest = z.infer<typeof TripRequestSchema>
 export type TripStopInput = TripRequest['stops'][number]
@@ -101,7 +114,7 @@ export const TripPlanSchema = z.object({
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         /** The id of the city the traveller is in that day (on a travel day - the one they arrive in). */
         city: z.string().min(1).max(60),
-        places: z.array(z.string().min(1).max(60)).max(PER_DAY.stay),
+        places: z.array(z.string().min(1).max(60)).max(MAX_PER_DAY),
         /** The day as a quest step: one short, practical line. */
         tip: text(220),
       }),
@@ -141,18 +154,21 @@ export function legsOf(req: TripRequest): { from: City; to: City; date: string }
 }
 
 /** Each day of the trip with the city it belongs to and whether it is (partly) a travel day. */
-export type TripDayFrame = { date: string; city: string; travel: boolean }
+/** A day of the trip: its date, its city, whether a journey takes part of it, and the most places it may hold. */
+export type TripDayFrame = { date: string; city: string; travel: boolean; max: number }
 
 export function tripDays(req: TripRequest): TripDayFrame[] {
   const stops = schedule(req)
   const travelDays = new Set(legsOf(req).map((l) => l.date))
+  const per = placesPerDay(req.hours)
+  const frame = (date: string, city: string, travel: boolean): TripDayFrame => ({ date, city, travel, max: travel ? per.travel : per.stay })
   const days: TripDayFrame[] = []
   for (const s of stops) {
-    for (let d = s.arrive; d < s.leave; d = addDays(d, 1)) days.push({ date: d, city: s.city.id, travel: travelDays.has(d) })
+    for (let d = s.arrive; d < s.leave; d = addDays(d, 1)) days.push(frame(d, s.city.id, travelDays.has(d)))
   }
   // The day of leaving the last city: still a morning there, then the journey home (or onwards).
   const last = stops[stops.length - 1]
-  days.push({ date: last.leave, city: last.city.id, travel: true })
+  days.push(frame(last.leave, last.city.id, true))
   return days
 }
 
@@ -166,6 +182,10 @@ export function requestProblem(req: TripRequest, today: string): string | null {
   if (req.stops.reduce((n, s) => n + s.nights, 0) > totalNights) return `at most ${totalNights} nights in all`
   if (req.start < today || req.start > addDays(today, aheadDays)) return `the trip starts between today and ${aheadDays} days ahead`
   if (!Number.isInteger(req.guests) || req.guests < guests.min || req.guests > guests.max) return `${guests.min}-${guests.max} travellers`
+  const { hours } = TRIP_LIMITS
+  if (req.hours !== undefined && (!Number.isInteger(req.hours) || req.hours < hours.min || req.hours > hours.max)) {
+    return `${hours.min}-${hours.max} hours a day`
+  }
   const ids = [req.home.id, ...req.stops.map((s) => s.city.id)]
   for (let i = 1; i < ids.length; i++) if (ids[i] === ids[i - 1]) return 'two cities in a row are the same'
   // the journey home would go nowhere
@@ -184,7 +204,7 @@ export function checkPlan(plan: TripPlan, frames: TripDayFrame[], placesOf: Map<
     if (day.date !== frame.date) problems.push(`day ${i + 1} must be ${frame.date}, not ${day.date}: days of the trip in order`)
     if (day.city !== frame.city) problems.push(`on ${frame.date} the traveller is in city "${frame.city}", not "${day.city}"`)
     const own = new Set((placesOf.get(frame.city) ?? []).map((p) => p.id))
-    const cap = frame.travel ? PER_DAY.travel : PER_DAY.stay
+    const cap = frame.max
     if (day.places.length > cap) problems.push(`${frame.date} is ${frame.travel ? 'a travel day' : 'a day'}: at most ${cap} places`)
     for (const id of day.places) {
       if (!own.has(id)) problems.push(`place "${id}" on ${frame.date} is not a place of city "${frame.city}"`)
@@ -217,9 +237,10 @@ export function rulesPlan(frames: TripDayFrame[], placesOf: Map<string, Place[]>
   const queue = new Map([...placesOf].map(([city, places]) => [city, [...places].sort((a, b) => b.rating - a.rating || a.distance - b.distance)]))
   const days = frames.map((f) => ({ date: f.date, city: f.city, places: [] as string[], tip: '' }))
   // round by round, so the best places spread over the days instead of filling the first one
-  for (let round = 0; round < PER_DAY.stay; round++) {
+  const rounds = Math.max(0, ...frames.map((f) => f.max))
+  for (let round = 0; round < rounds; round++) {
     frames.forEach((f, i) => {
-      if (round >= (f.travel ? PER_DAY.travel : PER_DAY.stay)) return
+      if (round >= f.max) return
       const next = queue.get(f.city)?.shift()
       if (next) days[i].places.push(next.id)
     })
@@ -537,10 +558,10 @@ function tripMessages(frames: TripDayFrame[], stops: TripStop[], lang: Lang): Ch
         // Each day carries its own limit: with the limits only as a rule below, half of the first answers put
         // 3 places on the arrival day (D10 sample, 02.12.2026).
         `The days are fixed: ${frames
-          .map((f) => `${f.date} in city "${f.city}" - ${f.travel ? `travel day, at most ${PER_DAY.travel}` : `at most ${PER_DAY.stay}`} places`)
+          .map((f) => `${f.date} in city "${f.city}" - ${f.travel ? 'travel day, ' : ''}at most ${f.max} places`)
           .join('; ')}.`,
         'Rules: one entry per day, in this order, with exactly that date and city id; on each day only places of that day\'s city, by their ids;',
-        `no place twice in the whole trip; at most ${PER_DAY.stay} places on a day, ${PER_DAY.travel} on a travel day; better places (higher rating) first, near ones together.`,
+        'no place twice in the whole trip; no day over its own limit above (the traveller chose how long to walk); better places (higher rating) first, near ones together.',
         'For each day write one short practical tip, like a quest step; for the whole trip one cheerful line of Wander, the companion -',
         lang === 'uk'
           ? 'in Ukrainian, addressing the student informally as «ти» (never «Ви») and without words that show a gender (not «готовий/готова»); never the letters ё, ы, э, ъ; names of places as given.'

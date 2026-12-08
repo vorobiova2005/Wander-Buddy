@@ -230,4 +230,6 @@ export type TripRequest = {
   start: string
   returnHome: boolean
   guests: number
+  /** Hours a day to walk around (2-10): the server gives each day as many places (D14d). */
+  hours?: number
 }

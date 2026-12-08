@@ -1,3 +1,4 @@
+import { daysFor } from './days'
 import type { City, SuggestRequest, Suggestion, TripAnswer, TripRequest } from '../api/types'
 import { NO_CHOICES, type BudgetChoices } from './budget'
 import { addDays } from './time'
@@ -6,7 +7,7 @@ import { addDays } from './time'
  * The "Travel Europe" form as it is kept in this browser (localStorage), and its rules - the server's limits
  * (server/src/trip.ts TRIP_LIMITS), so a trip the server would refuse is not sent.
  */
-export const LIMITS = { stops: 4, nights: 7, totalNights: 14, guests: 6, aheadDays: 180, days: { min: 2, max: 15 }, countries: 4 }
+export const LIMITS = { stops: 4, nights: 7, totalNights: 14, guests: 6, aheadDays: 180, days: { min: 2, max: 15 }, countries: 4, hours: { min: 2, max: 10, default: 6 } }
 export const STORE = 'wb.europe.v1'
 
 export type DraftStop = { id: string; city: City | null; nights: number }
@@ -16,6 +17,8 @@ export type Draft = {
   start: string
   returnHome: boolean
   guests: number
+  /** Hours a day to walk around: more hours - more places a day. */
+  hours: number
   /** For "suggest a route": how many days (2 by default) ... */
   days: number
   /** ... in which countries (ISO; may be empty) ... */
@@ -36,6 +39,7 @@ export const emptyDraft = (today: string): Draft => ({
   start: addDays(today, 7),
   returnHome: true,
   guests: 1,
+  hours: LIMITS.hours.default,
   days: 2,
   countries: [],
   countryCount: 1,
@@ -77,6 +81,7 @@ export function parseSaved(raw: string | null, today: string): Saved {
     start,
     returnHome: d.returnHome !== false,
     guests: isInt(d.guests, 1, LIMITS.guests) ? d.guests : 1,
+    hours: isInt(d.hours, LIMITS.hours.min, LIMITS.hours.max) ? d.hours : LIMITS.hours.default,
     // a draft from before "suggest a route" has no days: its nights tell them
     days: isInt(d.days, LIMITS.days.min, LIMITS.days.max) ? d.days : daysOf(stops),
     countries: Array.isArray(d.countries) ? d.countries.filter((c): c is string => typeof c === 'string' && /^[A-Z]{2}$/.test(c)).slice(0, LIMITS.countries) : [],
@@ -86,10 +91,16 @@ export function parseSaved(raw: string | null, today: string): Saved {
   const numbers = (o: unknown) =>
     Object.fromEntries(Object.entries(isObject(o) ? o : {}).filter((e): e is [string, number] => typeof e[1] === 'number' && Number.isFinite(e[1]) && e[1] >= 0))
   const strings = (o: unknown) => Object.fromEntries(Object.entries(isObject(o) ? o : {}).filter((e): e is [string, string] => typeof e[1] === 'string'))
+  const days = Object.fromEntries(
+    Object.entries(isObject(c.days) ? c.days : {}).filter(
+      (e): e is [string, string[]] => DATE.test(e[0]) && Array.isArray(e[1]) && e[1].every((id) => typeof id === 'string'),
+    ),
+  )
   const choices: BudgetChoices = {
     fares: strings(c.fares),
     nightly: numbers(c.nightly),
     stays: strings(c.stays),
+    ...(Object.keys(days).length > 0 ? { days } : {}),
     daily: typeof c.daily === 'number' && Number.isFinite(c.daily) && c.daily >= 0 ? c.daily : 0,
   }
   return { draft, choices }
@@ -98,7 +109,7 @@ export function parseSaved(raw: string | null, today: string): Saved {
 /** The request for the server, or null while a city is missing. */
 export function toRequest(d: Draft): TripRequest | null {
   if (!d.home || d.stops.some((s) => !s.city)) return null
-  return { home: d.home, stops: d.stops.map((s) => ({ city: s.city as City, nights: s.nights })), start: d.start, returnHome: d.returnHome, guests: d.guests }
+  return { home: d.home, stops: d.stops.map((s) => ({ city: s.city as City, nights: s.nights })), start: d.start, returnHome: d.returnHome, guests: d.guests, hours: d.hours }
 }
 
 /** What "suggest a route" sends: the wishes and the stops as they are (a city put in is kept, an empty one is filled). */
@@ -129,6 +140,7 @@ export function choicesFor(trip: TripAnswer, c: BudgetChoices): BudgetChoices {
     fares: Object.fromEntries(Object.entries(c.fares).filter(([i]) => Number(i) < trip.legs.length)),
     nightly: Object.fromEntries(Object.entries(c.nightly).filter(([id]) => cities.has(id))),
     stays: Object.fromEntries(Object.entries(c.stays).filter(([id]) => cities.has(id))),
+    ...(c.days ? { days: daysFor(trip, c.days) } : {}),
     daily: c.daily,
   }
 }

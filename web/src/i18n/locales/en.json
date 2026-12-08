@@ -603,6 +603,9 @@
       "found_other": "{{count}} cities found",
       "start": "First day",
       "guests": "Travellers",
+      "hours": "Hours a day to walk around",
+      "hoursValue_one": "{{count}} hour",
+      "hoursValue_other": "{{count}} hours",
       "returnHome": "Come back home at the end",
       "submit": "Plan the trip"
     },
@@ -658,6 +661,10 @@
         "hostelworld": "Hostelworld",
         "liteapi": "LiteAPI (hotels)"
       }
+    },
+    "places": {
+      "more": "+ One more place",
+      "fewer": "− Fewer places"
     },
     "tipPlaces": "Walk these places - they are close to each other.",
     "tipFree": "Free time: a walk, a coffee and some rest.",

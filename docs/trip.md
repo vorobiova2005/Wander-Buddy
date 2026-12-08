@@ -19,6 +19,9 @@ or ours. Code: `server/src/trip.ts` (rules - pure functions; tests in `trip.test
 
 Limits (`TRIP_LIMITS`): 1-4 cities, 1-7 nights each, 14 nights in all, a start from today to 180 days ahead,
 1-6 travellers, never the same city twice in a row (with `returnHome`, the last city is not home either).
+`hours` (optional, 2-10, default 6) - how long a day the traveller wants to walk around: a day holds
+`placesPerDay(hours)` places - about 1.5 h a place with the way to the next (2 h → 1, 6 h → 4, 10 h → 7), half of it
+on a travel day; the AI's plan and ours keep each day's own limit (`TripDayFrame.max`).
 
 Answer: `legs` (from, to, date, `journeys`, `fares`, `fareAttempts`, `problem?` = `no_route` / `route_unavailable`),
 `stops` (city, arrive, leave, nights, `stays`, `offers` - live prices, `links`, `places`), `plan` (`days[]` of `{date, city, places, tip}`,
@@ -100,7 +103,8 @@ budget, then the days: each journey of the day (3 journeys, the cheapest ticket 
 on an arrival day the places to sleep - up to 5 live offers, cheapest first, with the price a night for the party
 ("ліжко в загальній кімнаті" / "окрема кімната"), "Обрати" puts one into the budget; without offers the 5 nearest from
 OpenStreetMap - Booking and Airbnb with the dates and a field for the price per night, the
-day's places and the tip (ours when the AI's plan is not there). The form, the chosen fares and typed prices stay in
+day's places ("На мапі ↗" each; "+ Ще місце" adds the best place of the city not on any day, "− Менше місць"
+takes the last one off - `web/src/lib/days.ts`, kept in the browser) and the tip (ours when the AI's plan is not there). The form, the chosen fares and typed prices stay in
 the browser (`wb.europe.v1`); e2e: `web/e2e/europe.spec.ts`.
 
 ## Caching and limits

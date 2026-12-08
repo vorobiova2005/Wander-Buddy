@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import type { City, Fare, Journey, TripAnswer, TripLeg, TripStop } from '../api/types'
 import { MapLink } from '../components/MapLink'
+import { dayPlaces, fewerPlaces, morePlaces, nextPlace } from '../lib/days'
 import { TripMap } from '../components/LazyTripMap'
 import type { MapPoint } from '../components/TripMap'
 import { CityPicker } from '../components/CityPicker'
@@ -154,6 +155,16 @@ function TripForm({ draft, onChange, onSubmit, busy, ready }: { draft: Draft; on
               {Array.from({ length: LIMITS.guests }, (_, n) => n + 1).map((n) => (
                 <option key={n} value={n}>
                   {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block space-y-1 sm:col-span-2">
+            <span className="label block">{t('europe.form.hours')}</span>
+            <select value={draft.hours} onChange={(e) => set({ hours: Number(e.target.value) })} className={field}>
+              {Array.from({ length: (LIMITS.hours.max - LIMITS.hours.min) / 2 + 1 }, (_, n) => LIMITS.hours.min + n * 2).map((h) => (
+                <option key={h} value={h}>
+                  {t('europe.form.hoursValue', { count: h })}
                 </option>
               ))}
             </select>
@@ -324,9 +335,9 @@ function Trip({ trip, guests, choices, onChoices }: { trip: TripAnswer; guests: 
                     <Leg key={`${leg.from.id}-${leg.to.id}`} leg={leg} legIndex={trip.legs.indexOf(leg)} choices={choices} onChoices={onChoices} />
                   ))}
                   {stop && <Sleep stop={stop} guests={guests} choices={choices} onChoices={onChoices} />}
-                  {d.places.length > 0 && (
+                  {dayPlaces(trip, choices, d.date).length > 0 && (
                     <ul className="list-disc pl-5 text-[15px] leading-[20px]">
-                      {d.places.map((id) => {
+                      {dayPlaces(trip, choices, d.date).map((id) => {
                         const place = placeOf.get(id)
                         return (
                           <li key={id}>
@@ -342,6 +353,14 @@ function Trip({ trip, guests, choices, onChoices }: { trip: TripAnswer; guests: 
                       })}
                     </ul>
                   )}
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" className="min-h-11 px-4" disabled={!nextPlace(trip, choices, d.date)} onClick={() => onChoices(morePlaces(trip, choices, d.date))}>
+                      {t('europe.places.more')}
+                    </Button>
+                    <Button variant="secondary" className="min-h-11 px-4" disabled={dayPlaces(trip, choices, d.date).length === 0} onClick={() => onChoices(fewerPlaces(trip, choices, d.date))}>
+                      {t('europe.places.fewer')}
+                    </Button>
+                  </div>
                   <p className="text-[13px] leading-[18px] text-ink-muted">{d.tip || t(d.places.length ? 'europe.tipPlaces' : 'europe.tipFree')}</p>
                 </Card>
               </li>

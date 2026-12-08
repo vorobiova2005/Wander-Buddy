@@ -73,6 +73,9 @@ describe('the form rules', () => {
     const { draft } = parseSaved(null, today)
     expect(toRequest(draft)).toBeNull()
     expect(toRequest({ ...draft, home: cities.fulda, stops: [{ id: 'a', city: cities.praha, nights: 2 }] })?.stops[0].city.name).toBe('Praha')
+    // the hours to walk go along (6 by default); a saved draft from before them gets the default
+    expect(toRequest({ ...draft, hours: 8, home: cities.fulda, stops: [{ id: 'a', city: cities.praha, nights: 2 }] })?.hours).toBe(8)
+    expect(parseSaved(JSON.stringify({ draft: { ...draft, hours: undefined } }), '2026-12-02').draft.hours).toBe(6)
   })
 
   it('keeps only the choices of the trip on screen', () => {

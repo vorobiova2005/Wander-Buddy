@@ -28,6 +28,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
   LiteAPI (hotels, an official API; on with `LITEAPI_KEY`) for the trip's nights and travellers - up to 5 offers a
   city with the price a night for the party ("ліжко в загальній кімнаті" / "окрема кімната"); the budget counts the
   cheapest until another is picked ("Обрати") or a price is typed. A city no source knows - as before.
+- 🚶 Travel Europe asks how many hours a day to walk around (2-10, 6 by default): each day gets as many places
+  (about 1.5 h a place, half on a travel day); every day has "+ Ще місце" / "− Менше місць".
 - 🗺️ "На мапі ↗" at every place and town of a quest and of Travel Europe's days: Google Maps at its coordinates.
 - 🚆 The quest's way back opens the railway of the start's country: ÖBB Scotty from Austria with the trip filled in;
   SNCB from Belgium and Vivi from Latvia (they cannot be filled from a link - "впиши станції") with bahn.de along.

@@ -10,6 +10,7 @@ import {
   checkPlan,
   legsOf,
   parseAndCheckPlan,
+  placesPerDay,
   requestProblem,
   rulesPlan,
   schedule,
@@ -57,11 +58,22 @@ describe('trip frame', () => {
 
   it('counts the days: arrival and leaving days are travel days, the last one in the last city', () => {
     expect(tripDays(req)).toEqual([
-      { date: '2026-12-12', city: praha.id, travel: true },
-      { date: '2026-12-13', city: praha.id, travel: false },
-      { date: '2026-12-14', city: wien.id, travel: true },
-      { date: '2026-12-15', city: wien.id, travel: true },
+      { date: '2026-12-12', city: praha.id, travel: true, max: 2 },
+      { date: '2026-12-13', city: praha.id, travel: false, max: 4 },
+      { date: '2026-12-14', city: wien.id, travel: true, max: 2 },
+      { date: '2026-12-15', city: wien.id, travel: true, max: 2 },
     ])
+  })
+
+  it('gives a day as many places as the hours to walk allow, half on a travel day (D14d)', () => {
+    expect(placesPerDay()).toEqual({ stay: 4, travel: 2 }) // 6 h, as before
+    expect(placesPerDay(2)).toEqual({ stay: 1, travel: 1 })
+    expect(placesPerDay(8)).toEqual({ stay: 5, travel: 2 })
+    expect(placesPerDay(10)).toEqual({ stay: 7, travel: 3 })
+    expect(tripDays({ ...req, hours: 9 }).map((f) => f.max)).toEqual([3, 6, 3, 3])
+    // our own plan keeps each day's limit: 2 hours - one place a day
+    const few = rulesPlan(tripDays({ ...req, hours: 2 }), placesOf)
+    expect(few.days.map((d) => d.places.length)).toEqual([1, 1, 1, 1])
   })
 
   it('refuses a trip the server cannot plan', () => {
@@ -76,6 +88,8 @@ describe('trip frame', () => {
     // back home from home: a journey to nowhere
     expect(requestProblem({ ...req, stops: [{ city: praha, nights: 1 }, { city: fulda, nights: 1 }] }, today)).toMatch(/same/)
     expect(requestProblem({ ...req, returnHome: false, stops: [{ city: praha, nights: 1 }, { city: fulda, nights: 1 }] }, today)).toBeNull()
+    expect(requestProblem({ ...req, hours: 1 }, today)).toMatch(/2-10 hours/)
+    expect(requestProblem({ ...req, hours: 10 }, today)).toBeNull()
   })
 
   it('lets a trip come back to a city it has been in (Praha → Wien → Praha)', () => {

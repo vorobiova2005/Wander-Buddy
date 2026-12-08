@@ -623,6 +623,11 @@
       "found_other": "Знайдено {{count}} міста",
       "start": "Перший день",
       "guests": "Скільки вас",
+      "hours": "Скільки годин на день гуляти",
+      "hoursValue_one": "{{count}} година",
+      "hoursValue_few": "{{count}} години",
+      "hoursValue_many": "{{count}} годин",
+      "hoursValue_other": "{{count}} години",
       "returnHome": "Повернутися додому в кінці",
       "submit": "Спланувати поїздку"
     },
@@ -684,6 +689,10 @@
         "hostelworld": "Hostelworld",
         "liteapi": "LiteAPI (готелі)"
       }
+    },
+    "places": {
+      "more": "+ Ще місце",
+      "fewer": "− Менше місць"
     },
     "tipPlaces": "Пройдися цими місцями - вони недалеко одне від одного.",
     "tipFree": "Вільний час: прогулянка, кава й відпочинок.",

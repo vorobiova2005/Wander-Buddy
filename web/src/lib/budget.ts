@@ -13,6 +13,8 @@ export type BudgetChoices = {
   nightly: Record<string, number>
   /** City id → the id of the live offer picked ("Обрати"); its price comes from the trip's current offers. */
   stays: Record<string, string>
+  /** Date → the day's place ids, when the traveller changed the day ("Більше / Менше місць", lib/days.ts). */
+  days?: Record<string, string[]>
   /** € a day per traveller (food, local transport, tickets to sights); 0 = not counted. */
   daily: number
 }
