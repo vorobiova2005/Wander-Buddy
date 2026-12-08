@@ -37,7 +37,7 @@ test('progress follows the account to another browser', async ({ browser }) => {
   await expect(phone).toHaveURL(/\/account$/)
   await phone.getByRole('tab', { name: 'Реєстрація' }).click()
   await phone.getByLabel('Пошта').fill('valja@example.com')
-  await phone.getByLabel('Пароль').fill('long enough')
+  await phone.getByLabel('Пароль', { exact: true }).fill('long enough')
   await phone.getByRole('button', { name: 'Створити акаунт' }).click()
 
   // The recovery code, once; "Далі" only after "saved".
@@ -69,7 +69,7 @@ test('progress follows the account to another browser', async ({ browser }) => {
   await serve(laptop, server.browser())
   await laptop.goto('/account')
   await laptop.getByLabel('Пошта').fill('valja@example.com')
-  await laptop.getByLabel('Пароль').fill('long enough')
+  await laptop.getByLabel('Пароль', { exact: true }).fill('long enough')
   await laptop.getByRole('button', { name: 'Увійти', exact: true }).click()
   await expect(laptop).toHaveURL(/\/progress$/)
   await expect(laptop.getByText('30 / 50 XP')).toBeVisible()
@@ -83,7 +83,7 @@ test('a wrong password says so, and nothing changes', async ({ page }) => {
   await serve(page, fakeAccountServer().browser())
   await page.goto('/account')
   await page.getByLabel('Пошта').fill('nobody@example.com')
-  await page.getByLabel('Пароль').fill('wrong one')
+  await page.getByLabel('Пароль', { exact: true }).fill('wrong one')
   await page.getByRole('button', { name: 'Увійти', exact: true }).click()
   // (Next.js keeps its own empty role=alert - the route announcer.)
   await expect(page.getByRole('alert').filter({ hasText: 'Пошта або пароль не підходять.' })).toBeVisible()
@@ -99,4 +99,18 @@ test('signing in is in the header of every screen, for a guest', async ({ page }
   await expect(page).toHaveURL(/\/account$/)
   // on the account screen itself the header has no sign-in button: the form is right there
   await expect(page.getByRole('banner').getByRole('button', { name: 'Увійти', exact: true })).toHaveCount(0)
+})
+
+test('the password can be shown to check it, and hidden again', async ({ page }) => {
+  await serve(page, fakeAccountServer().browser())
+  await page.goto('/account')
+  await page.getByRole('tab', { name: 'Реєстрація' }).click()
+  const field = page.getByLabel('Пароль', { exact: true })
+  await field.fill('long enough')
+  await expect(field).toHaveAttribute('type', 'password')
+  await page.getByRole('button', { name: 'Показати пароль' }).click()
+  await expect(field).toHaveAttribute('type', 'text')
+  await expect(field).toHaveValue('long enough')
+  await page.getByRole('button', { name: 'Сховати пароль' }).click()
+  await expect(field).toHaveAttribute('type', 'password')
 })

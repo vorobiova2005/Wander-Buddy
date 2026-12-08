@@ -54,29 +54,64 @@ export function AccountScreen() {
 const inputClass = 'min-h-12 w-full rounded-md border-2 border-line bg-bg px-3 aria-[invalid=true]:border-danger-strong'
 
 function Field(props: { label: string; type?: string; value: string; onChange: (v: string) => void; autoComplete: string; hint?: string; invalid?: boolean; required?: boolean }) {
+  const { t } = useTranslation()
   const id = useId()
+  const secret = props.type === 'password'
+  // A password can be shown to check what was typed - especially at sign-up, where a typo locks the user out.
+  const [shown, setShown] = useState(false)
+  const input = (
+    <input
+      id={id}
+      type={secret && shown ? 'text' : (props.type ?? 'text')}
+      value={props.value}
+      onChange={(e) => props.onChange(e.target.value)}
+      autoComplete={props.autoComplete}
+      required={props.required ?? true}
+      aria-invalid={props.invalid}
+      aria-describedby={props.hint ? `${id}-hint` : undefined}
+      className={secret ? `${inputClass} pr-12` : inputClass}
+      {...(secret && { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false })}
+    />
+  )
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="label block">
         {props.label}
       </label>
-      <input
-        id={id}
-        type={props.type ?? 'text'}
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
-        autoComplete={props.autoComplete}
-        required={props.required ?? true}
-        aria-invalid={props.invalid}
-        aria-describedby={props.hint ? `${id}-hint` : undefined}
-        className={inputClass}
-      />
+      {secret ? (
+        <div className="relative">
+          {input}
+          <button
+            type="button"
+            onClick={() => setShown((s) => !s)}
+            aria-label={shown ? t('account.hidePassword') : t('account.showPassword')}
+            aria-pressed={shown}
+            aria-controls={id}
+            className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-md text-ink-muted hover:text-primary"
+          >
+            <EyeIcon crossed={shown} />
+          </button>
+        </div>
+      ) : (
+        input
+      )}
       {props.hint && (
         <p id={`${id}-hint`} className="text-[12px] text-ink-muted">
           {props.hint}
         </p>
       )}
     </div>
+  )
+}
+
+/** An eye: open - "show the password", crossed - "hide it again". */
+function EyeIcon({ crossed }: { crossed: boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      {crossed && <path d="M3 3l18 18" />}
+    </svg>
   )
 }
 

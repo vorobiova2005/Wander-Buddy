@@ -401,6 +401,8 @@
       "changed": "Password changed. You will need to sign in again on your other devices."
     },
     "passwordHint": "At least 8 characters",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "name": "Name (optional)",
     "submitLogin": "Sign in",
     "submitRegister": "Create account",

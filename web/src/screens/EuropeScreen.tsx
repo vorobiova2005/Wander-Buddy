@@ -211,7 +211,7 @@ function SuggestBox({ draft, onChange }: { draft: Draft; onChange: DraftChange }
   return (
     <fieldset className="space-y-3 rounded-md bg-surface-alt p-3">
       <legend className="float-left w-full font-semibold">{t('europe.suggest.title')}</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid clear-both gap-3 sm:grid-cols-2">
         <label className="block space-y-1">
           <span className="label block">{t('europe.suggest.days')}</span>
           <select value={draft.days} onChange={(e) => onChange({ ...draft, days: Number(e.target.value) })} className={field}>

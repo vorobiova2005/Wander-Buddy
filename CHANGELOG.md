@@ -50,6 +50,11 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
 ### 🐛 Fixed
 - 🚉 A station picked from the suggestions as is ("Kassel Hbf") is found: the station search answers it as
   "Kassel Hauptbahnhof", which the name check used to drop - "Не знайшов такої станції".
+- 🧭 "Підказати маршрут" on Travel Europe: the days and countries fields sit under the title again - they were
+  pushed out of the card to the right (on a phone - past the screen's edge).
+- 👆 Everything clickable shows the hand cursor (Tailwind 4 leaves buttons with the arrow); a disabled control
+  shows "not allowed".
+- 👁️ Every password field has a "show / hide" button - a typo at sign-up no longer locks the user out.
 
 ### 🐛 Fixed (from the coursework, `main` 7fe2bf0)
 - ☕ Cafés reach the AI: they are given apart from the sights, so a town with eight sights no longer loses them and

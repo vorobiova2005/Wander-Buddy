@@ -74,6 +74,18 @@
   h1, h2, h3 {
     @apply font-display;
   }
+  /* Tailwind 4 leaves buttons with the arrow cursor: everything clickable shows the hand, a disabled control says no. */
+  button, [role='button'], summary, select, label:has(> input:is([type='checkbox'], [type='radio'])),
+  input:is([type='checkbox'], [type='radio'], [type='date'], [type='submit']) {
+    cursor: pointer;
+  }
+  :is(button, select, input):disabled, label:has(> input:disabled) {
+    cursor: not-allowed;
+  }
+  /* The password field has its own "show" button - Edge's built-in eye would be a second one. */
+  input::-ms-reveal {
+    display: none;
+  }
   :focus-visible {
     outline: 3px solid var(--color-primary);
     outline-offset: 2px;
