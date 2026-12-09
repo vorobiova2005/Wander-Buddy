@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import type { City, Fare, Journey, TripAnswer, TripLeg, TripStop } from '../api/types'
 import { MapLink } from '../components/MapLink'
-import { dayPlaces, fewerPlaces, morePlaces, nextPlace } from '../lib/days'
+import { addPlace, dayPlaces, fewerPlaces, morePlaces, nextPlace, removePlace, replacePlace, sparePlaces } from '../lib/days'
+import { PlaceButtons, SparePlaces } from '../components/PlaceEdit'
 import { TripMap } from '../components/LazyTripMap'
 import type { MapPoint } from '../components/TripMap'
 import { CityPicker } from '../components/CityPicker'
@@ -342,7 +343,16 @@ function Trip({ trip, guests, choices, onChoices }: { trip: TripAnswer; guests: 
                     day={i + 1}
                     start={cityOf(d.city) ?? { ...trip.legs[0].from }}
                     places={dayPlaces(trip, choices, d.date).flatMap((id) => placeOf.get(id) ?? [])}
-                  />
+                  >
+                    {(place) => (
+                      <PlaceButtons
+                        place={place}
+                        onRemove={() => onChoices(removePlace(trip, choices, d.date, place.id))}
+                        onReplace={nextPlace(trip, choices, d.date) ? () => onChoices(replacePlace(trip, choices, d.date, place.id)) : undefined}
+                      />
+                    )}
+                  </DayWalk>
+                  <SparePlaces places={sparePlaces(trip, choices, d.date)} onAdd={(id) => onChoices(addPlace(trip, choices, d.date, id))} />
                   <div className="flex flex-wrap gap-2">
                     <Button variant="secondary" className="min-h-11 px-4" disabled={!nextPlace(trip, choices, d.date)} onClick={() => onChoices(morePlaces(trip, choices, d.date))}>
                       {t('europe.places.more')}

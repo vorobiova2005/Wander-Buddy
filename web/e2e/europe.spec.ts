@@ -55,15 +55,26 @@ test('travel Europe: pick cities, get the days, the budget follows the choices a
   // more places on day 2 (Vyšehrad - the one Praha has left), then fewer again
   const day2 = days.getByRole('listitem').filter({ has: page.getByRole('heading', { name: /^День 2/ }) })
   await day2.getByRole('button', { name: '+ Ще місце' }).click()
-  await expect(day2.getByText('Vyšehrad')).toBeVisible()
+  await expect(day2.getByText('Vyšehrad', { exact: true })).toBeVisible()
   await expect(day2.getByRole('button', { name: '+ Ще місце' })).toBeDisabled()
   // the day on foot (D14f): the way to the next place, and the day's map with the places numbered
   await expect(day2.getByText(/хв пішки до наступного місця/)).toBeVisible()
   await day2.getByRole('button', { name: 'Мапа дня' }).click()
   await expect(day2.getByRole('region', { name: /^Мапа дня 2/ })).toBeVisible()
   await day2.getByRole('button', { name: 'Сховати мапу' }).click()
+  // editing the day (D14g): off - the day gets shorter; a spare one back in; instead - another in its spot
+  await day2.getByRole('button', { name: 'Прибрати: Vyšehrad' }).click()
+  await expect(day2.getByText('Vyšehrad', { exact: true })).toHaveCount(0)
+  await day2.getByRole('button', { name: 'Додати: Vyšehrad' }).click()
+  await expect(day2.getByText('Vyšehrad', { exact: true })).toBeVisible()
+  await day2.getByRole('button', { name: 'Прибрати: Vyšehrad' }).click()
+  await day2.getByRole('button', { name: 'Замінити: Karlův most' }).click()
+  await expect(day2.getByText('Vyšehrad', { exact: true })).toBeVisible()
+  await expect(day2.getByText('Karlův most', { exact: true })).toHaveCount(0)
+  await day2.getByRole('button', { name: 'Замінити: Vyšehrad' }).click() // and back
+  await expect(day2.getByText('Karlův most', { exact: true })).toBeVisible()
   await day2.getByRole('button', { name: '− Менше місць' }).click()
-  await expect(day2.getByText('Vyšehrad')).toHaveCount(0)
+  await expect(day2.getByText('Vyšehrad', { exact: true })).toHaveCount(0)
   await expect(days.getByRole('link', { name: 'Ціни на Booking' }).first()).toHaveAttribute('href', /booking\.com/)
 
   // Budget: the cheapest fare of each leg until another is chosen; Wien → Fulda has no price. Wien's night - the

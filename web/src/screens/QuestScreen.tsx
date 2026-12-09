@@ -13,7 +13,9 @@ import { BackLink, Button, Chip, LinkButton, formatScore, useDuration } from '..
 import { timetableLinks } from '../lib/bahn'
 import { chooseMood, EARLY_BEFORE, pickLine } from '../lib/mood'
 import { earnedBadges, levelOf, progressIsStored, saveProgress, toggleStep, totalXp, useProgress, type Badge, type QuestInfo } from '../lib/progress'
-import { canAddSight, fitQuest, isFoodStep, questFor, questKey, sightsFor, sightsIn, walkQuest, walksAfter, type QuestWords } from '../lib/quest'
+import { canAddSight, fitQuest, isFoodStep, questFor, questKey, sightsFor, sightsIn, spareSights, walkQuest, walksAfter, type QuestWords } from '../lib/quest'
+import { addSight, loadQuestEdits, NO_EDITS, removeSight, replaceSight, saveQuestEdits, type QuestEdits } from '../lib/questEdits'
+import { PlaceButtons, SparePlaces } from '../components/PlaceEdit'
 import { navigate } from '../lib/router'
 import { localTime } from '../lib/time'
 import type { Loadable } from '../lib/trip'
@@ -52,7 +54,7 @@ export function QuestScreen({ search, cityId, destinations, verdict, onLevelUp }
       </div>
     )
   }
-  return <CityQuest search={search} city={city} data={destinations.data} verdict={verdict} onLevelUp={onLevelUp} />
+  return <CityQuest key={questKey(search.date, city.id)} search={search} city={city} data={destinations.data} verdict={verdict} onLevelUp={onLevelUp} />
 }
 
 function CityQuest({
@@ -95,7 +97,22 @@ function CityQuest({
   const key = questKey(search.date, city.id)
   // "+ Ще місце / − Менше місць" (D14d): the places to see for the hours the traveller chose, moved by the buttons until
   // a tick; null - the quest as planned (the AI's own, or ours for 6 hours)
-  const [sights, setSights] = useState<number | null>(() => (search.hours === undefined ? null : sightsFor(search.hours)))
+  // "Прибрати / Замінити / Можна додати" (D14g): kept in this browser for this quest until the first tick
+  const hours = search.hours ?? null
+  const fresh: QuestEdits = { ...NO_EDITS, sights: hours === null ? null : sightsFor(hours), hours }
+  const [edits, setEditsState] = useState<QuestEdits>(() => {
+    const kept = loadQuestEdits(key, hours)
+    return kept ? { ...kept, sights: kept.sights ?? fresh.sights } : fresh
+  })
+  const setEdits = (next: QuestEdits) => {
+    const own = { ...next, hours }
+    setEditsState(own)
+    saveQuestEdits(key, own)
+  }
+  const sights = edits.sights
+  const setSights = (n: number) => setEdits({ ...edits, sights: n })
+  const edited = edits.removed.length > 0 || edits.added.length > 0
+  const changed = edited || edits.sights !== fresh.sights
   const record = progress.quests[key]
   const base = () => questFor(city, v, home, words, data.zone)
   const started = record !== undefined && Object.keys(record.done).length > 0
@@ -105,13 +122,16 @@ function CityQuest({
     : verdict.status === 'loading'
       ? null // until the AI has answered we do not know whose quest this town gets
       : walkQuest(
-          sights === null && !search.interests?.length
+          sights === null && !search.interests?.length && !edited
             ? base()
-            : fitQuest(base(), city, sights ?? sightsIn(base(), city), words, search.interests),
+            : fitQuest(base(), city, sights ?? sightsIn(base(), city), words, search.interests, edits),
           city,
         )
   const done = (i: number) => Boolean(record?.done[i])
   const shown = quest ? sightsIn(quest, city) : 0
+  const spare = quest ? spareSights(quest, city, search.interests) : []
+  // "Замінити" brings in the best spare place not taken off before; none - the button is off
+  const instead = spare.find((p) => !edits.removed.includes(p.id))
 
   const info: QuestInfo | null = quest && {
     key,
@@ -280,6 +300,11 @@ function CityQuest({
                   <Button variant="secondary" className="min-h-11 px-4" disabled={shown <= 1} onClick={() => setSights(Math.max(1, shown - 1))}>
                     {t('europe.places.fewer')}
                   </Button>
+                  {changed && (
+                    <Button variant="secondary" className="min-h-11 px-4" onClick={() => setEdits(fresh)}>
+                      {t('edit.reset')}
+                    </Button>
+                  )}
                 </div>
               )}
               <ol className="space-y-2.5">
@@ -291,9 +316,18 @@ function CityQuest({
                     done={done(i)}
                     onToggle={() => toggle(i)}
                     walk={walks[i]}
+                    edit={
+                      !started && step.placeId && city.places.some((p) => p.id === step.placeId && p.category !== 'food')
+                        ? {
+                            onRemove: () => setEdits(removeSight(edits, step.placeId!, shown)),
+                            onReplace: instead ? () => setEdits(replaceSight(edits, step.placeId!, instead.id, shown)) : undefined,
+                          }
+                        : undefined
+                    }
                   />
                 ))}
               </ol>
+              {!started && <SparePlaces places={spare} onAdd={(id) => setEdits(addSight(edits, id, shown))} />}
               <p className="text-[13px] leading-[18px] text-ink-muted">
                 {quest.byAi ? t('quest.byAi') : verdict.status === 'ok' && v ? t('quest.byWander') : t('quest.byWanderNoAi')}
               </p>
@@ -324,12 +358,14 @@ function StepRow({
   done,
   onToggle,
   walk,
+  edit,
 }: {
   step: QuestStep
   place?: Place
   done: boolean
   onToggle: () => void
   walk?: { metres: number; minutes: number }
+  edit?: { onRemove: () => void; onReplace?: () => void }
 }) {
   const { t } = useTranslation()
   return (
@@ -365,7 +401,12 @@ function StepRow({
         </Chip>
       </button>
       {/* outside the toggle: a link inside a button is not allowed */}
-      {place && <MapLink point={place} label={t('maps.place', { name: place.name })} className="pl-3" />}
+      {place && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-3">
+          <MapLink point={place} label={t('maps.place', { name: place.name })} />
+          {edit && <PlaceButtons place={place} onRemove={edit.onRemove} onReplace={edit.onReplace} />}
+        </div>
+      )}
       {walk && <WalkNext walk={walk} className="pl-3" />}
     </li>
   )

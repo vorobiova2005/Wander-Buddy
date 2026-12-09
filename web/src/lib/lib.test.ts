@@ -6,7 +6,8 @@ import { chooseMood, pickLine } from './mood'
 import { BADGES, GADGETS, earnedBadges, gadgetOfLevel, gadgetsAt, levelOf, levelStart, toggleStep, totalXp, visitedTowns, type Progress, type QuestInfo } from './progress'
 import { WANDER_ART, wearing, type WanderMood } from '../components/wanderArt'
 import uk from '../i18n/locales/uk.json'
-import { canAddSight, fitQuest, generatedQuest, isFoodStep, questFor, sightsFor, sightsIn, walkQuest, walksAfter, type QuestWords } from './quest'
+import { canAddSight, fitQuest, generatedQuest, isFoodStep, questFor, sightsFor, sightsIn, spareSights, walkQuest, walksAfter, type QuestWords } from './quest'
+import { addSight, loadQuestEdits, NO_EDITS, removeSight, replaceSight, saveQuestEdits, type QuestEdits } from './questEdits'
 import { readInterests, toggleInterest } from './interests'
 import { readSearch } from './route'
 import { searchParams } from '../api/client'
@@ -253,6 +254,35 @@ describe('quest', () => {
       { time: '12:45', title: 'back', description: '', xp: 10 },
     ] }
     expect(walkQuest(ai, line).steps.map((x) => [x.title, x.time])).toEqual([['arrive', '10:00'], ['near', '10:15'], ['far', '10:45'], ['back', '12:45']])
+  })
+
+  it('takes places off, puts others in and adds chosen spare ones (D14g)', () => {
+    const ours = generatedQuest(city, 'Fulda', words) // arrive, m, k, c (food), n, back - every place of the town
+    const titles = (e: QuestEdits) => fitQuest(ours, city, e.sights ?? 3, words, [], e).steps.map((x) => x.title)
+    // off: the quest gets shorter
+    const off = removeSight(NO_EDITS, 'k', 3)
+    expect(titles(off)).toEqual(['arrive', 'm', 'c', 'n', 'back'])
+    // instead: the named spare place takes its spot (the town's only other one is gone already - the count stays)
+    expect(titles(replaceSight(off, 'm', 'k', 2))).toEqual(['arrive', 'k', 'c', 'n', 'back'])
+    expect(spareSights(fitQuest(ours, city, 2, words, [], off), city).map((p) => p.id)).toEqual(['k'])
+    // a chosen spare one back in: one more (in its own slot of the plan), and it stays when the quest is cut
+    const back = addSight(off, 'k', 2)
+    expect(titles(back)).toEqual(['arrive', 'm', 'k', 'c', 'n', 'back'])
+    expect(fitQuest(ours, city, 1, words, [], back).steps.map((x) => x.title)).toEqual(['arrive', 'k', 'c', 'back'])
+  })
+
+  it('keeps the changes of a quest in the browser, the last 30 quests', () => {
+    localStorage.clear()
+    saveQuestEdits('2026-11-21|hunfeld', { sights: 2, removed: ['k'], added: [] })
+    expect(loadQuestEdits('2026-11-21|hunfeld')).toEqual({ sights: 2, removed: ['k'], added: [], hours: null })
+    expect(loadQuestEdits('2026-11-21|fulda')).toBeNull()
+    // other hours chosen later: the number is theirs again, the places taken off stay
+    expect(loadQuestEdits('2026-11-21|hunfeld', 10)).toEqual({ sights: null, removed: ['k'], added: [], hours: 10 })
+    saveQuestEdits('2026-11-21|hunfeld', NO_EDITS) // back to the start - nothing kept
+    expect(loadQuestEdits('2026-11-21|hunfeld')).toBeNull()
+    for (let i = 0; i < 35; i++) saveQuestEdits(`d|${i}`, { sights: 1, removed: [], added: [] })
+    expect(loadQuestEdits('d|0')).toBeNull()
+    expect(loadQuestEdits('d|34')).not.toBeNull()
   })
 
   it('reads the interests from a link and from storage: known kinds only, in the app\'s order', () => {

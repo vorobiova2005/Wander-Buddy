@@ -96,6 +96,21 @@ test('the layout fits the screen: no sideways scrolling, the right navigation', 
   else expect(box.y).toBeLessThan(80)
 })
 
+test('a quest can be changed before the first tick: a place off, a spare one in - kept after a reload (D14g)', async ({ page }) => {
+  await page.goto('/quest/hunfeld?from=Fulda&date=2026-11-21&time=09%3A00&maxMinutes=120')
+  await expect(page.getByRole('heading', { name: 'Квест: День у Hünfeld' })).toBeVisible()
+  await page.getByRole('button', { name: 'Прибрати: Hünfeld Museum' }).click()
+  await expect(page.getByRole('button', { name: 'Прибрати: Hünfeld Museum' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Додати: Hünfeld Kirche' }).click()
+  await expect(page.getByRole('button', { name: 'Прибрати: Hünfeld Kirche' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Прибрати: Hünfeld Kirche' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Прибрати: Hünfeld Museum' })).toHaveCount(0)
+  // back to the plan as it was
+  await page.getByRole('button', { name: 'Як було спочатку' }).click()
+  await expect(page.getByRole('button', { name: 'Прибрати: Hünfeld Museum' })).toBeVisible()
+})
+
 test('clean URLs: a deep link opens its screen, an old #/ link moves to the clean one, back works', async ({ page }) => {
   await page.goto('/quest/hunfeld?from=Fulda&date=2026-11-21&time=09%3A00&maxMinutes=120')
   await expect(page.getByRole('heading', { name: 'Квест: День у Hünfeld' })).toBeVisible()
@@ -183,10 +198,10 @@ test('the hours in the town and "+ Ще місце / − Менше місць" 
   // 8 hours in the town: the AI's quest (one museum) gets the town's other place to see
   await page.goto('/quest/hunfeld?from=Fulda&date=2026-11-21&time=09%3A00&maxMinutes=120&hours=8')
   const steps = page.getByRole('list').filter({ has: page.getByRole('button', { name: /Музей/ }) })
-  await expect(steps.getByRole('button', { name: /Hünfeld Kirche/ })).toBeVisible()
+  await expect(steps.getByRole('button', { name: /^\d\d:\d\d Hünfeld Kirche/ })).toBeVisible()
   await expect(page.getByRole('button', { name: '+ Ще місце' })).toBeDisabled() // the town has no more
   await page.getByRole('button', { name: '− Менше місць' }).click()
-  await expect(steps.getByRole('button', { name: /Hünfeld Kirche/ })).toHaveCount(0)
+  await expect(steps.getByRole('button', { name: /^\d\d:\d\d Hünfeld Kirche/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '− Менше місць' })).toBeDisabled() // one place at least
   // after the first tick the plan is fixed: no buttons
   await page.getByRole('button', { name: 'Позначити крок виконаним' }).click()

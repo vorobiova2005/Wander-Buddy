@@ -73,21 +73,38 @@ const isSight = (step: QuestStep, places: Place[]) => {
  * With interests (D14e) the places of other kinds go first, when the town has places of the liked kinds, and the
  * liked kinds come first among the added ones.
  */
-export function fitQuest<Q extends Quest>(quest: Q, city: Destination, sights: number, w: QuestWords, interests: readonly Interest[] = []): Q {
+export function fitQuest<Q extends Quest>(
+  quest: Q,
+  city: Destination,
+  sights: number,
+  w: QuestWords,
+  interests: readonly Interest[] = [],
+  edits: { removed: string[]; added: string[] } = { removed: [], added: [] },
+): Q {
   const placeOf = (s: QuestStep) => city.places.find((p) => p.id === s.placeId)
   const anyLiked = city.places.some((p) => p.category !== 'food' && likes(p, interests))
-  let steps = quest.steps.filter((s) => !anyLiked || !isSight(s, city.places) || likes(placeOf(s)!, interests))
-  // too many: the last places to see go
+  const removed = new Set(edits.removed)
+  const chosen = (s: QuestStep) => s.placeId !== undefined && edits.added.includes(s.placeId)
+  // the places taken off (D14g) go; with interests, the places of other kinds too
+  let steps = quest.steps.filter(
+    (s) => !isSight(s, city.places) || (!removed.has(s.placeId!) && (!anyLiked || chosen(s) || likes(placeOf(s)!, interests))),
+  )
+  // too many: the last places to see go - the ones the traveller put in last of all
   let count = steps.filter((s) => isSight(s, city.places)).length
-  for (let i = steps.length - 1; i >= 0 && count > sights; i--) {
-    if (isSight(steps[i], city.places)) {
-      steps.splice(i, 1)
-      count--
+  for (const keepChosen of [true, false]) {
+    for (let i = steps.length - 1; i >= 0 && count > sights; i--) {
+      if (isSight(steps[i], city.places) && !(keepChosen && chosen(steps[i]))) {
+        steps.splice(i, 1)
+        count--
+      }
     }
   }
-  // too few: the best places left, before the way back (a last step without a place)
+  // too few: the ones the traveller put in, then the best places left, before the way back (a last step without a place)
   const inQuest = new Set(steps.map((s) => s.placeId).filter(Boolean))
-  const left = sightsByInterest(city.places, interests).filter((p) => !inQuest.has(p.id))
+  const picked = edits.added.flatMap((id) => city.places.find((p) => p.id === id && p.category !== 'food') ?? [])
+  const left = [...picked, ...sightsByInterest(city.places, interests).filter((p) => !edits.added.includes(p.id))].filter(
+    (p) => !inQuest.has(p.id) && !removed.has(p.id),
+  )
   const back = steps.length > 1 && !steps[steps.length - 1].placeId ? steps.pop() : undefined
   for (const p of left.slice(0, Math.max(0, sights - count))) {
     const time = addMinutes(steps[steps.length - 1]?.time ?? '10:00', 75)
@@ -148,6 +165,12 @@ export function walksAfter(quest: Quest, city: Destination): ({ metres: number; 
     }
     return undefined
   })
+}
+
+/** The town's places to see not in the quest, best first for this traveller: what can be put in (D14g). */
+export const spareSights = (quest: Quest, city: Destination, interests: readonly Interest[] = []) => {
+  const inQuest = new Set(quest.steps.map((s) => s.placeId))
+  return sightsByInterest(city.places, interests).filter((p) => !inQuest.has(p.id))
 }
 
 /** How many places to see the quest has. */

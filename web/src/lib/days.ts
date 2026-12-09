@@ -38,6 +38,36 @@ export function fewerPlaces(trip: TripAnswer, choices: BudgetChoices, date: stri
   return { ...choices, days: { ...choices.days, [date]: places.slice(0, -1) } }
 }
 
+const setDay = (choices: BudgetChoices, date: string, ids: string[]): BudgetChoices => ({ ...choices, days: { ...choices.days, [date]: ids } })
+
+/** The places of the day's city on no day yet, best first: what can be added or put instead (D14g). */
+export function sparePlaces(trip: TripAnswer, choices: BudgetChoices, date: string): Place[] {
+  const day = trip.plan.days.find((d) => d.date === date)
+  if (!day) return []
+  const used = new Set(trip.plan.days.flatMap((d) => dayPlaces(trip, choices, d.date)))
+  return placesOfCity(trip, day.city).filter((p) => p.category !== 'food' && !used.has(p.id))
+}
+
+/** This place off the day: the day gets shorter (the place is free for another day again). */
+export function removePlace(trip: TripAnswer, choices: BudgetChoices, date: string, id: string): BudgetChoices {
+  const ids = dayPlaces(trip, choices, date)
+  return ids.includes(id) ? setDay(choices, date, ids.filter((x) => x !== id)) : choices
+}
+
+/** Another place instead of this one, in its spot: the best one left; the same choices when none is left. */
+export function replacePlace(trip: TripAnswer, choices: BudgetChoices, date: string, id: string): BudgetChoices {
+  const ids = dayPlaces(trip, choices, date)
+  const other = sparePlaces(trip, choices, date)[0]
+  if (!ids.includes(id) || !other) return choices
+  return setDay(choices, date, ids.map((x) => (x === id ? other.id : x)))
+}
+
+/** A place of the spare ones on the day. */
+export function addPlace(trip: TripAnswer, choices: BudgetChoices, date: string, id: string): BudgetChoices {
+  if (!sparePlaces(trip, choices, date).some((p) => p.id === id)) return choices
+  return setDay(choices, date, [...dayPlaces(trip, choices, date), id])
+}
+
 /** The changed days that still fit this trip: its dates, its cities' places - a day of another trip is dropped. */
 export function daysFor(trip: TripAnswer, days: Record<string, string[]> | undefined): Record<string, string[]> {
   const kept: Record<string, string[]> = {}
