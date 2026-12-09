@@ -6,7 +6,7 @@ import { chooseMood, pickLine } from './mood'
 import { BADGES, GADGETS, earnedBadges, gadgetOfLevel, gadgetsAt, levelOf, levelStart, toggleStep, totalXp, visitedTowns, type Progress, type QuestInfo } from './progress'
 import { WANDER_ART, wearing, type WanderMood } from '../components/wanderArt'
 import uk from '../i18n/locales/uk.json'
-import { canAddSight, fitQuest, generatedQuest, isFoodStep, questFor, sightsFor, sightsIn, type QuestWords } from './quest'
+import { canAddSight, fitQuest, generatedQuest, isFoodStep, questFor, sightsFor, sightsIn, walkQuest, walksAfter, type QuestWords } from './quest'
 import { readInterests, toggleInterest } from './interests'
 import { readSearch } from './route'
 import { searchParams } from '../api/client'
@@ -223,6 +223,36 @@ describe('quest', () => {
     expect(arch.steps.map((x) => x.title)).toEqual(['arrive', 'c', 'k', 'n', 'back']) // the famous park before the museum
     // the town has nothing of the liked kind: the quest stays as it is
     expect(fitQuest(ours, city, 3, words, ['culture']).steps).toEqual(ours.steps)
+  })
+
+  it('walks the places in one go from the station, the way to each next one told (D14f)', () => {
+    // along a line east of the station: n is nearest, then m, then k; the café keeps its lunch slot
+    const line = { ...city, places: [
+      { ...place('m', 'museum', 3), lat: 50.67, lon: 9.79 },
+      { ...place('c', 'food'), lat: 50.67, lon: 9.8 },
+      { ...place('k', 'architecture'), lat: 50.67, lon: 9.81 },
+      { ...place('n', 'nature'), lat: 50.67, lon: 9.775 },
+    ] }
+    const ours = generatedQuest(line, 'Fulda', words) // arrive, m, k, c, n, back
+    const walked = walkQuest(ours, line)
+    expect(walked.steps.map((x) => x.title)).toEqual(['arrive', 'n', 'm', 'c', 'k', 'back'])
+    expect(walked.steps.map((x) => x.time)).toEqual(ours.steps.map((x) => x.time)) // each slot keeps its time
+    const walks = walksAfter(walked, line)
+    expect(walks[0]?.metres).toBeGreaterThan(300) // the station → n
+    expect(walks[0]?.metres).toBeLessThan(500)
+    expect(walks[1]).toBeDefined() // n → m
+    expect(walks[5]).toBeUndefined() // the way back: no place after it
+  })
+
+  it('keeps each step\'s own length when the walk swaps the AI\'s places', () => {
+    const line = { ...city, places: [{ ...place('far', 'museum'), lat: 50.67, lon: 9.81 }, { ...place('near', 'nature'), lat: 50.67, lon: 9.775 }] }
+    const ai = { cityId: 'hunfeld', title: 'AI', steps: [
+      { time: '10:00', title: 'arrive', description: '', xp: 10 },
+      { time: '10:15', title: 'far', placeId: 'far', description: '', xp: 20 }, // two hours in the museum
+      { time: '12:15', title: 'near', placeId: 'near', description: '', xp: 20 }, // half an hour in the park
+      { time: '12:45', title: 'back', description: '', xp: 10 },
+    ] }
+    expect(walkQuest(ai, line).steps.map((x) => [x.title, x.time])).toEqual([['arrive', '10:00'], ['near', '10:15'], ['far', '10:45'], ['back', '12:45']])
   })
 
   it('reads the interests from a link and from storage: known kinds only, in the app\'s order', () => {

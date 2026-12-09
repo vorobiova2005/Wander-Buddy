@@ -46,6 +46,8 @@ test('choose a town, open its quest, complete steps - XP and the visited town ar
   // The quest.
   await expect(page.getByRole('heading', { name: 'Квест: День у Hünfeld' })).toBeVisible()
   await expect(page.getByText('0 / 3 · +0 XP')).toBeVisible()
+  // the day on foot (D14f): the way from each step to the next place
+  await expect(page.getByText(/хв пішки до наступного місця/).first()).toBeVisible()
   const next = page.getByRole('button', { name: 'Позначити крок виконаним' })
   await next.click()
   await next.click()

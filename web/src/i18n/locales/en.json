@@ -90,6 +90,14 @@
     "nature": "Nature",
     "culture": "Culture"
   },
+  "walk": {
+    "next": "≈ {{distance}} · {{minutes}} min on foot to the next place",
+    "metres": "{{n}} m",
+    "km": "{{n}} km",
+    "dayMap": "Day map",
+    "hideMap": "Hide the map",
+    "mapLabel": "Map of day {{n}}: the places in the order of the walk"
+  },
   "search": {
     "title": "Where to go this weekend?",
     "lead": "Pick a town, a day and how long you want to travel - Wander finds where the Deutschland-Ticket gets you in time, compares the weather and the sights, and makes a quest for the day.",

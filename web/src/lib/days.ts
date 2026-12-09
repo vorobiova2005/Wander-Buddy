@@ -31,7 +31,7 @@ export function morePlaces(trip: TripAnswer, choices: BudgetChoices, date: strin
   return { ...choices, days: { ...choices.days, [date]: [...dayPlaces(trip, choices, date), next.id] } }
 }
 
-/** One place fewer: the last one goes (it is free for another day again). */
+/** One place fewer: the one added last - the least famous of the day - goes (it is free for another day again). */
 export function fewerPlaces(trip: TripAnswer, choices: BudgetChoices, date: string): BudgetChoices {
   const places = dayPlaces(trip, choices, date)
   if (places.length === 0) return choices

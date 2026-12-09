@@ -57,6 +57,11 @@ test('travel Europe: pick cities, get the days, the budget follows the choices a
   await day2.getByRole('button', { name: '+ Ще місце' }).click()
   await expect(day2.getByText('Vyšehrad')).toBeVisible()
   await expect(day2.getByRole('button', { name: '+ Ще місце' })).toBeDisabled()
+  // the day on foot (D14f): the way to the next place, and the day's map with the places numbered
+  await expect(day2.getByText(/хв пішки до наступного місця/)).toBeVisible()
+  await day2.getByRole('button', { name: 'Мапа дня' }).click()
+  await expect(day2.getByRole('region', { name: /^Мапа дня 2/ })).toBeVisible()
+  await day2.getByRole('button', { name: 'Сховати мапу' }).click()
   await day2.getByRole('button', { name: '− Менше місць' }).click()
   await expect(day2.getByText('Vyšehrad')).toHaveCount(0)
   await expect(days.getByRole('link', { name: 'Ціни на Booking' }).first()).toHaveAttribute('href', /booking\.com/)

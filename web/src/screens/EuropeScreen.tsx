@@ -1,3 +1,4 @@
+import { DayWalk } from '../components/DayWalk'
 import { InterestPicker } from '../components/InterestPicker'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -337,24 +338,11 @@ function Trip({ trip, guests, choices, onChoices }: { trip: TripAnswer; guests: 
                     <Leg key={`${leg.from.id}-${leg.to.id}`} leg={leg} legIndex={trip.legs.indexOf(leg)} choices={choices} onChoices={onChoices} />
                   ))}
                   {stop && <Sleep stop={stop} guests={guests} choices={choices} onChoices={onChoices} />}
-                  {dayPlaces(trip, choices, d.date).length > 0 && (
-                    <ul className="list-disc pl-5 text-[15px] leading-[20px]">
-                      {dayPlaces(trip, choices, d.date).map((id) => {
-                        const place = placeOf.get(id)
-                        return (
-                          <li key={id}>
-                            {place?.name ?? id}
-                            {place && (
-                              <>
-                                {' · '}
-                                <MapLink point={place} label={t('maps.place', { name: place.name })} />
-                              </>
-                            )}
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
+                  <DayWalk
+                    day={i + 1}
+                    start={cityOf(d.city) ?? { ...trip.legs[0].from }}
+                    places={dayPlaces(trip, choices, d.date).flatMap((id) => placeOf.get(id) ?? [])}
+                  />
                   <div className="flex flex-wrap gap-2">
                     <Button variant="secondary" className="min-h-11 px-4" disabled={!nextPlace(trip, choices, d.date)} onClick={() => onChoices(morePlaces(trip, choices, d.date))}>
                       {t('europe.places.more')}

@@ -2,6 +2,7 @@ import type { Destination, Place, PlaceCategory, Quest, QuestStep, Verdict } fro
 import { addMinutes, localTime } from './time'
 import { bestFirst } from './places'
 import { likes, sightsByInterest, type Interest } from './interests'
+import { walkBetween, walkOrder } from './walk'
 
 /** Words the generated quest is made of - from i18n, so this module stays free of UI strings. */
 export type QuestWords = {
@@ -66,7 +67,8 @@ const isSight = (step: QuestStep, places: Place[]) => {
 }
 
 /**
- * The quest with as many places to see as asked - the AI's or ours: the last ones go when there are too many; the
+ * The quest with as many places to see as asked - the AI's or ours: the last ones (the least famous) go when there
+ * are too many; the
  * town's best places not in it yet come before the way back when there are too few (as many as the town has).
  * With interests (D14e) the places of other kinds go first, when the town has places of the liked kinds, and the
  * liked kinds come first among the added ones.
@@ -96,6 +98,56 @@ export function fitQuest<Q extends Quest>(quest: Q, city: Destination, sights: n
     steps = [...steps, { ...back, time: back.time > after ? back.time : after }]
   }
   return { ...quest, steps }
+}
+
+/**
+ * The places to see in the order of one walk from the station (D14f): they swap places among the sight steps; lunch
+ * and the other steps stay where they are. Each step keeps its own length (the AI gives a museum two hours and a
+ * fountain half an hour), and the times are counted again from the first step.
+ */
+export function walkQuest<Q extends Quest>(quest: Q, city: Destination): Q {
+  const slots = quest.steps.flatMap((s, i) => (isSight(s, city.places) ? [i] : []))
+  const at = slots.map((i) => ({ i, ...city.places.find((p) => p.id === quest.steps[i].placeId)! }))
+  const walk = walkOrder(city.station, at)
+  if (walk.every((w, k) => w.i === slots[k])) return quest
+  const lengths = quest.steps.map((s, i) => (i + 1 < quest.steps.length ? minutesBetween(s.time, quest.steps[i + 1].time) : 0))
+  const order = quest.steps.map((_, i) => i)
+  slots.forEach((slot, k) => {
+    order[slot] = walk[k].i
+  })
+  let time = quest.steps[0].time
+  const steps = order.map((from) => {
+    const step = { ...quest.steps[from], time }
+    time = addMinutes(time, lengths[from])
+    return step
+  })
+  return { ...quest, steps }
+}
+
+/** Minutes from one HH:MM to a later one; 0 when the second is not later. */
+const minutesBetween = (a: string, b: string) => {
+  const m = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
+  return Math.max(0, m(b) - m(a))
+}
+
+/**
+ * The walk from each step to the next step with a place (the arrival - from the station); undefined where no place
+ * follows.
+ */
+export function walksAfter(quest: Quest, city: Destination): ({ metres: number; minutes: number } | undefined)[] {
+  const pointOf = (i: number) => {
+    const place = quest.steps[i].placeId ? city.places.find((p) => p.id === quest.steps[i].placeId) : undefined
+    return place ?? (i === 0 ? city.station : undefined)
+  }
+  return quest.steps.map((_, i) => {
+    const from = pointOf(i)
+    if (!from) return undefined
+    for (let j = i + 1; j < quest.steps.length; j++) {
+      const to = quest.steps[j].placeId ? city.places.find((p) => p.id === quest.steps[j].placeId) : undefined
+      if (to) return walkBetween(from, to)
+    }
+    return undefined
+  })
 }
 
 /** How many places to see the quest has. */

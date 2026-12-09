@@ -1,3 +1,4 @@
+import { WalkNext } from '../components/WalkNext'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Search } from '../api/client'
@@ -12,7 +13,7 @@ import { BackLink, Button, Chip, LinkButton, formatScore, useDuration } from '..
 import { timetableLinks } from '../lib/bahn'
 import { chooseMood, EARLY_BEFORE, pickLine } from '../lib/mood'
 import { earnedBadges, levelOf, progressIsStored, saveProgress, toggleStep, totalXp, useProgress, type Badge, type QuestInfo } from '../lib/progress'
-import { canAddSight, fitQuest, isFoodStep, questFor, questKey, sightsFor, sightsIn, type QuestWords } from '../lib/quest'
+import { canAddSight, fitQuest, isFoodStep, questFor, questKey, sightsFor, sightsIn, walkQuest, walksAfter, type QuestWords } from '../lib/quest'
 import { navigate } from '../lib/router'
 import { localTime } from '../lib/time'
 import type { Loadable } from '../lib/trip'
@@ -103,9 +104,12 @@ function CityQuest({
     ? { cityId: city.id, ...record.plan }
     : verdict.status === 'loading'
       ? null // until the AI has answered we do not know whose quest this town gets
-      : sights === null && !search.interests?.length
-        ? questFor(city, v, home, words, data.zone)
-        : fitQuest(base(), city, sights ?? sightsIn(base(), city), words, search.interests)
+      : walkQuest(
+          sights === null && !search.interests?.length
+            ? base()
+            : fitQuest(base(), city, sights ?? sightsIn(base(), city), words, search.interests),
+          city,
+        )
   const done = (i: number) => Boolean(record?.done[i])
   const shown = quest ? sightsIn(quest, city) : 0
 
@@ -164,6 +168,9 @@ function CityQuest({
   const lastTime = quest?.steps.at(-1)?.time ?? '17:00'
   // TripMap rebuilds its icons only when the pins really change, so a fresh array here costs nothing.
   const points = quest ? questPoints(city, quest, done) : []
+  // the walk of the day (D14f): a line from the station through the places in their order, and the way to each next
+  const route = points.map((p) => ({ lat: p.lat, lon: p.lon }))
+  const walks = quest ? walksAfter(quest, city) : []
 
   return (
     // Phone: one column - the town, Вандер, the steps, the buttons, the map. Desktop: the town, Вандер and the buttons
@@ -277,7 +284,14 @@ function CityQuest({
               )}
               <ol className="space-y-2.5">
                 {quest.steps.map((step, i) => (
-                  <StepRow key={`${i}-${step.time}`} step={step} place={step.placeId ? city.places.find((p) => p.id === step.placeId) : undefined} done={done(i)} onToggle={() => toggle(i)} />
+                  <StepRow
+                    key={`${i}-${step.time}`}
+                    step={step}
+                    place={step.placeId ? city.places.find((p) => p.id === step.placeId) : undefined}
+                    done={done(i)}
+                    onToggle={() => toggle(i)}
+                    walk={walks[i]}
+                  />
                 ))}
               </ol>
               <p className="text-[13px] leading-[18px] text-ink-muted">
@@ -295,7 +309,7 @@ function CityQuest({
         </section>
         {quest && (
           <div className="max-lg:order-5">
-            <TripMap points={points} label={t('quest.map')} className="h-[220px] lg:h-[340px]" />
+            <TripMap points={points} route={route} label={t('quest.map')} className="h-[220px] lg:h-[340px]" />
           </div>
         )}
       </div>
@@ -304,7 +318,19 @@ function CityQuest({
 }
 
 /** One step: the whole row is a toggle; its state is told by aria-pressed, its text is read as it is. */
-function StepRow({ step, place, done, onToggle }: { step: QuestStep; place?: Place; done: boolean; onToggle: () => void }) {
+function StepRow({
+  step,
+  place,
+  done,
+  onToggle,
+  walk,
+}: {
+  step: QuestStep
+  place?: Place
+  done: boolean
+  onToggle: () => void
+  walk?: { metres: number; minutes: number }
+}) {
   const { t } = useTranslation()
   return (
     <li className="space-y-1">
@@ -340,6 +366,7 @@ function StepRow({ step, place, done, onToggle }: { step: QuestStep; place?: Pla
       </button>
       {/* outside the toggle: a link inside a button is not allowed */}
       {place && <MapLink point={place} label={t('maps.place', { name: place.name })} className="pl-3" />}
+      {walk && <WalkNext walk={walk} className="pl-3" />}
     </li>
   )
 }

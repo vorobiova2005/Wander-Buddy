@@ -1,6 +1,6 @@
 import L from 'leaflet'
 import { useEffect, useMemo } from 'react'
-import { MapContainer, Marker, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import { useProgress } from '../lib/progress'
 
 /**
@@ -60,6 +60,7 @@ export function TripMap({
   className = '',
   maxZoom = 14,
   activeId,
+  route,
 }: {
   points: MapPoint[]
   label: string
@@ -68,6 +69,8 @@ export function TripMap({
   maxZoom?: number
   /** The pin to highlight - the town whose card is under the pointer or the keyboard focus. */
   activeId?: string | null
+  /** A walk drawn as a line through these points, in order (D14f: the day on foot). */
+  route?: { lat: number; lon: number }[]
 }) {
   // Icons are rebuilt only when a pin really changes (kind, number, highlight) - not on every render or hover elsewhere.
   const signature = points.map((p) => `${p.id}|${p.kind}|${p.number ?? ''}|${p.id === activeId ? 1 : 0}`).join(';')
@@ -86,6 +89,9 @@ export function TripMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           maxZoom={19}
         />
+        {route && route.length > 1 && (
+          <Polyline positions={route.map((p) => [p.lat, p.lon] as [number, number])} pathOptions={{ className: 'wb-route', interactive: false }} />
+        )}
         {ordered.map((p) => (
           <Marker
             key={p.id}
