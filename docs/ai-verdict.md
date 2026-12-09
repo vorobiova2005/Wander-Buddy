@@ -303,6 +303,7 @@ on 18.11.2026 the same search gave "Kloster Schlüchtern", "Lauterschlösschen".
 | ---- | ----------- | ------------------ |
 | no `GROQ_API_KEY` or `AI_PROVIDER=none` | `disabled` | the ranking (`fallback`) |
 | Groq down, its own timeout, 429 | `unavailable` | the ranking; **the AI is paused for 60 s for every search** |
+| Groq `400 json_validate_failed` (the model broke the JSON mode - it happens now and then, 03.12.2026) | asked once more, like an answer that fails the checks (`AiBadAnswerError`; the next try is told "the answer was not one valid JSON object"); twice - `invalid` | **no pause** for others; the same in the trip plan and the week plan. Other errors log Groq's own code (`HTTP 400 context_length_exceeded: …`), never the key |
 | our 40 s budget runs out (the AI is slow this once) | `unavailable` on the first try, `invalid` on the second (`problems` say "did not answer in time") | the ranking; kept 2 min; **no pause** for others |
 | a search while the AI is paused | `unavailable` | the ranking, without asking the AI |
 | more than **1 new verdict this minute** for the whole server | `unavailable` (`problems: ["too many new verdicts this minute"]`) | the ranking; kept 10 s (a slot frees up soon) |

@@ -1,5 +1,5 @@
 import { UpstreamError } from '../transit/types.js'
-import type { AiProvider, ChatMessage } from './types.js'
+import { AiBadAnswerError, type AiProvider, type ChatMessage } from './types.js'
 
 /**
  * Groq (https://console.groq.com) - OpenAI-compatible chat completions. Free plan on 17.11.2026: per model
@@ -62,7 +62,15 @@ export class Groq implements AiProvider {
     } catch (err) {
       throw new UpstreamError(this.name, `chat failed: ${(err as Error).message}`)
     }
-    if (!res.ok) throw new UpstreamError(this.name, `chat answered HTTP ${res.status}`)
+    if (!res.ok) {
+      // Groq says why in the body: { error: { code, message } }. The code goes into the log (never the key, never the
+      // model's broken text); a broken JSON answer is a bad answer, not a failure of the service.
+      const error = (await res.json().catch(() => null)) as { error?: { code?: unknown; message?: unknown } } | null
+      const code = typeof error?.error?.code === 'string' ? error.error.code : ''
+      const why = typeof error?.error?.message === 'string' ? error.error.message.slice(0, 200) : ''
+      if (res.status === 400 && code === 'json_validate_failed') throw new AiBadAnswerError(this.name, 'the model wrote JSON that is not valid')
+      throw new UpstreamError(this.name, `chat answered HTTP ${res.status}${code ? ` ${code}` : ''}${why ? `: ${why}` : ''}`)
+    }
     let body: Completion
     try {
       body = (await res.json()) as Completion

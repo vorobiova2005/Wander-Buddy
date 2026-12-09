@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { AiStatsRecorder } from './ai-stats.js'
-import type { AiProvider, ChatMessage } from './ai/types.js'
+import { AiBadAnswerError, NOT_JSON, type AiProvider, type ChatMessage } from './ai/types.js'
 import { RateLimiter, TtlCache } from './cache.js'
 import { addDays, settlingPlan, type PlannedStep, type SettlingCountry, type SettlingProfile } from './settling.js'
 import { wrongLanguage, type AiStatus, type Lang } from './verdict.js'
@@ -323,6 +323,11 @@ export class SettlingWeekService {
       try {
         raw = await ai.completeJson(attempt === 1 ? messages : [...messages, retry(problems)], AbortSignal.timeout(Math.max(1, left)))
       } catch (err) {
+        if (err instanceof AiBadAnswerError) {
+          problems = [NOT_JSON]
+          tries.push(problems)
+          continue // a broken JSON answer: asked once more
+        }
         console.warn(`AI week: ${(err as Error).message}`)
         record('unavailable')
         return this.rules(open, done, win, { status: 'unavailable', problems: [] })

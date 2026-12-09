@@ -1,6 +1,6 @@
 import type { AiStatsRecorder } from './ai-stats.js'
 import { RateLimiter, TtlCache } from './cache.js'
-import { VERDICT_JSON_SCHEMA, VerdictSchema, type AiProvider, type ChatMessage, type Verdict } from './ai/types.js'
+import { AiBadAnswerError, NOT_JSON, VERDICT_JSON_SCHEMA, VerdictSchema, type AiProvider, type ChatMessage, type Verdict } from './ai/types.js'
 import type { Destination, DestinationService, Destinations } from './destinations.js'
 import { transportOf, type ReachabilityQuery, type Transport } from './reachability.js'
 import type { Weights } from './scoring.js'
@@ -197,6 +197,12 @@ export class VerdictService {
       try {
         raw = await this.deps.ai.completeJson(ask, budget)
       } catch (err) {
+        // A broken JSON answer: asked once more, like any wrong answer - no pause for everybody.
+        if (err instanceof AiBadAnswerError) {
+          problems = [NOT_JSON]
+          tries.push(problems)
+          continue
+        }
         // Our own time budget ran out: the AI is slow this once, not broken - no pause for everybody.
         if (budget.aborted) {
           console.warn(`AI: out of the ${(this.deps.aiBudgetMs ?? 40_000) / 1000} s budget on try ${attempt}`)

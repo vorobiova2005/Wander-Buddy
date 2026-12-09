@@ -4,6 +4,21 @@
  * swapped with AI_PROVIDER (ai/index.ts), the model with GROQ_MODEL.
  */
 import { z } from 'zod'
+import { UpstreamError } from '../transit/types.js'
+
+/**
+ * The AI answered, but its answer is not usable JSON (Groq: HTTP 400 json_validate_failed - the model broke the JSON
+ * mode). Not an outage: it is asked once more, like an answer that fails the checks, and nobody else waits for it.
+ */
+export class AiBadAnswerError extends UpstreamError {
+  constructor(source: string, message: string) {
+    super(source, message)
+    this.name = 'AiBadAnswerError'
+  }
+}
+
+/** What the next try is told when the answer was not JSON. */
+export const NOT_JSON = 'the answer was not one valid JSON object'
 
 const id = z.string().min(1).max(80)
 const text = (max: number) => z.string().trim().min(1).max(max)

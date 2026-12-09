@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { AiStatsRecorder } from './ai-stats.js'
-import type { AiProvider, ChatMessage } from './ai/types.js'
+import { AiBadAnswerError, NOT_JSON, type AiProvider, type ChatMessage } from './ai/types.js'
 import { BusyError, RateLimiter, TtlCache } from './cache.js'
 import { INTERESTS, sightsByInterest, type Interest, type Place, type PlacesProvider } from './enrichment/types.js'
 import type { FareAttempt, FareSearch } from './prices/index.js'
@@ -524,6 +524,11 @@ export class TripService {
       try {
         raw = await ai.completeJson(attempt === 1 ? messages : [...messages, retry(problems)], AbortSignal.timeout(Math.max(1, left)))
       } catch (err) {
+        if (err instanceof AiBadAnswerError) {
+          problems = [NOT_JSON]
+          tries.push(problems)
+          continue // a broken JSON answer: asked once more
+        }
         console.warn(`AI trip: ${(err as Error).message}`)
         record('unavailable')
         return rules('unavailable')

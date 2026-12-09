@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Groq } from './ai/groq.js'
-import { VERDICT_JSON_SCHEMA, VerdictSchema, type AiProvider, type Verdict } from './ai/types.js'
+import { AiBadAnswerError, VERDICT_JSON_SCHEMA, VerdictSchema, type AiProvider, type Verdict } from './ai/types.js'
 import { createApp } from './app.js'
 import { DestinationService } from './destinations.js'
 import { ReachabilityService } from './reachability.js'
@@ -245,6 +245,20 @@ describe('VerdictService', () => {
     expect(retry.content).toMatch(/could not be used: the answer is not JSON/)
   })
 
+  it('asks again after the model broke the JSON mode (Groq 400), and pauses nobody', async () => {
+    let now = 0
+    const ai = aiAnswering(new AiBadAnswerError('fake-ai', 'the model wrote JSON that is not valid'), JSON.stringify(goodVerdict))
+    const service = new VerdictService({ destinations: destinations(), ai, now: () => now, pauseMs: 10 * 60_000 })
+    const { result } = await service.verdict(query)
+    expect(result.ai.status).toBe('ok')
+    expect(ai.completeJson.mock.calls[1][0].at(-1).content).toMatch(/not one valid JSON object/)
+    // the next search (a minute later - one new verdict a minute) asks the AI - a failure would pause it for longer
+    now = 61_000
+    const other = { ...query, departure: new Date('2026-11-21T09:00:00Z') }
+    expect((await service.verdict(other)).result.ai.status).toBe('ok')
+    expect(ai.completeJson).toHaveBeenCalledTimes(3)
+  })
+
   it('gives up after two wrong answers and reports the problems', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const wrong = JSON.stringify({ ...goodVerdict, top: [{ id: 'atlantis', reason: 'x' }] })
@@ -298,6 +312,17 @@ describe('Groq', () => {
     expect(String(url)).not.toContain('secret-key')
     expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer secret-key')
     expect(JSON.parse(String(init?.body))).toMatchObject({ model: 'openai/gpt-oss-120b', response_format: { type: 'json_object' } })
+  })
+
+  it('tells a broken JSON answer (400 json_validate_failed) from a real failure, with Groq\'s code in the log', async () => {
+    const answer = (code: string) => async () =>
+      new Response(JSON.stringify({ error: { code, message: 'Failed to generate JSON. Please adjust your prompt.' } }), { status: 400 })
+    const bad = new Groq({ apiKey: 'k', model: 'm', userAgent: 'T', fetch: answer('json_validate_failed') as unknown as typeof fetch })
+    expect(await bad.completeJson([]).catch((e) => e)).toBeInstanceOf(AiBadAnswerError)
+    const other = new Groq({ apiKey: 'k', model: 'm', userAgent: 'T', fetch: answer('context_length_exceeded') as unknown as typeof fetch })
+    const err = await other.completeJson([]).catch((e) => e)
+    expect(err).not.toBeInstanceOf(AiBadAnswerError)
+    expect(String(err.message)).toMatch(/HTTP 400 context_length_exceeded: Failed to generate JSON/)
   })
 
   it('turns errors into UpstreamError without the key in the message', async () => {
