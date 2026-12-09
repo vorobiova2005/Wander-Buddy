@@ -23,10 +23,12 @@ let db: Awaited<ReturnType<typeof freshDb>>
 let accounts: AccountService
 let app: ReturnType<typeof createApp>
 
+// Starting the in-memory Postgres (PGlite, WebAssembly) takes ~2 s alone, but over 10 s while the whole gate runs in
+// parallel on a busy laptop - the hook was the one red line of a green gate (_ideas/2026-12-02-gate-flaky-under-load.md).
 beforeAll(async () => {
   db = await freshDb()
   await migrate(db)
-})
+}, 60_000)
 
 beforeEach(async () => {
   await db.exec('truncate users, identities, sessions, progress cascade')
