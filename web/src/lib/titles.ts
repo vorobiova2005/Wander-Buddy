@@ -22,29 +22,32 @@ export function townFromId(id: string): string {
 /** What a town id looks like (the server makes them: lowercase words, digits, hyphens). */
 export const TOWN_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-/** The town a quest URL names, or null when its id is not a town id - such text never goes into a title. */
-function questTown(cityId: string, town?: string): string | null {
-  if (town) return town
+/**
+ * The town a quest URL names: its real name when known; null when its id is not a town id, or the server said no
+ * search ever found such a town - such text never goes into a title; else the name read from the id.
+ */
+function questTown(cityId: string, town?: string | null): string | null {
+  if (town !== undefined) return town
   return TOWN_ID.test(cityId) ? townFromId(cityId) || null : null
 }
 
 /** The browser tab's title of a screen: "Квест: Hünfeld · Wander Buddy". `town` - the real name, when known. */
-export function screenTitle(route: Route, t: TFunction, town?: string): string {
+export function screenTitle(route: Route, t: TFunction, town?: string | null): string {
   const name = route.name === 'quest' ? questTown(route.cityId, town) : null
   const screen = name ? t('app.titles.questTown', { town: name }) : t(`app.titles.${route.name}`)
   return `${screen} · ${t('app.title')}`
 }
 
 /** One sentence about a screen - the description search engines and messengers show under the title. */
-export function screenDescription(route: Route, t: TFunction): string {
+export function screenDescription(route: Route, t: TFunction, town?: string | null): string {
   if (route.name === 'search' || route.name === 'progress' || route.name === 'account' || route.name === 'settle' || route.name === 'europe') {
     return t(`app.descriptions.${route.name}`)
   }
   const { search } = route
   const day = shortDay(search.date)
   if (route.name === 'quest') {
-    const town = questTown(route.cityId)
-    return town ? t('app.descriptions.quest', { town, day, time: search.time }) : t('app.descriptions.search')
+    const name = questTown(route.cityId, town)
+    return name ? t('app.descriptions.quest', { town: name, day, time: search.time }) : t('app.descriptions.search')
   }
   const { h, m } = splitMinutes(search.maxMinutes)
   const duration = h === 0 ? t('unit.minutes', { m }) : m === 0 ? t('unit.hours', { h }) : t('unit.hoursMinutes', { h, m })

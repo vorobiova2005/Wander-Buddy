@@ -70,6 +70,10 @@ export class PersistentMap<V> {
     return this.data[key]
   }
 
+  values(): V[] {
+    return Object.values(this.data)
+  }
+
   set(key: string, value: V): void {
     this.data[key] = value
     this.dirty = true

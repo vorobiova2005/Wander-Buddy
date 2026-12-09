@@ -110,6 +110,19 @@ export class ReachabilityService {
   private readonly radius: number
   private readonly countries: Set<string>
 
+  /**
+   * The real name of a town by its id ("hunfeld" → "Hünfeld"), from the towns already known (the locality cache) -
+   * no request to the transit source; null for an id no search has ever made (a link preview must not name
+   * "free-money-here"). A town of an ambiguous name ("neuhof-5054-971") is found by its name part.
+   */
+  townName(id: string): string | null {
+    const base = id.replace(/-\d+-\d+$/, '')
+    for (const l of this.store.values()) {
+      if (slugify(l.name) === base) return l.name
+    }
+    return null
+  }
+
   constructor(private readonly deps: Deps) {
     this.cache = new TtlCache(deps.ttlMs ?? 6 * 3600_000)
     this.store = deps.localityStore ?? new PersistentMap()

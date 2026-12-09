@@ -1,3 +1,4 @@
+import { createApp } from './app.js'
 import { describe, expect, it, vi } from 'vitest'
 import { PersistentMap } from './cache.js'
 import { mergeNearbyStops, namesMatch, ReachabilityService, slugify } from './reachability.js'
@@ -92,6 +93,18 @@ describe('ReachabilityService', () => {
     const { result } = await new ReachabilityService({ transit, locality, localityStore: store }).reachable(other)
     expect(vi.mocked(locality.localityAt).mock.calls.length).toBe(lookupsAfterFirst + 1)
     expect(result.stats.localityLookups).toBe(0)
+  })
+
+  it('names a town a search has found by its id, with its umlauts; an id no search made - none (link previews)', async () => {
+    const { transit, locality } = fakes([stop('Schlüchtern', 50.3412, 9.51, 42)])
+    const service = new ReachabilityService({ transit, locality, localityStore: new PersistentMap<Locality>() })
+    await service.reachable(query)
+    expect(service.townName('schluchtern')).toBe('Schlüchtern')
+    expect(service.townName('schluchtern-5034-951')).toBe('Schlüchtern') // a town of an ambiguous name
+    expect(service.townName('free-money-here')).toBeNull()
+    const app = createApp({ reachability: service })
+    expect(await (await app.request('/api/towns/schluchtern')).json()).toEqual({ ok: true, name: 'Schlüchtern' })
+    expect((await app.request('/api/towns/free-money-here')).status).toBe(404)
   })
 
   it('finds the origin station by name and caches the answer', async () => {

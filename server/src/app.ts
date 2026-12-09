@@ -177,6 +177,13 @@ export function createApp(
 
   const reach = options.reachability
   if (reach) {
+    // The real name of a town a search has found: GET /api/towns/hunfeld → { name: "Hünfeld" }; unknown → 404. For the
+    // quest page's title and link preview (web/app/(screens)/quest/[city]/page.tsx).
+    api.get('/towns/:id', (c) => {
+      const name = reach.townName(c.req.param('id').slice(0, 120))
+      return name ? c.json({ ok: true, name }) : c.json(apiError('not_found', 'No such town'), 404)
+    })
+
     // Station search for the origin field: GET /api/stations?q=Fulda
     api.get('/stations', async (c) => {
       const q = (c.req.query('q') ?? '').trim()

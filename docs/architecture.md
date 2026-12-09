@@ -38,8 +38,9 @@
   in a messenger and to a search engine. The screen itself is drawn in the browser by the app mounted in the screens' layout (a missing file's 404 has no app) -
   it is built from what only the browser has (progress in `localStorage`, the last search, the location, Leaflet).
   Moving between screens uses the History API, which Next.js follows natively, so the app stays mounted.
-  On the server a quest's town is named from its id ("bad-hersfeld" → "Bad Hersfeld", umlauts lost); the browser tab
-  gets the real name once the towns have come - no Transitous request is made for a link preview.
+  On the server a quest's town is named by `GET /api/towns/:id` from the towns searches have already found (the
+  locality cache: "hunfeld" → "Hünfeld", no Transitous request); an id no search made ("free-money-here") gets just
+  "Квест"; the API not answering in 1.5 s - the name read from the id ("bad-hersfeld" → "Bad Hersfeld"), as before.
 - **Installable app (PWA, diploma).** `app/manifest.ts` → `/manifest.webmanifest` (name, `standalone`, colours, icons
   192/512 and a maskable one - `public/icons/`, drawn from `favicon.svg` by `web/scripts/pwa-icons.mjs`); iPhone:
   `appleWebApp` + `apple-touch-icon`. `public/sw.js` - pages from the network, the last copy offline (any page carries

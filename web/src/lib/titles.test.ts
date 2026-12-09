@@ -28,6 +28,9 @@ describe('titles and descriptions (the server side of the pages)', () => {
       expect(screenTitle({ name: 'quest', search, cityId }, serverT)).toBe('Квест · Wander Buddy')
       expect(screenDescription({ name: 'quest', search, cityId }, serverT)).toMatch(/^Куди поїхати на день/)
     }
+    // a town id no search ever found (the server says so - null): no name either
+    expect(screenTitle({ name: 'quest', search, cityId: 'free-money-here' }, serverT, null)).toBe('Квест · Wander Buddy')
+    expect(screenDescription({ name: 'quest', search, cityId: 'free-money-here' }, serverT, null)).toMatch(/^Куди поїхати на день/)
   })
 
   it('describes a search and a quest by their URL', () => {
