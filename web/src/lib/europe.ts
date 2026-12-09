@@ -1,3 +1,4 @@
+import { readInterests, type Interest } from './interests'
 import { daysFor } from './days'
 import type { City, SuggestRequest, Suggestion, TripAnswer, TripRequest } from '../api/types'
 import { NO_CHOICES, type BudgetChoices } from './budget'
@@ -19,6 +20,8 @@ export type Draft = {
   guests: number
   /** Hours a day to walk around: more hours - more places a day. */
   hours: number
+  /** Kinds of places liked (D14e); none - every kind. */
+  interests: Interest[]
   /** For "suggest a route": how many days (2 by default) ... */
   days: number
   /** ... in which countries (ISO; may be empty) ... */
@@ -40,6 +43,7 @@ export const emptyDraft = (today: string): Draft => ({
   returnHome: true,
   guests: 1,
   hours: LIMITS.hours.default,
+  interests: [],
   days: 2,
   countries: [],
   countryCount: 1,
@@ -82,6 +86,7 @@ export function parseSaved(raw: string | null, today: string): Saved {
     returnHome: d.returnHome !== false,
     guests: isInt(d.guests, 1, LIMITS.guests) ? d.guests : 1,
     hours: isInt(d.hours, LIMITS.hours.min, LIMITS.hours.max) ? d.hours : LIMITS.hours.default,
+    interests: readInterests(d.interests),
     // a draft from before "suggest a route" has no days: its nights tell them
     days: isInt(d.days, LIMITS.days.min, LIMITS.days.max) ? d.days : daysOf(stops),
     countries: Array.isArray(d.countries) ? d.countries.filter((c): c is string => typeof c === 'string' && /^[A-Z]{2}$/.test(c)).slice(0, LIMITS.countries) : [],
@@ -109,7 +114,7 @@ export function parseSaved(raw: string | null, today: string): Saved {
 /** The request for the server, or null while a city is missing. */
 export function toRequest(d: Draft): TripRequest | null {
   if (!d.home || d.stops.some((s) => !s.city)) return null
-  return { home: d.home, stops: d.stops.map((s) => ({ city: s.city as City, nights: s.nights })), start: d.start, returnHome: d.returnHome, guests: d.guests, hours: d.hours }
+  return { home: d.home, stops: d.stops.map((s) => ({ city: s.city as City, nights: s.nights })), start: d.start, returnHome: d.returnHome, guests: d.guests, hours: d.hours, ...(d.interests.length ? { interests: d.interests } : {}) }
 }
 
 /** What "suggest a route" sends: the wishes and the stops as they are (a city put in is kept, an empty one is filled). */

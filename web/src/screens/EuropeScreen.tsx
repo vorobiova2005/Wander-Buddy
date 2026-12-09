@@ -1,3 +1,4 @@
+import { InterestPicker } from '../components/InterestPicker'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
@@ -170,6 +171,7 @@ function TripForm({ draft, onChange, onSubmit, busy, ready }: { draft: Draft; on
             </select>
           </label>
         </div>
+        <InterestPicker id="trip-interests" value={draft.interests} onChange={(interests) => set({ interests })} />
         <label className="flex min-h-11 items-center gap-3">
           <input type="checkbox" className="size-5" checked={draft.returnHome} onChange={(e) => set({ returnHome: e.target.checked })} />
           {t('europe.form.returnHome')}

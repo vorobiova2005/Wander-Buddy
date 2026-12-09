@@ -96,15 +96,16 @@ function CityQuest({
   // a tick; null - the quest as planned (the AI's own, or ours for 6 hours)
   const [sights, setSights] = useState<number | null>(() => (search.hours === undefined ? null : sightsFor(search.hours)))
   const record = progress.quests[key]
+  const base = () => questFor(city, v, home, words, data.zone)
   const started = record !== undefined && Object.keys(record.done).length > 0
   // A quest once started keeps its own plan: a new AI answer later must not move the ticks to other steps.
   const quest: (Quest & { byAi: boolean }) | null = started && record.plan
     ? { cityId: city.id, ...record.plan }
     : verdict.status === 'loading'
       ? null // until the AI has answered we do not know whose quest this town gets
-      : sights === null
+      : sights === null && !search.interests?.length
         ? questFor(city, v, home, words, data.zone)
-        : fitQuest(questFor(city, v, home, words, data.zone), city, sights, words)
+        : fitQuest(base(), city, sights ?? sightsIn(base(), city), words, search.interests)
   const done = (i: number) => Boolean(record?.done[i])
   const shown = quest ? sightsIn(quest, city) : 0
 

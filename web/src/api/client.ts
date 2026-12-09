@@ -1,3 +1,4 @@
+import type { Interest } from '../lib/interests'
 import { QUEST_HOURS } from '../lib/quest'
 import type { SettlingProfile } from '../lib/progress'
 import type { AccountUser, City, Destinations, PlannedStep, Station, SuggestRequest, Suggestion, TripAnswer, TripRequest, VerdictAnswer, WeekAnswer } from './types'
@@ -17,6 +18,8 @@ export type Search = {
   country?: string
   /** Hours to spend in the town (2-10, D14d): the quest gets as many places; none - 6. Only the app reads it. */
   hours?: number
+  /** Kinds of places liked (D14e): they come first in the quest; none - every kind. Only the app reads it. */
+  interests?: Interest[]
 }
 
 /** A failed call: `code` is the server's error code, or `network` / `bad_answer`. */
@@ -45,6 +48,7 @@ export function searchParams(s: Search): URLSearchParams {
   if (s.country && s.lat !== undefined) p.set('country', s.country)
   // the default is left out: the links of before stay the same
   if (s.hours !== undefined && s.hours !== QUEST_HOURS.default) p.set('hours', String(s.hours))
+  if (s.interests?.length) p.set('interests', s.interests.join(','))
   return p
 }
 

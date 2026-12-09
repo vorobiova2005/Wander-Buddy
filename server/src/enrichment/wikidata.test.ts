@@ -93,6 +93,7 @@ describe('categoryOfTypes', () => {
   it('takes the most telling type and leaves unknown monuments historic', () => {
     expect(categoryOfTypes(['Q16560', 'Q33506'])).toBe('museum') // a palace that is a museum
     expect(categoryOfTypes(['Q22698'])).toBe('nature')
+    expect(categoryOfTypes(['Q3397526', 'Q158438', 'Q79007'])).toBe('architecture') // Charles Bridge: a stone arch bridge
     expect(categoryOfTypes(['Q153562'])).toBe('culture')
     expect(categoryOfTypes([])).toBe('historic')
   })

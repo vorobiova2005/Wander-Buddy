@@ -22,6 +22,10 @@ Limits (`TRIP_LIMITS`): 1-4 cities, 1-7 nights each, 14 nights in all, a start f
 `hours` (optional, 2-10, default 6) - how long a day the traveller wants to walk around: a day holds
 `placesPerDay(hours)` places - about 1.5 h a place with the way to the next (2 h → 1, 6 h → 4, 10 h → 7), half of it
 on a travel day; the AI's plan and ours keep each day's own limit (`TripDayFrame.max`).
+`interests` (optional, any of `architecture`, `museum`, `historic`, `nature`, `culture`; D14e) - each city's places
+come in the traveller's order (`sightsByInterest`): the liked kinds first, inside each part the most famous first
+(Wikipedia articles, `FAME_PROVIDER`), then rating and distance; 12 places to see and 3 cafés apart. The AI is told to
+take them from the top; our plan takes them in that order; "+ Ще місце" adds the next one in it.
 
 Answer: `legs` (from, to, date, `journeys`, `fares`, `fareAttempts`, `problem?` = `no_route` / `route_unavailable`),
 `stops` (city, arrive, leave, nights, `stays`, `offers` - live prices, `links`, `places`), `plan` (`days[]` of `{date, city, places, tip}`,

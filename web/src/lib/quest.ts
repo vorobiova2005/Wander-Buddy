@@ -1,6 +1,7 @@
 import type { Destination, Place, PlaceCategory, Quest, QuestStep, Verdict } from '../api/types'
 import { addMinutes, localTime } from './time'
 import { bestFirst } from './places'
+import { likes, sightsByInterest, type Interest } from './interests'
 
 /** Words the generated quest is made of - from i18n, so this module stays free of UI strings. */
 export type QuestWords = {
@@ -67,9 +68,13 @@ const isSight = (step: QuestStep, places: Place[]) => {
 /**
  * The quest with as many places to see as asked - the AI's or ours: the last ones go when there are too many; the
  * town's best places not in it yet come before the way back when there are too few (as many as the town has).
+ * With interests (D14e) the places of other kinds go first, when the town has places of the liked kinds, and the
+ * liked kinds come first among the added ones.
  */
-export function fitQuest<Q extends Quest>(quest: Q, city: Destination, sights: number, w: QuestWords): Q {
-  let steps = [...quest.steps]
+export function fitQuest<Q extends Quest>(quest: Q, city: Destination, sights: number, w: QuestWords, interests: readonly Interest[] = []): Q {
+  const placeOf = (s: QuestStep) => city.places.find((p) => p.id === s.placeId)
+  const anyLiked = city.places.some((p) => p.category !== 'food' && likes(p, interests))
+  let steps = quest.steps.filter((s) => !anyLiked || !isSight(s, city.places) || likes(placeOf(s)!, interests))
   // too many: the last places to see go
   let count = steps.filter((s) => isSight(s, city.places)).length
   for (let i = steps.length - 1; i >= 0 && count > sights; i--) {
@@ -80,9 +85,7 @@ export function fitQuest<Q extends Quest>(quest: Q, city: Destination, sights: n
   }
   // too few: the best places left, before the way back (a last step without a place)
   const inQuest = new Set(steps.map((s) => s.placeId).filter(Boolean))
-  const left = city.places
-    .filter((p) => p.category !== 'food' && !inQuest.has(p.id))
-    .sort(bestFirst)
+  const left = sightsByInterest(city.places, interests).filter((p) => !inQuest.has(p.id))
   const back = steps.length > 1 && !steps[steps.length - 1].placeId ? steps.pop() : undefined
   for (const p of left.slice(0, Math.max(0, sights - count))) {
     const time = addMinutes(steps[steps.length - 1]?.time ?? '10:00', 75)

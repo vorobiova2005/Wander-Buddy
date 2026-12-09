@@ -18,17 +18,15 @@ describe('more and fewer places a day (D14d)', () => {
   it('takes the last place off, and it is free for another day again', () => {
     const fewer = fewerPlaces(europeTrip, NO_CHOICES, '2026-12-12')
     expect(dayPlaces(europeTrip, fewer, '2026-12-12')).toEqual([])
-    expect(nextPlace(europeTrip, fewer, '2026-12-13')?.id).toBe('otm:p2') // the orloj (rating 3) before Vyšehrad
+    expect(nextPlace(europeTrip, fewer, '2026-12-13')?.id).toBe('otm:p2') // the orloj: before Vyšehrad in the server's order
     expect(fewerPlaces(europeTrip, fewer, '2026-12-12')).toBe(fewer)
   })
 
-  it('offers the more famous place first, even with a lower rating and farther (D14e)', () => {
+  it('offers the places in the server\'s order - best first for this traveller (D14e)', () => {
     const fewer = fewerPlaces(europeTrip, NO_CHOICES, '2026-12-12')
-    const trip = {
-      ...europeTrip,
-      stops: europeTrip.stops.map((s) => ({ ...s, places: s.places.map((p) => (p.id === 'otm:p3' ? { ...p, fame: 40 } : p)) })),
-    }
-    expect(nextPlace(trip, fewer, '2026-12-13')?.id).toBe('otm:p3') // Vyšehrad (40 articles) before the orloj
+    // the server put Vyšehrad (famous, or of a liked kind) before the orloj
+    const trip = { ...europeTrip, stops: europeTrip.stops.map((s) => ({ ...s, places: [...s.places].reverse() })) }
+    expect(nextPlace(trip, fewer, '2026-12-13')?.id).toBe('otm:p3')
   })
 
   it('keeps only the changed days that fit this trip', () => {

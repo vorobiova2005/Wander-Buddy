@@ -17,6 +17,7 @@ import {
   tripDays,
   TripService,
   type TripPlan,
+  TripRequestSchema,
   type TripRequest,
 } from './trip.js'
 
@@ -285,6 +286,28 @@ describe('TripService', () => {
     expect(vi.mocked(stays.near).mock.calls.map((c) => c[0].center.lat)).toContain(38.72)
   })
 
+  it('gives each city its places in the traveller\'s order: liked kinds first, famous first, cafés kept (D14e)', async () => {
+    const { svc } = service(null)
+    const prague: Place[] = [
+      { ...place('house', 3, 100), category: 'historic' },
+      { ...place('castle', 3, 1500), category: 'historic', fame: 66 },
+      { ...place('museum', 2, 800), category: 'museum' },
+      { ...place('famous-museum', 1, 900), category: 'museum', fame: 40 },
+      { ...place('cafe', 1, 50), category: 'food' },
+    ]
+    const places = (svc as unknown as { deps: { places: PlacesProvider } }).deps.places
+    vi.mocked(places.near).mockImplementation(async () => ({ places: prague, sightsTotal: null }))
+    const ids = async (interests?: TripRequest['interests']) =>
+      (await svc.plan({ ...req, ...(interests ? { interests } : {}) })).stops[0].places.map((p) => p.id)
+    expect(await ids()).toEqual(['castle', 'famous-museum', 'house', 'museum', 'cafe'])
+    expect(await ids(['museum'])).toEqual(['famous-museum', 'museum', 'castle', 'house', 'cafe'])
+    // our plan takes them in that order (spread over the city's days: each day's first place is a museum) and never
+    // puts the café among the places to see
+    const plan = (await svc.plan({ ...req, interests: ['museum'] })).plan
+    expect(plan.days.slice(0, 2).map((d) => d.places[0])).toEqual(['famous-museum', 'museum'])
+    expect(plan.days.flatMap((d) => d.places)).not.toContain('cafe')
+  })
+
   it('is busy past its limit of new trips a minute', async () => {
     const { svc: base } = service(null)
     const svc = new TripService({ ...(base as unknown as { deps: ConstructorParameters<typeof TripService>[0] }).deps, tripsPerMinute: 1 })
@@ -317,6 +340,11 @@ describe('trip routes', () => {
     expect(tooLong.status).toBe(400)
     expect((await tooLong.json()).error.code).toBe('bad_trip')
     expect((await post({ ...req, start: '2026-02-30' })).status).toBe(400)
+    expect((await post({ ...req, interests: ['shopping'] })).status).toBe(400) // only the known kinds
+    expect((await post({ ...req, interests: ['museum', 'nature'] })).status).toBe(200)
+    // one choice, one form: the app's order, no repeats, an empty list is none
+    expect(TripRequestSchema.parse({ ...req, interests: ['nature', 'museum', 'museum'] }).interests).toEqual(['museum', 'nature'])
+    expect(TripRequestSchema.parse({ ...req, interests: [] }).interests).toBeUndefined()
   })
 
   it('finds cities by name', async () => {

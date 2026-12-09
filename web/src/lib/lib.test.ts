@@ -7,6 +7,7 @@ import { BADGES, GADGETS, earnedBadges, gadgetOfLevel, gadgetsAt, levelOf, level
 import { WANDER_ART, wearing, type WanderMood } from '../components/wanderArt'
 import uk from '../i18n/locales/uk.json'
 import { canAddSight, fitQuest, generatedQuest, isFoodStep, questFor, sightsFor, sightsIn, type QuestWords } from './quest'
+import { readInterests, toggleInterest } from './interests'
 import { readSearch } from './route'
 import { searchParams } from '../api/client'
 import { parseRoute, routeUrl } from './router'
@@ -209,6 +210,32 @@ describe('quest', () => {
     const more = fitQuest(ai, city, 2, words)
     expect(more.steps.map((x) => [x.title, x.time])).toEqual([['arrive', '09:35'], ['m', '10:00'], ['k', '11:15'], ['back', '12:30']])
     expect(canAddSight(more, city)).toBe(true)
+  })
+
+  it('puts the liked kinds of places in the quest, the most famous first (D14e)', () => {
+    const ours = generatedQuest(city, 'Fulda', words) // arrive, m, k, c (food), n, back
+    // nature only: the museum and the church go, the park stays; the café and the way back too
+    const green = fitQuest(ours, city, 1, words, ['nature'])
+    expect(green.steps.map((x) => x.title)).toEqual(['arrive', 'c', 'n', 'back'])
+    // two places of architecture asked, the town has one: it comes first, then the best of the rest
+    const famousCity = { ...city, places: city.places.map((p) => (p.id === 'n' ? { ...p, fame: 30 } : p)) }
+    const arch = fitQuest({ ...ours, steps: ours.steps.filter((s) => s.title !== 'm' && s.title !== 'k' && s.title !== 'n') }, famousCity, 2, words, ['architecture'])
+    expect(arch.steps.map((x) => x.title)).toEqual(['arrive', 'c', 'k', 'n', 'back']) // the famous park before the museum
+    // the town has nothing of the liked kind: the quest stays as it is
+    expect(fitQuest(ours, city, 3, words, ['culture']).steps).toEqual(ours.steps)
+  })
+
+  it('reads the interests from a link and from storage: known kinds only, in the app\'s order', () => {
+    expect(readInterests('nature,museum,shopping')).toEqual(['museum', 'nature'])
+    expect(readInterests(['culture', 7])).toEqual(['culture'])
+    expect(readInterests(undefined)).toEqual([])
+    expect(toggleInterest(['nature'], 'museum')).toEqual(['museum', 'nature'])
+    expect(toggleInterest(['museum', 'nature'], 'museum')).toEqual(['nature'])
+    const base = { from: 'Fulda', date: '2026-11-21', time: '09:00', maxMinutes: 120 }
+    expect(searchParams({ ...base, interests: [] }).has('interests')).toBe(false)
+    expect(searchParams({ ...base, interests: ['museum', 'nature'] }).get('interests')).toBe('museum,nature')
+    expect(readSearch(new URLSearchParams('from=Fulda&date=2026-11-21&time=09:00&maxMinutes=120&interests=nature'))?.interests).toEqual(['nature'])
+    expect(readSearch(new URLSearchParams('from=Fulda&date=2026-11-21&time=09:00&maxMinutes=120'))?.interests).toBeUndefined()
   })
 
   it('keeps the hours in the link only when they are not the default', () => {

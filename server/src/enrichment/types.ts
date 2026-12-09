@@ -38,6 +38,17 @@ export type Place = Coordinates & {
 export const bestFirst = (a: Place, b: Place): number =>
   (b.fame ?? 0) - (a.fame ?? 0) || b.rating - a.rating || a.distance - b.distance
 
+/** Kinds of places a traveller can say they like (D14e). */
+export const INTERESTS = ['architecture', 'museum', 'historic', 'nature', 'culture'] as const satisfies readonly PlaceCategory[]
+export type Interest = (typeof INTERESTS)[number]
+
+/** Places to see (no cafés) for a traveller: the liked kinds first (none liked - all alike), each part best first. */
+export function sightsByInterest(places: Place[], interests: readonly Interest[] = []): Place[] {
+  const likes = (p: Place) => interests.length === 0 || (interests as readonly string[]).includes(p.category)
+  const sights = places.filter((p) => p.category !== 'food').sort(bestFirst)
+  return [...sights.filter(likes), ...sights.filter((p) => !likes(p))]
+}
+
 export interface WeatherProvider {
   readonly name: string
   /** How many days ahead (today = 0) a forecast exists. */

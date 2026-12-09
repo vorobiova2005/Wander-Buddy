@@ -1,3 +1,4 @@
+import type { Interest } from '../lib/interests'
 /**
  * The shapes the server answers with (server/src: destinations.ts, verdict.ts, ai/types.ts). Kept by hand: the
  * web app only reads them, and the server's tests pin the contract.
@@ -234,4 +235,6 @@ export type TripRequest = {
   guests: number
   /** Hours a day to walk around (2-10): the server gives each day as many places (D14d). */
   hours?: number
+  /** Kinds of places liked (D14e): the server puts their places first. */
+  interests?: Interest[]
 }

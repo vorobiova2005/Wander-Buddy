@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { AiStatsRecorder } from './ai-stats.js'
 import type { AiProvider, ChatMessage } from './ai/types.js'
 import { BusyError, RateLimiter, TtlCache } from './cache.js'
-import { bestFirst, type Place, type PlacesProvider } from './enrichment/types.js'
+import { INTERESTS, sightsByInterest, type Interest, type Place, type PlacesProvider } from './enrichment/types.js'
 import type { FareAttempt, FareSearch } from './prices/index.js'
 import type { Fare } from './prices/types.js'
 import { distanceKm } from './prices/http.js'
@@ -75,8 +75,16 @@ export const TripRequestSchema = z.object({
   guests: z.number().int(),
   /** Hours a day to walk around; none - TRIP_LIMITS.hours.default. */
   hours: z.number().int().optional(),
+  /** Kinds of places liked (D14e): their places come first; none - every kind, the most famous first. */
+  // one form for one choice (order, repeats, an empty list): the answer cache and the rate limit key on the request
+  interests: z
+    .array(z.enum(INTERESTS))
+    .max(INTERESTS.length)
+    .optional()
+    .transform((v) => (v?.length ? INTERESTS.filter((i) => v.includes(i)) : undefined)),
 })
-export type TripRequest = z.infer<typeof TripRequestSchema>
+// interests optional, as the client sends it (the schema's output always has the key, maybe undefined)
+export type TripRequest = Omit<z.infer<typeof TripRequestSchema>, 'interests'> & { interests?: Interest[] }
 export type TripStopInput = TripRequest['stops'][number]
 
 export type TripLeg = {
@@ -232,9 +240,12 @@ function idsInTexts(texts: [string, string][], frames: TripDayFrame[], placesOf:
     .map(([field]) => `${field}: an id in the text - write the name of the place or city, ids go only into the id fields`)
 }
 
-/** Our own plan: each city's best places over its days, fewer on travel days; tips are left to the app's texts. */
+/**
+ * Our own plan: each city's places over its days in the given order (best first for this traveller - placesNear),
+ * fewer on travel days; cafés are not places to see; tips are left to the app's texts.
+ */
 export function rulesPlan(frames: TripDayFrame[], placesOf: Map<string, Place[]>): TripPlan {
-  const queue = new Map([...placesOf].map(([city, places]) => [city, [...places].sort(bestFirst)]))
+  const queue = new Map([...placesOf].map(([city, places]) => [city, places.filter((p) => p.category !== 'food')]))
   const days = frames.map((f) => ({ date: f.date, city: f.city, places: [] as string[], tip: '' }))
   // round by round, so the best places spread over the days instead of filling the first one
   const rounds = Math.max(0, ...frames.map((f) => f.max))
@@ -355,7 +366,7 @@ export class TripService {
         schedule(req).map(async (s) => {
           const [foundStays, foundPlaces, found] = await Promise.all([
             this.staysNear(s.city),
-            this.placesNear(s.city),
+            this.placesNear(s.city, req.interests),
             this.offersFor({ city: s.city, checkIn: s.arrive, checkOut: s.leave, guests: req.guests }),
           ])
           const stays = orNone(foundStays)
@@ -444,21 +455,24 @@ export class TripService {
     }
   }
 
-  /** null - the source failed (not remembered). */
-  private async placesNear(city: City): Promise<Place[] | null> {
+  /**
+   * The city's places for this traveller, best first: the liked kinds, the most famous first; sights and cafés taken
+   * apart, so that the famous places never push the cafés out. null - the source failed (not remembered).
+   */
+  private async placesNear(city: City, interests: Interest[] = []): Promise<Place[] | null> {
     if (!this.deps.places) return []
     const key = cityKey(city)
-    const hit = this.placesCache.get(key)
-    if (hit) return hit
+    let all = this.placesCache.get(key)
     try {
-      const { places, partial } = await this.deps.places.near(city, PLACES_RADIUS_M)
-      // apart, so that the famous places added first never push the cafés out
-      const best = [
-        ...places.filter((p) => p.category !== 'food').slice(0, PLACES_PER_CITY.sights),
-        ...places.filter((p) => p.category === 'food').slice(0, PLACES_PER_CITY.cafes),
+      if (!all) {
+        const found = await this.deps.places.near(city, PLACES_RADIUS_M)
+        all = found.places
+        if (!found.partial) this.placesCache.set(key, all) // partial: asked again next time
+      }
+      return [
+        ...sightsByInterest(all, interests).slice(0, PLACES_PER_CITY.sights),
+        ...all.filter((p) => p.category === 'food').slice(0, PLACES_PER_CITY.cafes),
       ]
-      if (!partial) this.placesCache.set(key, best) // partial: asked again next time
-      return best
     } catch (err) {
       console.warn(`trip: places in ${city.name}: ${(err as Error).message}`)
       return null
@@ -552,7 +566,7 @@ function tripMessages(frames: TripDayFrame[], stops: TripStop[], lang: Lang): Ch
     country: s.city.country,
     arrive: s.arrive,
     leave: s.leave,
-    places: s.places.map((p) => ({ id: p.id, name: p.name, category: p.category, rating: p.rating, metresFromCentre: p.distance })),
+    places: s.places.map((p) => ({ id: p.id, name: p.name, category: p.category, metresFromCentre: p.distance })),
   }))
   return [
     {
@@ -565,7 +579,9 @@ function tripMessages(frames: TripDayFrame[], stops: TripStop[], lang: Lang): Ch
           .map((f) => `${f.date} in city "${f.city}" - ${f.travel ? 'travel day, ' : ''}at most ${f.max} places`)
           .join('; ')}.`,
         'Rules: one entry per day, in this order, with exactly that date and city id; on each day only places of that day\'s city, by their ids;',
-        'no place twice in the whole trip; no day over its own limit above (the traveller chose how long to walk); better places (higher rating) first, near ones together.',
+        'no place twice in the whole trip; no day over its own limit above (the traveller chose how long to walk);',
+        // the list is already in the traveller's order (D14e): the most famous, the liked kinds first
+        'each city\'s places are listed best first for this traveller (the most famous and the kinds they like): take them from the top, near ones together.',
         'For each day write one short practical tip, like a quest step; for the whole trip one cheerful line of Wander, the companion -',
         lang === 'uk'
           ? 'in Ukrainian, addressing the student informally as «ти» (never «Ви») and without words that show a gender (not «готовий/готова»); never the letters ё, ы, э, ъ; names of places as given.'

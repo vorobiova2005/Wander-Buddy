@@ -1,6 +1,5 @@
 import type { Place, TripAnswer } from '../api/types'
 import type { BudgetChoices } from './budget'
-import { bestFirst } from './places'
 
 /**
  * The places of a trip's day as the traveller wants them (D14d, "Більше / Менше місць"): the plan's places until
@@ -14,12 +13,15 @@ export function dayPlaces(trip: TripAnswer, choices: BudgetChoices, date: string
   return choices.days?.[date] ?? trip.plan.days.find((d) => d.date === date)?.places ?? []
 }
 
-/** The next place to add: the best of the day's city not on any day yet (more famous, higher rating, then nearer the centre). */
+/**
+ * The next place to add: the first of the day's city not on any day yet - the server gives them best first for this
+ * traveller (the most famous, the liked kinds first, D14e); cafés are not places to see.
+ */
 export function nextPlace(trip: TripAnswer, choices: BudgetChoices, date: string): Place | undefined {
   const day = trip.plan.days.find((d) => d.date === date)
   if (!day) return undefined
   const used = new Set(trip.plan.days.flatMap((d) => dayPlaces(trip, choices, d.date)))
-  return [...placesOfCity(trip, day.city)].filter((p) => !used.has(p.id)).sort(bestFirst)[0]
+  return placesOfCity(trip, day.city).find((p) => p.category !== 'food' && !used.has(p.id))
 }
 
 /** One more place on the day (the best one left); the same choices when none is left. */

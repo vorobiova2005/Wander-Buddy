@@ -49,6 +49,13 @@ const CATEGORY_OF: Record<string, PlaceCategory> = {
   Q34627: 'architecture', // synagogue
   Q108325: 'architecture', // chapel
   Q12280: 'architecture', // bridge
+  Q3397526: 'architecture', // stone bridge
+  Q158438: 'architecture', // arch bridge
+  Q1068842: 'architecture', // footbridge
+  Q56242215: 'architecture', // Catholic cathedral
+  Q317557: 'architecture', // parish church
+  Q1509716: 'architecture', // collegiate church
+  Q1497364: 'architecture', // building complex
   Q12518: 'architecture', // tower
   Q16560: 'architecture', // palace
   Q1802963: 'architecture', // mansion
@@ -56,6 +63,11 @@ const CATEGORY_OF: Record<string, PlaceCategory> = {
   Q751876: 'historic', // château
   Q57821: 'historic', // fortification
   Q82117: 'historic', // city gate
+  Q57831: 'historic', // fortress
+  Q109607: 'historic', // ruins
+  Q846659: 'historic', // Jewish cemetery
+  Q676050: 'historic', // old town
+  Q1128397: 'historic', // convent
   Q44613: 'historic', // monastery
   Q160742: 'historic', // abbey
   Q4989906: 'historic', // monument
