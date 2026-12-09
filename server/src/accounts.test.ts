@@ -1,5 +1,5 @@
 import { PGlite } from '@electric-sql/pglite'
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccountService, checkPassword, hashPassword, newRecoveryCode } from './accounts.js'
 import { createApp } from './app.js'
 import { safeReturn } from './auth-routes.js'
@@ -22,6 +22,10 @@ const google = { clientId: 'cid', clientSecret: 'secret', redirectUri: `${SITE}/
 let db: Awaited<ReturnType<typeof freshDb>>
 let accounts: AccountService
 let app: ReturnType<typeof createApp>
+
+// Passwords are hashed with scrypt on purpose slowly: a test with three of them took over 5 s while the whole gate ran
+// on a busy laptop (09.12.2026) - each test here gets 30 s.
+vi.setConfig({ testTimeout: 30_000 })
 
 // Starting the in-memory Postgres (PGlite, WebAssembly) takes ~2 s alone, but over 10 s while the whole gate runs in
 // parallel on a busy laptop - the hook was the one red line of a green gate (_ideas/2026-12-02-gate-flaky-under-load.md).
