@@ -350,10 +350,36 @@ const CYRILLIC = /[\u0400-\u04FF]/
  */
 export function wrongLanguage(texts: [string, string][], lang: Lang): string[] {
   return lang === 'uk'
-    ? texts
-        .filter(([, text]) => NOT_UKRAINIAN.test(text))
-        .map(([field]) => `${field}: letters that are not Ukrainian (ё, ы, э, ъ) - write in Ukrainian, place names as given`)
+    ? [
+        ...texts
+          .filter(([, text]) => NOT_UKRAINIAN.test(text))
+          .map(([field]) => `${field}: letters that are not Ukrainian (ё, ы, э, ъ) - write in Ukrainian, place names as given`),
+        ...texts
+          .filter(([, text]) => gendered(text))
+          .map(([field, text]) => `${field}: a word that shows a gender ("${gendered(text)}") - address the student without it ("Готово?", "лишилося кілька кроків")`),
+      ]
     : texts.filter(([, text]) => CYRILLIC.test(text)).map(([field]) => `${field}: Cyrillic letters, not English - write in English`)
+}
+
+const L = '\\p{L}'
+/** "ти … вільний / готова / радий": an adjective of the student's gender within a few words after "ти". */
+const GENDERED_ADJECTIVE = new RegExp(
+  `(?<!${L})ти(?!${L})[^.!?,;]{0,25}?(?<!${L})((?:готов|вільн|рад|задоволен|щаслив|голодн|втомлен|впевнен|здатн|певн)(?:ий|а))(?!${L})`,
+  'iu',
+)
+/** "ти зробив / пройшла": a past-tense verb right after "ти" (a word or two between at most). */
+const GENDERED_PAST = new RegExp(`(?<!${L})ти\\s+(?:(?:вже|ще|точно|майже|сьогодні)\\s+)?(${L}{3,}(?:в|ла))(?!${L})`, 'iu')
+/** "Готовий до пригод?" - at the start of a sentence, without "ти". */
+// not "Вільний" / "Рада": "Вільний день у Фульді", "Рада міста" are not about the student
+const GENDERED_START = new RegExp(`(?:^|[.!?]\\s+)(Готов(?:ий|а))(?!${L})`, 'u')
+
+/**
+ * The first word of a text that shows the student's gender, or "" - the prompts ask to address «ти» without such
+ * words; seen in a live answer on 02.12.2026: «Ти вже майже вільний» (_ideas/2026-12-02-ai-gendered-words.md).
+ * Only the common forms: a cheap check, not a grammar.
+ */
+export function gendered(text: string): string {
+  return (GENDERED_ADJECTIVE.exec(text)?.[1] ?? GENDERED_PAST.exec(text)?.[1] ?? GENDERED_START.exec(text)?.[1]) || ''
 }
 
 /** Every text field of a verdict that people read, with its path. */

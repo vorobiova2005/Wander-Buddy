@@ -63,7 +63,9 @@ route) answers the summary: verdicts by status, answers and rejected answers (`r
 The AI writes in the app's language: `GET /api/verdict?…&lang=uk|en` (default `uk`; the web app sends its own).
 `systemPrompt(lang, transport)` swaps the language rule, the examples of the imperative and (D12) the transport line - `regional`: "by regional transport (Deutschland-Ticket)", `all` (Austria): "by train or coach (any, long-distance too)"; the role is "exchange students in Europe"; everything else - ids, names
 as on the map, the schema - is the same. The language is checked like an id (`wrongLanguage`): Ukrainian - no ё, ы,
-э, ъ; English - no Cyrillic at all. Temperatures are read in both ("мінус 3 градуси", "minus 3 degrees"). The flag
+э, ъ, and (09.12.2026) no word that shows the student's gender (`gendered`: an adjective like "вільний / готова" a few
+words after «ти», a past-tense verb right after «ти» - "ти зробив", "Готовий/Готова" opening a sentence; a live answer on
+02.12.2026 had «Ти вже майже вільний»; the same check in the trip and week plans); English - no Cyrillic at all. Temperatures are read in both ("мінус 3 градуси", "minus 3 degrees"). The flag
 `unknown_name` (a capitalised Latin word = a German name) only makes sense in a Cyrillic text: Ukrainian answers
 only. The language is part of the cache key and of every line of the research log (`lang`), so the numbers of the two
 languages are counted apart (`/api/admin/ai-stats?lang=en`, `npm run stats -w server -- 7 verdict en`; Ukrainian by

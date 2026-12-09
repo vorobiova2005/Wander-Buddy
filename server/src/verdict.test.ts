@@ -5,7 +5,7 @@ import { createApp } from './app.js'
 import { DestinationService } from './destinations.js'
 import { ReachabilityService } from './reachability.js'
 import { UpstreamError, type Coordinates, type Locality } from './transit/types.js'
-import { checkVerdict, localTime, SYSTEM_PROMPT, toCandidate, VerdictService, type Candidate } from './verdict.js'
+import { checkVerdict, gendered, localTime, SYSTEM_PROMPT, toCandidate, VerdictService, type Candidate } from './verdict.js'
 import type { Destination } from './destinations.js'
 
 // ---- a whole fake pipeline: two towns, weather, places -------------------------------------------------
@@ -191,6 +191,18 @@ describe('prompt: texts for people', () => {
 describe('checkVerdict - the day goes forward', () => {
   const withArrival = [{ ...candidates[0], arrival: '09:35' }, candidates[1]]
   const steps = goodVerdict.quest.steps
+
+  it('catches words that show the student\'s gender in Ukrainian texts, not other words', () => {
+    expect(gendered('Ти вже майже вільний, лишень кілька кроків до нових вражень!')).toBe('вільний') // live, 02.12.2026
+    expect(gendered('Готова до пригод? Вперед!')).toBe('Готова')
+    expect(gendered('Сьогодні ти зробив чудову справу.')).toBe('зробив')
+    expect(gendered('Ти точно пройшла найважче')).toBe('пройшла')
+    for (const fine of ['Вільний день у Фульді - гуляй!', 'Ти вже майже на місці!', 'Ти зможеш усе встигнути.', 'Рада міста працює до 16:00', 'Готово? Вперед!', 'Ти в центрі старого міста']) {
+      expect(gendered(fine), fine).toBe('')
+    }
+    const v = { ...goodVerdict, character: { ...goodVerdict.character, line: 'Ти вже майже вільний!' } }
+    expect(checkVerdict(JSON.stringify(v), candidates, 'uk').problems.join(' ')).toMatch(/character.line: a word that shows a gender \("вільний"\)/)
+  })
 
   it('rejects steps out of time order', () => {
     const bad = { ...goodVerdict, quest: { ...goodVerdict.quest, steps: [steps[0], steps[2], steps[1]] } }
