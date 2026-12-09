@@ -1,7 +1,7 @@
 import type { Interest } from '../lib/interests'
 import { QUEST_HOURS } from '../lib/quest'
 import type { SettlingProfile } from '../lib/progress'
-import type { AccountUser, City, Destinations, PlannedStep, Station, SuggestRequest, Suggestion, TripAnswer, TripRequest, VerdictAnswer, WeekAnswer } from './types'
+import type { AccountUser, City, Destinations, Place, PlannedStep, Station, SuggestRequest, Suggestion, TripAnswer, TripRequest, VerdictAnswer, WeekAnswer } from './types'
 
 /** What the user searched for; it is also the URL of the results (lib/router.ts), so a search can be shared. */
 export type Search = {
@@ -102,6 +102,9 @@ export const api = {
   suggestTrip: (req: SuggestRequest) => call<Suggestion>('POST', '/api/trip/suggest', req),
   /** Where a route can be suggested (ISO codes). */
   tripCountries: () => get<{ countries: string[] }>('/api/trip/countries').then((b) => b.countries),
+  /** Lunch on the way (D14h): the places to eat nearest to a point of the walk, best first. */
+  food: (p: { lat: number; lon: number }, kind: 'fast' | 'cafe', signal?: AbortSignal) =>
+    get<{ places: Place[] }>(`/api/food?lat=${p.lat.toFixed(5)}&lon=${p.lon.toFixed(5)}&kind=${kind}`, signal).then((b) => b.places),
 }
 
 /** Where the student is, from the profile (D12): the country and the last day of studies. */

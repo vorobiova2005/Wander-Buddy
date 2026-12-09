@@ -49,8 +49,20 @@ const FOOD_WORDS = /обід|кав|перекус|ланч|кафе|пекар�
 
 /** A lunch or coffee step - Вандер gets hungry before it. */
 export function isFoodStep(step: QuestStep, places: Place[]): boolean {
+  if (step.food) return true
   const place = step.placeId ? places.find((p) => p.id === step.placeId) : undefined
   return place?.category === 'food' || FOOD_WORDS.test(step.title)
+}
+
+/** The town with the lunch places its quest steps carry (D14h) among its own places: the map, the steps and the walk
+ * know them, also after the first tick and a reload. */
+export function withStepPlaces(city: Destination, quest: Quest | null): Destination {
+  const extra: Place[] = (quest?.steps ?? []).flatMap((s) =>
+    s.food && s.placeId && !city.places.some((p) => p.id === s.placeId)
+      ? [{ id: s.placeId, name: s.title, category: 'food' as const, rating: 0, distance: 0, lat: s.food.lat, lon: s.food.lon }]
+      : [],
+  )
+  return extra.length ? { ...city, places: [...city.places, ...extra] } : city
 }
 
 /** Hours to spend in a town (D14d): 6 by default - the three places of before. */

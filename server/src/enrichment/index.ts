@@ -1,7 +1,7 @@
 import { USER_AGENT } from '../transit/index.js'
 import { OpenMeteo } from './openmeteo.js'
 import { OpenTripMap } from './opentripmap.js'
-import type { FameProvider, PlacesProvider, WeatherProvider } from './types.js'
+import type { FameProvider, FoodProvider, PlacesProvider, WeatherProvider } from './types.js'
 import { FamousFirst } from './famous-first.js'
 import { Wikidata } from './wikidata.js'
 
@@ -23,6 +23,13 @@ const weatherProviders: Record<string, () => WeatherProvider> = {
   'open-meteo': () => new OpenMeteo({ userAgent: USER_AGENT }),
 }
 
+/** One OpenTripMap for the places and the lunch: its spacing of requests (5 a second) then holds for both together. */
+let openTripMap: OpenTripMap | null = null
+function sharedOpenTripMap(apiKey: string): OpenTripMap {
+  openTripMap ??= new OpenTripMap({ apiKey, userAgent: USER_AGENT })
+  return openTripMap
+}
+
 const placesProviders: Record<string, () => PlacesProvider> = {
   opentripmap: () => {
     const apiKey = process.env.OPENTRIPMAP_API_KEY
@@ -30,7 +37,7 @@ const placesProviders: Record<string, () => PlacesProvider> = {
       console.warn('OPENTRIPMAP_API_KEY is not set: towns come without places')
       return new NoPlaces()
     }
-    return new OpenTripMap({ apiKey, userAgent: USER_AGENT })
+    return sharedOpenTripMap(apiKey)
   },
   none: () => new NoPlaces(),
 }
@@ -48,6 +55,17 @@ export function createWeatherProvider(name = process.env.WEATHER_PROVIDER ?? 'op
 const fameProviders: Record<string, () => FameProvider | null> = {
   wikidata: () => new Wikidata({ userAgent: USER_AGENT }),
   none: () => null,
+}
+
+/**
+ * Places to eat (D14h): the places source, when it can tell them (OpenTripMap); null - lunch choices are not offered.
+ * FOOD_PROVIDER=none turns it off.
+ */
+export function createFoodProvider(name = process.env.FOOD_PROVIDER ?? 'opentripmap'): FoodProvider | null {
+  if (name === 'none') return null
+  if (name !== 'opentripmap') throw new Error(`FOOD_PROVIDER=${name} is unknown; known: opentripmap, none`)
+  const apiKey = process.env.OPENTRIPMAP_API_KEY
+  return apiKey ? sharedOpenTripMap(apiKey) : null
 }
 
 /** The places source, its list reordered by the fame source (famous first) unless FAME_PROVIDER=none. */

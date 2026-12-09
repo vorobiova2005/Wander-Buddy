@@ -107,6 +107,18 @@
     "spares": "You can add:",
     "reset": "Back to the start"
   },
+  "lunch": {
+    "label": "Lunch on the way",
+    "fast": "Fast and cheap",
+    "cafe": "A nice café",
+    "none": "No need",
+    "hint": "Fast - McDonald's, Burger King, KFC… near the walk; café - the nearest at lunchtime. Tap again - as planned.",
+    "fastText": "A quick, cheap lunch near the walk.",
+    "cafeText": "A café near the walk - sit down and rest.",
+    "day": "Lunch: {{name}}",
+    "looking": "Looking for a place to eat…",
+    "nothing": "Nothing nearby - lunch as you like."
+  },
   "search": {
     "title": "Where to go this weekend?",
     "lead": "Pick a town, a day and how long you want to travel - Wander finds where the Deutschland-Ticket gets you in time, compares the weather and the sights, and makes a quest for the day.",

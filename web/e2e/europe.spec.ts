@@ -73,6 +73,11 @@ test('travel Europe: pick cities, get the days, the budget follows the choices a
   await expect(day2.getByText('Karlův most', { exact: true })).toHaveCount(0)
   await day2.getByRole('button', { name: 'Замінити: Vyšehrad' }).click() // and back
   await expect(day2.getByText('Karlův most', { exact: true })).toBeVisible()
+  // lunch on the way (D14h): the nearest café to the middle of each day's walk
+  await page.getByRole('button', { name: 'Гарне кафе' }).click()
+  await expect(day2.getByText('Обід: Café Lumen')).toBeVisible()
+  await page.getByRole('button', { name: 'Гарне кафе' }).click() // again - as planned
+  await expect(day2.getByText('Обід: Café Lumen')).toHaveCount(0)
   await day2.getByRole('button', { name: '− Менше місць' }).click()
   await expect(day2.getByText('Vyšehrad', { exact: true })).toHaveCount(0)
   await expect(days.getByRole('link', { name: 'Ціни на Booking' }).first()).toHaveAttribute('href', /booking\.com/)

@@ -1,5 +1,5 @@
 import { UpstreamError, type Coordinates } from '../transit/types.js'
-import type { Place, PlaceCategory, PlacesNearby, PlacesProvider } from './types.js'
+import type { FoodProvider, LunchKind, Place, PlaceCategory, PlacesNearby, PlacesProvider } from './types.js'
 
 /**
  * OpenTripMap (https://dev.opentripmap.org) - free plan: non-commercial, 5 000 requests/day, 10/second;
@@ -37,7 +37,7 @@ export type OpenTripMapOptions = {
   fetch?: typeof fetch
 }
 
-export class OpenTripMap implements PlacesProvider {
+export class OpenTripMap implements PlacesProvider, FoodProvider {
   readonly name = 'opentripmap'
   private readonly fetchImpl: typeof fetch
   private nextSlot = 0
@@ -61,6 +61,23 @@ export class OpenTripMap implements PlacesProvider {
       return true
     })
     return { places, sightsTotal }
+  }
+
+  /** Places to eat around a point (D14h): fast food or cafés, the nearest 30. One call. */
+  async food(point: Coordinates, radiusMeters: number, kind: LunchKind): Promise<Place[]> {
+    const body = await this.radius(point, radiusMeters, { kinds: kind === 'fast' ? 'fast_food' : 'cafes', format: 'json', limit: '30' })
+    if (!Array.isArray(body)) throw new UpstreamError(this.name, 'radius answered something that is not a list')
+    return (body as Feature[])
+      .filter((f) => f.name?.trim() && f.point)
+      .map((f) => ({
+        id: `otm:${f.xid}`,
+        name: f.name!.trim(),
+        category: 'food' as const,
+        rating: ratingOf(f.rate),
+        distance: Math.round(f.dist ?? 0),
+        lat: f.point!.lat,
+        lon: f.point!.lon,
+      }))
   }
 
   /** How many objects of these kinds and rating (and better) there are in the radius. */

@@ -80,7 +80,16 @@ export type Destinations = {
 
 export type AiMood = 'happy' | 'excited' | 'thoughtful' | 'worried'
 
-export type QuestStep = { time: string; title: string; placeId?: string; description: string; xp: number }
+export type QuestStep = {
+  time: string
+  title: string
+  placeId?: string
+  description: string
+  xp: number
+  /** The lunch on the way the traveller chose (D14h): a place to eat that is not among the town's places - kept with the
+   * step, so that a started quest still shows it on the map. */
+  food?: { lat: number; lon: number }
+}
 
 export type Quest = { cityId: string; title: string; steps: QuestStep[] }
 

@@ -1,3 +1,5 @@
+import { LunchPicker } from '../components/LunchPicker'
+import { lunchPoint, useFoodNear, useLunch, withLunch } from '../lib/lunch'
 import { WalkNext } from '../components/WalkNext'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -13,7 +15,7 @@ import { BackLink, Button, Chip, LinkButton, formatScore, useDuration } from '..
 import { timetableLinks } from '../lib/bahn'
 import { chooseMood, EARLY_BEFORE, pickLine } from '../lib/mood'
 import { earnedBadges, levelOf, progressIsStored, saveProgress, toggleStep, totalXp, useProgress, type Badge, type QuestInfo } from '../lib/progress'
-import { canAddSight, fitQuest, isFoodStep, questFor, questKey, sightsFor, sightsIn, spareSights, walkQuest, walksAfter, type QuestWords } from '../lib/quest'
+import { canAddSight, fitQuest, isFoodStep, questFor, questKey, sightsFor, sightsIn, spareSights, walkQuest, walksAfter, withStepPlaces, type QuestWords } from '../lib/quest'
 import { addSight, loadQuestEdits, NO_EDITS, removeSight, replaceSight, saveQuestEdits, type QuestEdits } from '../lib/questEdits'
 import { PlaceButtons, SparePlaces } from '../components/PlaceEdit'
 import { navigate } from '../lib/router'
@@ -117,7 +119,7 @@ function CityQuest({
   const base = () => questFor(city, v, home, words, data.zone)
   const started = record !== undefined && Object.keys(record.done).length > 0
   // A quest once started keeps its own plan: a new AI answer later must not move the ticks to other steps.
-  const quest: (Quest & { byAi: boolean }) | null = started && record.plan
+  const planned: (Quest & { byAi: boolean }) | null = started && record.plan
     ? { cityId: city.id, ...record.plan }
     : verdict.status === 'loading'
       ? null // until the AI has answered we do not know whose quest this town gets
@@ -128,6 +130,17 @@ function CityQuest({
           city,
         )
   const done = (i: number) => Boolean(record?.done[i])
+  // lunch on the way (D14h): the place to eat nearest to where the walk is at lunch, of the kind chosen
+  const [lunch, setLunch] = useLunch()
+  const { places: food, loading: lookingForFood, failed: foodFailed } = useFoodNear(planned && !started ? lunchPoint(planned, city) : null, lunch)
+  const eat = food[0]
+  const quest =
+    planned && !started ? withLunch(planned, city, lunch, eat, t(lunch === 'fast' ? 'lunch.fastText' : 'lunch.cafeText')) : planned
+  // the town with the lunch place its step carries among its own, so that the map, the step and the walk know it -
+  // also once the quest is started and its plan comes from the browser
+  const here = withStepPlaces(city, quest)
+  const noFood =
+    lunch !== null && lunch !== 'none' && !started && !lookingForFood && !foodFailed && !eat && planned !== null && lunchPoint(planned, city) !== null
   const shown = quest ? sightsIn(quest, city) : 0
   const spare = quest ? spareSights(quest, city, search.interests) : []
   // "Замінити" brings in the best spare place not taken off before; none - the button is off
@@ -148,7 +161,7 @@ function CityQuest({
   const toggle = (i: number) => {
     if (!quest || !info) return
     const step = quest.steps[i]
-    const category = city.places.find((p) => p.id === step.placeId)?.category
+    const category = here.places.find((p) => p.id === step.placeId)?.category
     const next = toggleStep(progress, info, i, { xp: step.xp, category })
     if (!done(i)) {
       // A short "+20 XP" by the counter: the reward is seen, not only counted - and a badge this step brought. Unlike a
@@ -175,7 +188,7 @@ function CityQuest({
     ? 'celebrating'
     : chooseMood({
         waiting: !quest,
-        hungry: quest !== null && nextIndex >= 0 && isFoodStep(quest.steps[nextIndex], city.places),
+        hungry: quest !== null && nextIndex >= 0 && isFoodStep(quest.steps[nextIndex], here.places),
         weather: city.weather,
         departure: search.time,
         ai: quest?.byAi ? v?.character.mood : null,
@@ -187,10 +200,10 @@ function CityQuest({
 
   const lastTime = quest?.steps.at(-1)?.time ?? '17:00'
   // TripMap rebuilds its icons only when the pins really change, so a fresh array here costs nothing.
-  const points = quest ? questPoints(city, quest, done) : []
+  const points = quest ? questPoints(here, quest, done) : []
   // the walk of the day (D14f): a line from the station through the places in their order, and the way to each next
   const route = points.map((p) => ({ lat: p.lat, lon: p.lon }))
-  const walks = quest ? walksAfter(quest, city) : []
+  const walks = quest ? walksAfter(quest, here) : []
 
   return (
     // Phone: one column - the town, Вандер, the steps, the buttons, the map. Desktop: the town, Вандер and the buttons
@@ -307,12 +320,19 @@ function CityQuest({
                   )}
                 </div>
               )}
+              {!started && (
+                <div className="space-y-1">
+                  <LunchPicker id="quest-lunch" value={lunch} onChange={setLunch} />
+                  {lookingForFood && <p className="text-[13px] leading-[18px] text-ink-muted">{t('lunch.looking')}</p>}
+                  {noFood && <p className="text-[13px] leading-[18px] text-ink-muted">{t('lunch.nothing')}</p>}
+                </div>
+              )}
               <ol className="space-y-2.5">
                 {quest.steps.map((step, i) => (
                   <StepRow
                     key={`${i}-${step.time}`}
                     step={step}
-                    place={step.placeId ? city.places.find((p) => p.id === step.placeId) : undefined}
+                    place={step.placeId ? here.places.find((p) => p.id === step.placeId) : undefined}
                     done={done(i)}
                     onToggle={() => toggle(i)}
                     walk={walks[i]}

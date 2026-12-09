@@ -108,8 +108,25 @@ on an arrival day the places to sleep - up to 5 live offers, cheapest first, wit
 ("ліжко в загальній кімнаті" / "окрема кімната"), "Обрати" puts one into the budget; without offers the 5 nearest from
 OpenStreetMap - Booking and Airbnb with the dates and a field for the price per night, the
 day's places ("На мапі ↗" each; "+ Ще місце" adds the best place of the city not on any day, "− Менше місць"
-takes the last one off - `web/src/lib/days.ts`, kept in the browser) and the tip (ours when the AI's plan is not there). The form, the chosen fares and typed prices stay in
+takes the last one off - `web/src/lib/days.ts`, kept in the browser; D14f-h: the places in the order of a walk with
+the way to the next, "Мапа дня", "Прибрати / Замінити / Можна додати", and "Обід на маршруті" - see below) and the tip (ours when the AI's plan is not there). The form, the chosen fares and typed prices stay in
 the browser (`wb.europe.v1`); e2e: `web/e2e/europe.spec.ts`.
+
+## Lunch on the way (D14h)
+
+`GET /api/food?lat=..&lon=..&kind=fast|cafe` → `{ ok, places }`: the 5 places to eat nearest to that point of the walk
+(`server/src/food.ts`, source - `FoodProvider`, OpenTripMap kinds `fast_food` / `cafes`, `FOOD_PROVIDER=none` turns it
+off). "Швидко й дешево" puts a big chain (McDonald's, Burger King, KFC, Subway, Nordsee, Bageterie…) first unless it is
+more than 300 m farther than the nearest place. One answer per ~100 m (3 decimals) and kind is kept in memory up to a month
+(an empty one - an hour); at most 60 new lookups a minute and 1 500 a day for the whole server (OpenTripMap's 5 000 a
+day are shared with the places to see; one client of OpenTripMap for both). A busy or failed lookup shows no note -
+the plan's lunch stays. Asked only when the traveller chooses a kind ("Обід на маршруті", one
+choice for the quest and Travel Europe, `wb.lunch` in the browser): the quest - between the places around its lunch
+step, the lunch step (of the food steps the one nearest to 13:00 - a morning coffee stays) becomes that place, with its
+position kept in the step for the map after the first tick ("Не треба" - that step goes); a day of Travel Europe - by the middle of the
+day's walk, "Обід: …" after the middle place and a dot on the day's map. Live 09.12.2026: Praha, Old Town - fast:
+Bageterie Boulevard 144 m, KFC 213 m; café: Starbucks 21 m, Café Mozart 23 m; Fulda, Dom - fast: Nordsee 477 m,
+Subway 573 m; café: Dom Cafe Wess 148 m.
 
 ## Caching and limits
 

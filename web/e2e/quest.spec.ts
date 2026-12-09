@@ -111,6 +111,27 @@ test('a quest can be changed before the first tick: a place off, a spare one in 
   await expect(page.getByRole('button', { name: 'Прибрати: Hünfeld Museum' })).toBeVisible()
 })
 
+test('lunch on the way: fast and cheap, a nice café, or none (D14h)', async ({ page }) => {
+  await page.goto('/quest/hunfeld?from=Fulda&date=2026-11-21&time=09%3A00&maxMinutes=120')
+  await expect(page.getByRole('heading', { name: 'Квест: День у Hünfeld' })).toBeVisible()
+  await page.getByRole('button', { name: 'Швидко й дешево' }).click()
+  await expect(page.getByRole('button', { name: /Burger King/ }).first()).toBeVisible()
+  // the chosen place stays after the first tick and a reload: its step, its map link
+  await page.getByRole('button', { name: 'Позначити крок виконаним' }).click()
+  await expect(page.getByRole('link', { name: 'Burger King на Google Maps' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Burger King на Google Maps' })).toBeVisible()
+  // undo the tick: before the first tick the choice can change again
+  await page.getByRole('button', { name: /Позначити крок невиконаним|^\d\d:\d\d / }).first().click()
+  await page.getByRole('button', { name: 'Гарне кафе' }).click()
+  await expect(page.getByRole('button', { name: /Café Lumen/ }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Не треба' }).click()
+  await expect(page.getByRole('button', { name: /Café Lumen|Burger King|Кава/ })).toHaveCount(0)
+  // the choice is kept: the same after a reload
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Не треба' })).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('clean URLs: a deep link opens its screen, an old #/ link moves to the clean one, back works', async ({ page }) => {
   await page.goto('/quest/hunfeld?from=Fulda&date=2026-11-21&time=09%3A00&maxMinutes=120')
   await expect(page.getByRole('heading', { name: 'Квест: День у Hünfeld' })).toBeVisible()

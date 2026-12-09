@@ -2,9 +2,10 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { serve } from '@hono/node-server'
 import { createApp } from './app.js'
-import { PersistentMap } from './cache.js'
+import { PersistentMap, RateLimiter } from './cache.js'
 import { DestinationService, PLACES_TTL_MS, type StoredPlaces } from './destinations.js'
-import { createPlacesProvider, createWeatherProvider } from './enrichment/index.js'
+import { createFoodProvider, createPlacesProvider, createWeatherProvider } from './enrichment/index.js'
+import { FoodService } from './food.js'
 import { createAiProvider } from './ai/index.js'
 import { AccountService } from './accounts.js'
 import { AiStatsLog } from './ai-stats.js'
@@ -107,6 +108,13 @@ const google =
     ? { clientId: googleId, clientSecret: googleSecret, redirectUri: `${publicUrl}/api/auth/google/callback` }
     : undefined
 
+// Lunch on the way (D14h): at most 60 new lookups a minute and 1 500 a day for the whole server - OpenTripMap gives
+// 5 000 a day, and the places to see need the rest.
+const foodProvider = createFoodProvider()
+const food = foodProvider
+  ? new FoodService({ food: foodProvider, limiter: new RateLimiter(60, 60_000), daily: new RateLimiter(1500, 24 * 3600_000) })
+  : undefined
+
 const app = createApp({
   corsOrigins,
   reachability,
@@ -116,6 +124,7 @@ const app = createApp({
   adminToken,
   settlingWeek,
   trips,
+  food,
   accounts,
   google,
   publicOrigin: new URL(publicUrl).origin,

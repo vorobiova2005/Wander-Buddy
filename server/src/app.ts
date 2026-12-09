@@ -1,3 +1,5 @@
+import { LUNCH_KINDS, type FoodService } from './food.js'
+import type { LunchKind } from './enrichment/types.js'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
@@ -61,6 +63,8 @@ export function createApp(
     publicOrigin?: string
     /** "Travel Europe": /api/cities and /api/trip. */
     trips?: Pick<TripService, 'findCities' | 'plan' | 'suggest'>
+    /** Lunch on the way (D14h): /api/food. */
+    food?: Pick<FoodService, 'near'>
   } = {},
 ) {
   const app = new Hono()
@@ -150,6 +154,24 @@ export function createApp(
       const problem = requestProblem(req, today())
       if (problem) return c.json(apiError('bad_trip', problem), 400)
       return c.json({ ok: true, ...(await trips.plan(req, parseLang(c.req.query('lang')))) })
+    })
+  }
+
+  // Lunch on the way (D14h): GET /api/food?lat=..&lon=..&kind=fast|cafe - the places to eat nearest to that point
+  // of the walk, best first. Asked only when the traveller chooses a kind of lunch.
+  const food = options.food
+  if (food) {
+    api.get('/food', async (c) => {
+      const lat = Number(c.req.query('lat') || NaN)
+      const lon = Number(c.req.query('lon') || NaN)
+      const kind = c.req.query('kind') as LunchKind
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+        return c.json(apiError('bad_request', 'lat and lon must be valid coordinates'), 400)
+      }
+      if (!(LUNCH_KINDS as readonly string[]).includes(kind)) return c.json(apiError('bad_request', 'kind must be fast or cafe'), 400)
+      const { places, cached } = await food.near({ lat, lon }, kind)
+      c.header('x-cache', cached ? 'HIT' : 'MISS')
+      return c.json({ ok: true, places })
     })
   }
 

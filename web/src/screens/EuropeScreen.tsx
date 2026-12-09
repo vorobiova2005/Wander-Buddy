@@ -1,3 +1,5 @@
+import { LunchPicker } from '../components/LunchPicker'
+import { useLunch } from '../lib/lunch'
 import { DayWalk } from '../components/DayWalk'
 import { InterestPicker } from '../components/InterestPicker'
 import { useEffect, useRef, useState } from 'react'
@@ -304,6 +306,7 @@ function Trip({ trip, guests, choices, onChoices }: { trip: TripAnswer; guests: 
   const cityName = (id: string) => trip.stops.find((s) => s.city.id === id)?.city.name ?? ''
   const cityOf = (id: string) => trip.stops.find((s) => s.city.id === id)?.city
   const placeOf = new Map(trip.stops.flatMap((s) => s.places.map((p) => [p.id, p] as const)))
+  const [lunch, setLunch] = useLunch()
   const points: MapPoint[] = [
     { ...trip.legs[0].from, id: `home-${trip.legs[0].from.id}`, label: trip.legs[0].from.name, kind: 'origin' },
     ...trip.stops.map((s, i): MapPoint => ({ id: `${s.city.id}-${i}`, lat: s.city.lat, lon: s.city.lon, label: s.city.name, kind: 'top', number: i + 1 })),
@@ -324,6 +327,7 @@ function Trip({ trip, guests, choices, onChoices }: { trip: TripAnswer; guests: 
         <h2 id="days" className="text-[17px] leading-[22px] font-medium">
           {t('europe.days')}
         </h2>
+        <LunchPicker id="trip-lunch" value={lunch} onChange={setLunch} />
         <ol className="space-y-3">
           {trip.plan.days.map((d, i) => {
             const legs = trip.legs.filter((l) => l.date === d.date)
@@ -340,6 +344,7 @@ function Trip({ trip, guests, choices, onChoices }: { trip: TripAnswer; guests: 
                   ))}
                   {stop && <Sleep stop={stop} guests={guests} choices={choices} onChoices={onChoices} />}
                   <DayWalk
+                    lunch={lunch}
                     day={i + 1}
                     start={cityOf(d.city) ?? { ...trip.legs[0].from }}
                     places={dayPlaces(trip, choices, d.date).flatMap((id) => placeOf.get(id) ?? [])}

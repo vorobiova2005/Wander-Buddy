@@ -6,9 +6,10 @@ import { chooseMood, pickLine } from './mood'
 import { BADGES, GADGETS, earnedBadges, gadgetOfLevel, gadgetsAt, levelOf, levelStart, toggleStep, totalXp, visitedTowns, type Progress, type QuestInfo } from './progress'
 import { WANDER_ART, wearing, type WanderMood } from '../components/wanderArt'
 import uk from '../i18n/locales/uk.json'
-import { canAddSight, fitQuest, generatedQuest, isFoodStep, questFor, sightsFor, sightsIn, spareSights, walkQuest, walksAfter, type QuestWords } from './quest'
+import { canAddSight, fitQuest, generatedQuest, isFoodStep, questFor, sightsFor, sightsIn, spareSights, walkQuest, walksAfter, withStepPlaces, type QuestWords } from './quest'
 import { addSight, loadQuestEdits, NO_EDITS, removeSight, replaceSight, saveQuestEdits, type QuestEdits } from './questEdits'
 import { readInterests, toggleInterest } from './interests'
+import { lunchPoint, withLunch } from './lunch'
 import { readSearch } from './route'
 import { searchParams } from '../api/client'
 import { parseRoute, routeUrl } from './router'
@@ -283,6 +284,34 @@ describe('quest', () => {
     for (let i = 0; i < 35; i++) saveQuestEdits(`d|${i}`, { sights: 1, removed: [], added: [] })
     expect(loadQuestEdits('d|0')).toBeNull()
     expect(loadQuestEdits('d|34')).not.toBeNull()
+  })
+
+  it('puts the lunch the traveller chose into the quest, between the places around it (D14h)', () => {
+    const ours = generatedQuest(city, 'Fulda', words) // arrive, m, k, c (food), n, back
+    const at = lunchPoint(ours, city)
+    expect(at).toEqual({ lat: 50, lon: 9 }) // between k and n (both at 50, 9 in this town)
+    const kfc = { ...place('otm:kfc', 'food'), name: 'KFC' }
+    const fast = withLunch(ours, city, 'fast', kfc, 'quick')
+    expect(fast.steps[3]).toMatchObject({ title: 'KFC', placeId: 'otm:kfc', description: 'quick', time: ours.steps[3].time })
+    expect(withLunch(ours, city, 'none', undefined, '').steps.map((x) => x.title)).toEqual(['arrive', 'm', 'k', 'n', 'back'])
+    // nothing found yet, or no choice: the plan's lunch as it is
+    expect(withLunch(ours, city, 'cafe', undefined, '')).toBe(ours)
+    expect(withLunch(ours, city, null, kfc, '')).toBe(ours)
+    // the step keeps the place's position: a started quest (its plan from the browser) still knows it
+    expect(withStepPlaces(city, fast).places.find((p) => p.id === 'otm:kfc')).toMatchObject({ name: 'KFC', category: 'food' })
+    expect(isFoodStep(fast.steps[3], city.places)).toBe(true)
+  })
+
+  it('takes the lunch step nearest to 13:00 - a morning coffee stays', () => {
+    const ai = { cityId: 'hunfeld', title: 'AI', steps: [
+      { time: '09:30', title: 'Кава біля вокзалу', description: '', xp: 10 },
+      { time: '10:00', title: 'm', placeId: 'm', description: '', xp: 20 },
+      { time: '12:45', title: 'Обід', description: '', xp: 10 },
+      { time: '14:00', title: 'k', placeId: 'k', description: '', xp: 20 },
+    ] }
+    const kfc = { ...place('otm:kfc', 'food'), name: 'KFC' }
+    expect(withLunch(ai, city, 'fast', kfc, 'quick').steps.map((x) => x.title)).toEqual(['Кава біля вокзалу', 'm', 'KFC', 'k'])
+    expect(withLunch(ai, city, 'none', undefined, '').steps.map((x) => x.title)).toEqual(['Кава біля вокзалу', 'm', 'k'])
   })
 
   it('reads the interests from a link and from storage: known kinds only, in the app\'s order', () => {

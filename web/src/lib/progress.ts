@@ -332,7 +332,8 @@ function cleanQuest(key: string, x: unknown): QuestRecord | null {
   }
   const isStep = (s: unknown): s is QuestStep =>
     isObject(s) && isText(s.time) && isText(s.title) && isText(s.description) && isNumber(s.xp) &&
-    (s.placeId === undefined || isText(s.placeId))
+    (s.placeId === undefined || isText(s.placeId)) &&
+    (s.food === undefined || (isObject(s.food) && isNumber(s.food.lat) && isNumber(s.food.lon)))
   // A plan with a single broken step is not used: the ticks point into it by number.
   const plan =
     isObject(x.plan) && isText(x.plan.title) && Array.isArray(x.plan.steps) && x.plan.steps.length > 0 && x.plan.steps.every(isStep)

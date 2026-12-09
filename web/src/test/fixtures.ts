@@ -171,6 +171,13 @@ export function fakeApi(over: { verdict?: VerdictAnswer; destinations?: Destinat
       return json({ ok: true, stops: [{ city: cities.praha, nights: 1, kept: false }], days: 2, countries: ['CZ'], tooFar: [], dropped: [], shortened: false, available: ['AT', 'CZ', 'PL'] })
     }
     if (url.startsWith('/api/trip')) return json({ ok: true, ...europeTrip })
+    // lunch on the way (D14h): the nearest place to eat of the kind asked
+    if (url.startsWith('/api/food')) {
+      const q = new URLSearchParams(url.split('?')[1])
+      const lat = Number(q.get('lat')), lon = Number(q.get('lon'))
+      const name = q.get('kind') === 'fast' ? 'Burger King' : 'Café Lumen'
+      return json({ ok: true, places: [{ id: `otm:food-${q.get('kind')}`, name, category: 'food', rating: 1, distance: 120, lat: lat + 0.0005, lon }] })
+    }
     if (url.startsWith('/api/settling/plan')) return json({ ok: true, steps: url.includes('country=AT') ? settlingStepsAustria : settlingSteps })
     if (url.startsWith('/api/settling/week')) {
       return json({

@@ -12,6 +12,7 @@ The server talks to every external source only through an interface:
 | `LocalityResolver` | `transit/types.ts` | `localityAt({lat, lon})` → `{ name, kind, center }` | grouping stations into towns, the town centre | Transitous |
 | `WeatherProvider` | `enrichment/types.ts` | `daily(points, date)` → forecasts | weather on the trip day | Open-Meteo |
 | `PlacesProvider` | `enrichment/types.ts` | `near(point, radius)` → places | what to see | OpenTripMap |
+| `FoodProvider` | `enrichment/types.ts` | `food(point, radius, kind)` → places to eat (fast food / cafés) | lunch on the way (D14h, `/api/food`) | OpenTripMap |
 | `FameProvider` | `enrichment/types.ts` | `famous(point, radius)` → listed monuments with Wikipedia article counts | famous places first (`fame`) | Wikidata Query Service |
 | `JourneyPlanner` | `transit/types.ts` | `findCities(text)`, `journeys({from, to, departure, count})` | cities and routes of a trip ("Travel Europe") | Transitous |
 | `StayProvider` | `stays/types.ts` | `near({center, radiusKm, limit})` → places to sleep | where to sleep on a trip | Photon (OpenStreetMap) |
@@ -19,7 +20,7 @@ The server talks to every external source only through an interface:
 
 Everything else (`reachability.ts`, `destinations.ts`, the API) knows no source by name. Each kind has a
 registry (`transit/index.ts`, `enrichment/index.ts`) and a variable: `TRANSIT_PROVIDER`, `LOCALITY_RESOLVER`,
-`WEATHER_PROVIDER`, `PLACES_PROVIDER` (`none` turns places off), `FAME_PROVIDER` (`none` keeps the places source's order).
+`WEATHER_PROVIDER`, `PLACES_PROVIDER` (`none` turns places off), `FAME_PROVIDER` (`none` keeps the places source's order), `FOOD_PROVIDER` (`none` - no lunch choice).
 
 **To switch to another API or library** (an unofficial DB client, a self-hosted MOTIS, ...):
 

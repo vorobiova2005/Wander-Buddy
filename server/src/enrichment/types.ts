@@ -72,6 +72,15 @@ export interface PlacesProvider {
   near(point: Coordinates, radiusMeters: number): Promise<PlacesNearby>
 }
 
+/** Lunch on the way (D14h): "швидко й дешево" - fast food; "гарне кафе" - a café. */
+export type LunchKind = 'fast' | 'cafe'
+
+/** Places to eat of one kind around a point, any order; `distance` - metres from the point (FOOD_PROVIDER = places). */
+export interface FoodProvider {
+  readonly name: string
+  food(point: Coordinates, radiusMeters: number, kind: LunchKind): Promise<Place[]>
+}
+
 /** A famous place (a listed monument) with how famous it is: Wikipedia articles in all languages. */
 export type FamousPlace = Coordinates & {
   wikidata: string
