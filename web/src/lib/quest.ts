@@ -1,5 +1,6 @@
 import type { Destination, Place, PlaceCategory, Quest, QuestStep, Verdict } from '../api/types'
 import { addMinutes, localTime } from './time'
+import { bestFirst } from './places'
 
 /** Words the generated quest is made of - from i18n, so this module stays free of UI strings. */
 export type QuestWords = {
@@ -20,7 +21,7 @@ export function questFor(city: Destination, verdict: Verdict | null, origin: str
 }
 
 export function generatedQuest(city: Destination, origin: string, w: QuestWords, zone?: string): Quest {
-  const sights = city.places.filter((p) => p.category !== 'food').slice(0, 3)
+  const sights = city.places.filter((p) => p.category !== 'food').sort(bestFirst).slice(0, 3)
   const cafe = city.places.find((p) => p.category === 'food')
   // the quest starts on arrival, on the clock of the trip (Riga's for a search from Riga)
   const start = localTime(city.arrival, zone) || '10:00'
@@ -81,7 +82,7 @@ export function fitQuest<Q extends Quest>(quest: Q, city: Destination, sights: n
   const inQuest = new Set(steps.map((s) => s.placeId).filter(Boolean))
   const left = city.places
     .filter((p) => p.category !== 'food' && !inQuest.has(p.id))
-    .sort((a, b) => b.rating - a.rating || a.distance - b.distance)
+    .sort(bestFirst)
   const back = steps.length > 1 && !steps[steps.length - 1].placeId ? steps.pop() : undefined
   for (const p of left.slice(0, Math.max(0, sights - count))) {
     const time = addMinutes(steps[steps.length - 1]?.time ?? '10:00', 75)

@@ -67,6 +67,8 @@ export type StoredPlaces = PlacesNearby & { at: number }
 
 /** How long found places are trusted: sights hardly change, so a month (saves the 5 000/day quota). */
 export const PLACES_TTL_MS = 30 * 24 * 3600_000
+/** Places found without part of their data (famous places unknown) are asked again after an hour. */
+export const PARTIAL_PLACES_MS = 3600_000
 
 export class DestinationService {
   private readonly weatherCache: TtlCache<Weather | null>
@@ -173,7 +175,9 @@ export class DestinationService {
       this.inflight.set(key, work)
       try {
         const found = await work
-        this.placesStore.set(key, { at: now, ...found })
+        // partial (the fame source failed): kept as if found long ago, so it expires within PARTIAL_PLACES_MS
+        const at = found.partial ? now - this.placesTtlMs + PARTIAL_PLACES_MS : now
+        this.placesStore.set(key, { at, ...found })
         this.failuresInRow = 0
         return found
       } catch (err) {

@@ -53,6 +53,8 @@ $$
   the logarithm makes going from 1 to 10 sights matter more than from 200 to 265;
 - $K$ - different kinds (museum, historic, architecture, nature, culture, other) among the best listed sights;
   4 kinds count as "varied"; cafés are not sights;
+  since D14e (`diploma`) the list starts with the town's most famous listed monuments (Wikidata, `FAME_PROVIDER`),
+  so $K$ of a famous town can be higher than in the coursework measurements;
 - places **not looked up** (no list and no count: the source failed or is paused, a village, beyond the 40-town cap)
   → $P = 0.5$ and `placesUnknown: true` - unknown is not "nothing to see", same rule as the weather. Looked up and
   really nothing there ($N = 0$) is a known 0.

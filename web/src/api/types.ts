@@ -27,6 +27,8 @@ export type Place = Coordinates & {
   category: PlaceCategory
   rating: number
   distance: number
+  /** How famous: Wikipedia articles in all languages; absent when not famous or unknown (D14e). */
+  fame?: number
 }
 
 export type Score = {

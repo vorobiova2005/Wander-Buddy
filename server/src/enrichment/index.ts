@@ -1,7 +1,9 @@
 import { USER_AGENT } from '../transit/index.js'
 import { OpenMeteo } from './openmeteo.js'
 import { OpenTripMap } from './opentripmap.js'
-import type { PlacesProvider, WeatherProvider } from './types.js'
+import type { FameProvider, PlacesProvider, WeatherProvider } from './types.js'
+import { FamousFirst } from './famous-first.js'
+import { Wikidata } from './wikidata.js'
 
 export * from './types.js'
 
@@ -43,6 +45,17 @@ export function createWeatherProvider(name = process.env.WEATHER_PROVIDER ?? 'op
   return pick(weatherProviders, name, 'WEATHER_PROVIDER')
 }
 
-export function createPlacesProvider(name = process.env.PLACES_PROVIDER ?? 'opentripmap'): PlacesProvider {
-  return pick(placesProviders, name, 'PLACES_PROVIDER')
+const fameProviders: Record<string, () => FameProvider | null> = {
+  wikidata: () => new Wikidata({ userAgent: USER_AGENT }),
+  none: () => null,
+}
+
+/** The places source, its list reordered by the fame source (famous first) unless FAME_PROVIDER=none. */
+export function createPlacesProvider(
+  name = process.env.PLACES_PROVIDER ?? 'opentripmap',
+  fameName = process.env.FAME_PROVIDER ?? 'wikidata',
+): PlacesProvider {
+  const places = pick(placesProviders, name, 'PLACES_PROVIDER')
+  const fame = pick(fameProviders, fameName, 'FAME_PROVIDER')
+  return fame && !(places instanceof NoPlaces) ? new FamousFirst(places, fame) : places
 }

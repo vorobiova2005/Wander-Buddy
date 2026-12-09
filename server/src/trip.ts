@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { AiStatsRecorder } from './ai-stats.js'
 import type { AiProvider, ChatMessage } from './ai/types.js'
 import { BusyError, RateLimiter, TtlCache } from './cache.js'
-import type { Place, PlacesProvider } from './enrichment/types.js'
+import { bestFirst, type Place, type PlacesProvider } from './enrichment/types.js'
 import type { FareAttempt, FareSearch } from './prices/index.js'
 import type { Fare } from './prices/types.js'
 import { distanceKm } from './prices/http.js'
@@ -47,7 +47,7 @@ export function placesPerDay(hours: number = TRIP_LIMITS.hours.default): { stay:
   return { stay, travel: Math.max(1, Math.floor(stay / 2)) }
 }
 /** Candidate places per city given to the AI (and to our plan). */
-const PLACES_PER_CITY = 12
+const PLACES_PER_CITY = { sights: 12, cafes: 3 }
 const PLACES_RADIUS_M = 3000
 const STAYS = { radiusKm: 3, limit: 20 }
 /** Live prices: the cheapest of each source, and of all together on the screen. */
@@ -234,7 +234,7 @@ function idsInTexts(texts: [string, string][], frames: TripDayFrame[], placesOf:
 
 /** Our own plan: each city's best places over its days, fewer on travel days; tips are left to the app's texts. */
 export function rulesPlan(frames: TripDayFrame[], placesOf: Map<string, Place[]>): TripPlan {
-  const queue = new Map([...placesOf].map(([city, places]) => [city, [...places].sort((a, b) => b.rating - a.rating || a.distance - b.distance)]))
+  const queue = new Map([...placesOf].map(([city, places]) => [city, [...places].sort(bestFirst)]))
   const days = frames.map((f) => ({ date: f.date, city: f.city, places: [] as string[], tip: '' }))
   // round by round, so the best places spread over the days instead of filling the first one
   const rounds = Math.max(0, ...frames.map((f) => f.max))
@@ -451,9 +451,13 @@ export class TripService {
     const hit = this.placesCache.get(key)
     if (hit) return hit
     try {
-      const { places } = await this.deps.places.near(city, PLACES_RADIUS_M)
-      const best = places.slice(0, PLACES_PER_CITY)
-      this.placesCache.set(key, best)
+      const { places, partial } = await this.deps.places.near(city, PLACES_RADIUS_M)
+      // apart, so that the famous places added first never push the cafés out
+      const best = [
+        ...places.filter((p) => p.category !== 'food').slice(0, PLACES_PER_CITY.sights),
+        ...places.filter((p) => p.category === 'food').slice(0, PLACES_PER_CITY.cafes),
+      ]
+      if (!partial) this.placesCache.set(key, best) // partial: asked again next time
       return best
     } catch (err) {
       console.warn(`trip: places in ${city.name}: ${(err as Error).message}`)

@@ -138,6 +138,19 @@ describe('DestinationService', () => {
     expect(store.size).toBe(1)
   })
 
+  it('keeps places without their fame (the fame source failed) only for an hour', async () => {
+    let clock = Date.parse('2026-11-17T10:00:00Z')
+    const near = vi.fn(async (): Promise<PlacesNearby> => ({ places: [wartburg], sightsTotal: 74, partial: true }))
+    const { service, places } = setup({ places: { near }, now: () => clock })
+    await service.destinations(query, { villages: false })
+    clock += 30 * 60_000
+    await service.destinations(query, { villages: false })
+    expect(places.near).toHaveBeenCalledTimes(1)
+    clock += 31 * 60_000
+    await service.destinations(query, { villages: false })
+    expect(places.near).toHaveBeenCalledTimes(2)
+  })
+
   it('caches the weather per day and point', async () => {
     const { service, weather } = setup()
     await service.destinations(query, { villages: false })

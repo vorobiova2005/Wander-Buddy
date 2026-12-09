@@ -30,7 +30,13 @@ export type Place = Coordinates & {
   /** Metres from the point it was looked up from (the town centre). */
   distance: number
   wikidata?: string
+  /** How famous: Wikipedia articles in all languages (FameProvider); absent when unknown or not famous. */
+  fame?: number
 }
+
+/** Best place first: more famous, then the source's higher rating, then nearer the centre. */
+export const bestFirst = (a: Place, b: Place): number =>
+  (b.fame ?? 0) - (a.fame ?? 0) || b.rating - a.rating || a.distance - b.distance
 
 export interface WeatherProvider {
   readonly name: string
@@ -45,10 +51,26 @@ export type PlacesNearby = {
   places: Place[]
   /** How many notable sights there are within the radius in total (the list above is only the top); null if unknown. */
   sightsTotal: number | null
+  /** Some of the data is missing (the fame source failed): good enough to show, not to keep for long. */
+  partial?: boolean
 }
 
 export interface PlacesProvider {
   readonly name: string
   /** Notable places within `radiusMeters`: the best few and how many there are in all. */
   near(point: Coordinates, radiusMeters: number): Promise<PlacesNearby>
+}
+
+/** A famous place (a listed monument) with how famous it is: Wikipedia articles in all languages. */
+export type FamousPlace = Coordinates & {
+  wikidata: string
+  name: string
+  links: number
+  category: PlaceCategory
+}
+
+/** Tells the famous places around a point, most famous first; the places list is reordered by it (FAME_PROVIDER). */
+export interface FameProvider {
+  readonly name: string
+  famous(point: Coordinates, radiusMeters: number): Promise<FamousPlace[]>
 }

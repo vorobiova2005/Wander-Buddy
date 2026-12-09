@@ -22,6 +22,15 @@ describe('more and fewer places a day (D14d)', () => {
     expect(fewerPlaces(europeTrip, fewer, '2026-12-12')).toBe(fewer)
   })
 
+  it('offers the more famous place first, even with a lower rating and farther (D14e)', () => {
+    const fewer = fewerPlaces(europeTrip, NO_CHOICES, '2026-12-12')
+    const trip = {
+      ...europeTrip,
+      stops: europeTrip.stops.map((s) => ({ ...s, places: s.places.map((p) => (p.id === 'otm:p3' ? { ...p, fame: 40 } : p)) })),
+    }
+    expect(nextPlace(trip, fewer, '2026-12-13')?.id).toBe('otm:p3') // Vyšehrad (40 articles) before the orloj
+  })
+
   it('keeps only the changed days that fit this trip', () => {
     expect(daysFor(europeTrip, { '2026-12-13': ['otm:p1', 'otm:p3'], '2026-12-14': ['otm:p1'], '2027-01-01': [] })).toEqual({
       '2026-12-13': ['otm:p1', 'otm:p3'],
