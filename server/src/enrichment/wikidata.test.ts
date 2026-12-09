@@ -63,7 +63,7 @@ describe('Wikidata.famous', () => {
     expect(found.map((p) => p.name)).toEqual(['Fulda Cathedral'])
   })
 
-  it('asks one town at a time and leaves the service alone for its Retry-After after a 429', async () => {
+  it('asks at most two towns at a time and leaves the service alone for its Retry-After after a 429', async () => {
     let running = 0
     let most = 0
     const f = vi.fn(async () => {
@@ -73,11 +73,18 @@ describe('Wikidata.famous', () => {
       running--
       return f.mock.calls.length === 2 ? new Response('slow down', { status: 429, headers: { 'Retry-After': '120' } }) : json({ results: { bindings: [] } })
     })
-    const w = new Wikidata({ userAgent: 'T', fetch: f as unknown as typeof fetch, minIntervalMs: 0 })
+    const w = new Wikidata({ userAgent: 'T', fetch: f as unknown as typeof fetch, minIntervalMs: 0, lanes: 1 })
     const answers = await Promise.allSettled([w.famous(prague, 3000), w.famous(prague, 3000), w.famous(prague, 3000)])
-    expect(most).toBe(1)
+    expect(most).toBe(1) // one lane: one at a time
     expect(answers.map((a) => a.status)).toEqual(['fulfilled', 'rejected', 'rejected'])
     expect(f).toHaveBeenCalledTimes(2) // the third waited for its turn and found the source paused
+
+    // two lanes (the default): never more than two at once
+    running = 0
+    most = 0
+    const two = new Wikidata({ userAgent: 'T', fetch: (async () => { running++; most = Math.max(most, running); await new Promise((r) => setTimeout(r, 5)); running--; return json({ results: { bindings: [] } }) }) as unknown as typeof fetch, minIntervalMs: 0 })
+    await Promise.all([1, 2, 3, 4, 5].map(() => two.famous(prague, 3000)))
+    expect(most).toBe(2)
   })
 
   it('turns HTTP errors and broken answers into UpstreamError', async () => {
@@ -160,6 +167,22 @@ describe('FamousFirst', () => {
     expect(found.sightsTotal).toBe(42)
     expect(found.partial).toBeUndefined()
     expect(found.places.map((x) => x.id)).toEqual(['otm:2', 'otm:1'])
+  })
+
+  it('never holds the places up: a late fame comes as partial, then is known at once for the next ask', async () => {
+    const famous = vi.fn(async () => {
+      await new Promise((r) => setTimeout(r, 60))
+      return [{ wikidata: 'Q204871', name: 'Charles Bridge', links: 62, lat: 50.0865, lon: 14.4114, category: 'architecture' as const }]
+    })
+    const p = new FamousFirst(inner, { name: 'wikidata', famous }, { waitMs: 5 })
+    const first = await p.near(prague, 3000)
+    expect(first.partial).toBe(true)
+    expect(first.places.map((x) => x.id)).toEqual(['otm:1', 'otm:2'])
+    await new Promise((r) => setTimeout(r, 100)) // the late answer arrives and is kept
+    const second = await p.near(prague, 3000)
+    expect(second.partial).toBeUndefined()
+    expect(second.places.map((x) => x.id)).toEqual(['otm:2', 'otm:1'])
+    expect(famous).toHaveBeenCalledTimes(1)
   })
 
   it('gives the places as they are when the fame source fails', async () => {

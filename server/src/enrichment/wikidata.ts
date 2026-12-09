@@ -8,7 +8,8 @@ import type { FameProvider, FamousPlace, PlaceCategory } from './types.js'
  * Prague Castle never comes. Research and figures: docs/diploma/journal.md, 09.12.2026.
  *
  * Wikidata Query Service (https://query.wikidata.org): data CC0; a meaningful User-Agent required, at most
- * 60 s of query time a minute per client - one short query per town, and towns' places are cached for a month.
+ * 60 s of query time a minute per client - one short query per town (two at a time, 8 s at most), and towns'
+ * places are cached for a month.
  * Only objects with a heritage designation (P1435) count: without it, states and events with a point in the
  * town ("Czechoslovakia", "Charter 77") come first and the query takes 26 s instead of 3.
  */
@@ -20,8 +21,10 @@ export type WikidataOptions = {
   /** Fewer articles than this - not famous (a small town's palace has 5, Prague Castle 66). */
   minLinks?: number
   limit?: number
-  /** Gap after each query; queries never overlap (the service allows 5 at a time per client). */
+  /** Gap after each query in its lane. */
   minIntervalMs?: number
+  /** Queries at the same time (the service allows 5 per client; 2 keeps well inside its 60 s of query time a minute). */
+  lanes?: number
   fetch?: typeof fetch
 }
 
@@ -93,7 +96,8 @@ type Binding = Record<string, { value: string } | undefined>
 export class Wikidata implements FameProvider {
   readonly name = 'wikidata'
   private readonly fetchImpl: typeof fetch
-  private queue: Promise<void> = Promise.resolve()
+  private running = 0
+  private readonly waiting: (() => void)[] = []
   private pausedUntil = 0
 
   constructor(private readonly options: WikidataOptions) {
@@ -118,7 +122,7 @@ export class Wikidata implements FameProvider {
 
     const url = new URL(this.options.endpoint ?? 'https://query.wikidata.org/sparql')
     url.search = new URLSearchParams({ format: 'json', query }).toString()
-    const body = await this.oneAtATime(() => this.ask(url))
+    const body = await this.inLane(() => this.ask(url))
     const rows = body.results?.bindings
     if (!Array.isArray(rows)) throw new UpstreamError(this.name, 'query answered without results')
 
@@ -146,7 +150,9 @@ export class Wikidata implements FameProvider {
     try {
       res = await this.fetchImpl(url, {
         headers: { 'User-Agent': this.options.userAgent, Accept: 'application/sparql-results+json' },
-        signal: AbortSignal.timeout(this.options.timeoutMs ?? 15_000),
+        // a town's fame is never worth a long wait: a slow query gives up, the places come without it (09.12.2026: two
+        // queries of 15 s held up a whole search while the queries went one by one)
+        signal: AbortSignal.timeout(this.options.timeoutMs ?? 8_000),
       })
     } catch (err) {
       throw new UpstreamError(this.name, `query failed: ${(err as Error).message}`)
@@ -164,17 +170,19 @@ export class Wikidata implements FameProvider {
   }
 
   /**
-   * Queries run one after another, with a gap: the service counts query time per client (60 s a minute), and
-   * a cold search asks for up to 40 towns at once.
+   * At most `lanes` queries at a time, each lane resting `minIntervalMs` after its query: the service counts query
+   * time per client (60 s a minute), and a cold search asks for up to 40 towns at once.
    */
-  private oneAtATime<T>(work: () => Promise<T>): Promise<T> {
-    const gap = this.options.minIntervalMs ?? 500
-    const run = this.queue.then(work)
-    this.queue = run.then(
-      () => sleep(gap),
-      () => sleep(gap),
-    )
-    return run
+  private async inLane<T>(work: () => Promise<T>): Promise<T> {
+    if (this.running >= (this.options.lanes ?? 2)) await new Promise<void>((resolve) => this.waiting.push(resolve))
+    this.running++
+    try {
+      return await work()
+    } finally {
+      await sleep(this.options.minIntervalMs ?? 500)
+      this.running--
+      this.waiting.shift()?.()
+    }
   }
 }
 

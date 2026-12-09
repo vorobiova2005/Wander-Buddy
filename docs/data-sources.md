@@ -13,7 +13,7 @@ The server talks to every external source only through an interface:
 | `WeatherProvider` | `enrichment/types.ts` | `daily(points, date)` → forecasts | weather on the trip day | Open-Meteo |
 | `PlacesProvider` | `enrichment/types.ts` | `near(point, radius)` → places | what to see | OpenTripMap |
 | `FoodProvider` | `enrichment/types.ts` | `food(point, radius, kind)` → places to eat (fast food / cafés) | lunch on the way (D14h, `/api/food`) | OpenTripMap |
-| `FameProvider` | `enrichment/types.ts` | `famous(point, radius)` → listed monuments with Wikipedia article counts | famous places first (`fame`) | Wikidata Query Service |
+| `FameProvider` | `enrichment/types.ts` | `famous(point, radius)` → listed monuments with Wikipedia article counts (two queries at a time, 8 s at most; `FamousFirst` waits for it 3 s after the places - late: the places as they are, `partial`, the answer kept for the next ask) | famous places first (`fame`) | Wikidata Query Service |
 | `JourneyPlanner` | `transit/types.ts` | `findCities(text)`, `journeys({from, to, departure, count})` | cities and routes of a trip ("Travel Europe") | Transitous |
 | `StayProvider` | `stays/types.ts` | `near({center, radiusKm, limit})` → places to sleep | where to sleep on a trip | Photon (OpenStreetMap) |
 | `FareProvider` | `prices/types.ts` | `covers(query)`, `fares({from, to, date})` → priced connections | ticket prices of a trip ("Travel Europe") | Kiwi, FlixBus, RegioJet, Trenitalia |
