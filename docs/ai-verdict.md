@@ -56,7 +56,8 @@ status, `tries` (the problems of each answer, `[]` = accepted), flags, duration.
 **Reading it.** `GET /api/admin/ai-stats?days=7` with `Authorization: Bearer $ADMIN_TOKEN` (no `ADMIN_TOKEN` → no
 route) answers the summary: verdicts by status, answers and rejected answers (`rejectedShare`), accepted on the first
 / second try, reason codes (once per answer), flags, and the latest 20 verdicts worth reading by hand. From the shell:
-`npm run stats -w server [-- days]` (`BASE=` for another server; the token from `Code/.env`).
+`npm run stats -w server [-- days]` (`BASE=` for another server; the token from `Code/.env`); production -
+`npm run stats:prod -w server` (the token `ADMIN_TOKEN_PROD`).
 
 ## The language (diploma, D07)
 

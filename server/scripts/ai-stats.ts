@@ -6,18 +6,22 @@
  *   npm run stats -w server -- 30           the last 30 days
  *   npm run stats -w server -- 30 week      the week plans of "the first 30 days" instead of the verdicts
  *   npm run stats -w server -- 30 verdict en   the answers in English (Ukrainian by default)
- *   BASE=https://wander-buddy.zebaro.dev npm run stats -w server
+ *   npm run stats:prod -w server [-- 30 …]  production (https://wander-buddy.zebaro.dev), the same arguments
+ *   BASE=https://… npm run stats -w server  any other server
  *
- * ADMIN_TOKEN comes from Code/.env (the same value the server has).
+ * The token comes from Code/.env: ADMIN_TOKEN (the local server's), ADMIN_TOKEN_PROD with --prod.
  */
-const BASE = process.env.BASE ?? 'http://localhost:8080'
-const token = process.env.ADMIN_TOKEN?.trim()
-const days = process.argv[2] ?? '7'
-const kind = process.argv[3] === 'week' ? 'week' : 'verdict'
-const lang = process.argv[4] === 'en' ? 'en' : 'uk'
+const args = process.argv.slice(2)
+const prod = args.includes('--prod')
+const [days = '7', kindArg, langArg] = args.filter((a) => a !== '--prod')
+const BASE = process.env.BASE ?? (prod ? 'https://wander-buddy.zebaro.dev' : 'http://localhost:8080')
+const tokenName = prod ? 'ADMIN_TOKEN_PROD' : 'ADMIN_TOKEN'
+const token = process.env[tokenName]?.trim()
+const kind = kindArg === 'week' ? 'week' : 'verdict'
+const lang = langArg === 'en' ? 'en' : 'uk'
 
 if (!token) {
-  console.error('ADMIN_TOKEN is not set (Code/.env)')
+  console.error(`${tokenName} is not set (Code/.env)`)
   process.exit(1)
 }
 

@@ -7,6 +7,7 @@
     "keys:check": "tsx --env-file-if-exists=../.env scripts/check-keys.ts",
     "measure": "tsx scripts/measure.ts",
     "stats": "tsx --env-file-if-exists=../.env scripts/ai-stats.ts",
+    "stats:prod": "tsx --env-file-if-exists=../.env scripts/ai-stats.ts --prod",
     "prices": "tsx --env-file-if-exists=../.env scripts/prices.ts",
     "trip": "tsx --env-file-if-exists=../.env scripts/trip.ts",
     "ai-sample": "tsx scripts/ai-sample.ts",
