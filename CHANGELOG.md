@@ -4,6 +4,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-18
+
 ### ✨ Added
 - 🧑‍🚀 Вандер grows with the player: a gadget per level from 2 to 6 (compass, cap screen, rocket boots, scout drone,
   the Legend's cape), worn in every mood; four new badges (nature, five quests, three weekends in a row, the
@@ -11,7 +13,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
 - 🌡️ The AI's verdict is checked against the forecast: a temperature in its texts outside the forecast is rejected
   and asked again.
 - 📊 A research log of every verdict asked of the AI (tries, problems, outcome, flags) and
-  `GET /api/admin/ai-stats` behind `ADMIN_TOKEN`; `npm run stats -w server` prints it.
+  `GET /api/admin/ai-stats` behind `ADMIN_TOKEN`; `npm run stats -w server` prints it, `npm run stats:prod -w server` - production's.
 - 🏷️ Flag `unknown_name`: a German name in the verdict that is not in the data - logged, not rejected yet.
 - 🔗 A page per screen (`/`, `/results`, `/quest/<town>`, `/progress`): the server puts the screen's title,
   description and link-preview tags into the HTML - a quest link shows "Квест: Bad Hersfeld · Wander Buddy".
@@ -27,7 +29,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
 - 🛏️ Live prices of places to sleep on Travel Europe: Hostelworld (hostels, 42 popular cities by their ids) and
   LiteAPI (hotels, an official API; on with `LITEAPI_KEY`) for the trip's nights and travellers - up to 5 offers a
   city with the price a night for the party ("ліжко в загальній кімнаті" / "окрема кімната"); the budget counts the
-  cheapest until another is picked ("Обрати") or a price is typed. A city no source knows - as before.
+  cheapest until another is picked ("Обрати") or a price is typed. A city no source knows - as before. LiteAPI is
+  asked at most 100 times a day (`LITEAPI_DAILY_LIMIT`), then hostels only.
 - ⏱️ The weekend search asks "Скільки годин у місті" (2-10): the quest gets as many places to see (6 h - as before);
   "+ Ще місце / − Менше місць" on the quest until its first tick.
 - 🚶 Travel Europe asks how many hours a day to walk around (2-10, 6 by default): each day gets as many places
@@ -72,12 +75,12 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org); 
   town's own day. Travel Europe: a departure on the start city's clock, an arrival on the end city's. The answer
   says its `zone`; the form's hint is "за місцевим часом там, звідки їдеш".
 
-### 🐛 Fixed (from the coursework, `main` 7fe2bf0)
+### 🐛 Fixed (after the coursework review)
 - ☕ Cafés reach the AI: they are given apart from the sights, so a town with eight sights no longer loses them and
   the lunch break of the quest can be at a real café.
 - 🤖 The AI is told to name only the places it was given - no restaurant from its own memory.
 
-### 🔒 Limits (from the coursework, `main` 7fe2bf0)
+### 🔒 Limits (after the coursework review)
 - One new AI verdict a minute for the whole server (was 20 calls): one verdict is about 4 000 tokens, the free Groq
   plan has 8 000 a minute.
 - At most 500 new searches in 24 hours (Transitous asks to coordinate above ~720 heavy requests a day).
