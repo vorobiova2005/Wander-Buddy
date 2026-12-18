@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import { UpstreamError } from '../transit/types.js'
 import { Hostelworld, hostelworldCity, partyPrice } from './hostelworld.js'
-import { createStayPriceProviders } from './index.js'
+import { RateLimiter } from '../cache.js'
+import { createStayPriceProviders, liteApiDailyLimit } from './index.js'
 import { cheapestTotal, LiteApi, occupancies } from './liteapi.js'
 
 // A real Hostelworld answer (08.12.2026): Praha, 15-17.01.2027, 2 nights, EUR - four hostels and a hotel, trimmed.
@@ -118,6 +119,15 @@ describe('LiteAPI prices', () => {
     await expect(provider.priced({ city: praha, ...nights, guests: 1, limit: 10 })).rejects.toThrow(/without readable hotels/)
   })
 
+  it('asks nothing over its daily limit - no offers, not a broken source', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const f = fetchOf({ error: { code: 2001 } })
+    const provider = new LiteApi('k', { userAgent: 'Test/1.0', fetch: f as typeof fetch }, new RateLimiter(1, 24 * 3600_000))
+    await provider.priced({ city: praha, ...nights, guests: 1, limit: 10 })
+    expect(await provider.priced({ city: praha, ...nights, guests: 1, limit: 10 })).toEqual([])
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
   it('rooms: two adults each', () => {
     expect(occupancies(1)).toEqual([{ adults: 1 }])
     expect(occupancies(4)).toEqual([{ adults: 2 }, { adults: 2 }])
@@ -128,9 +138,19 @@ describe('LiteAPI prices', () => {
 describe('the registry of price sources', () => {
   it('leaves LiteAPI out without a key, keeps Hostelworld, refuses an unknown name', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(console, 'log').mockImplementation(() => {})
     expect(createStayPriceProviders({}).map((p) => p.name)).toEqual(['hostelworld'])
     expect(createStayPriceProviders({ LITEAPI_KEY: 'sand_x' }).map((p) => p.name)).toEqual(['hostelworld', 'liteapi'])
     expect(createStayPriceProviders({ STAY_PRICES: '' })).toEqual([])
     expect(() => createStayPriceProviders({ STAY_PRICES: 'airbnb' })).toThrow(/STAY_PRICES has "airbnb"/)
+  })
+
+  it('LiteAPI: 100 searches a day unless LITEAPI_DAILY_LIMIT says otherwise; the log tells a sandbox key', () => {
+    expect(liteApiDailyLimit({})).toBe(100)
+    expect(liteApiDailyLimit({ LITEAPI_DAILY_LIMIT: '30' })).toBe(30)
+    expect(liteApiDailyLimit({ LITEAPI_DAILY_LIMIT: 'lots' })).toBe(100)
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    createStayPriceProviders({ LITEAPI_KEY: 'sand_x', STAY_PRICES: 'liteapi' })
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(/SANDBOX key, at most 100 searches a day/))
   })
 })

@@ -1,3 +1,4 @@
+import { RateLimiter } from '../cache.js'
 import { USER_AGENT } from '../transit/index.js'
 import { Hostelworld } from './hostelworld.js'
 import { LiteApi } from './liteapi.js'
@@ -28,7 +29,20 @@ export function createStayProvider(name = process.env.STAYS_PROVIDER ?? 'photon'
  */
 const priceRegistry: Record<string, (env: NodeJS.ProcessEnv) => StayPriceProvider | null> = {
   hostelworld: () => new Hostelworld({ userAgent: USER_AGENT }),
-  liteapi: (env) => (env.LITEAPI_KEY?.trim() ? new LiteApi(env.LITEAPI_KEY.trim(), { userAgent: USER_AGENT }) : null),
+  liteapi: (env) => {
+    const key = env.LITEAPI_KEY?.trim()
+    if (!key) return null
+    const perDay = liteApiDailyLimit(env)
+    // the server log only, never the site: which key is in use and how far it may go
+    console.log(`stays: liteapi on - ${key.startsWith('sand_') ? 'SANDBOX key' : 'production key'}, at most ${perDay} searches a day`)
+    return new LiteApi(key, { userAgent: USER_AGENT }, new RateLimiter(perDay, 24 * 3600_000))
+  },
+}
+
+/** LITEAPI_DAILY_LIMIT: searches in 24 hours (default 100; the cache keeps a city and its dates for 3 hours). */
+export function liteApiDailyLimit(env: NodeJS.ProcessEnv): number {
+  const n = Number(env.LITEAPI_DAILY_LIMIT)
+  return Number.isInteger(n) && n > 0 ? n : 100
 }
 
 export function createStayPriceProviders(env: NodeJS.ProcessEnv = process.env): StayPriceProvider[] {

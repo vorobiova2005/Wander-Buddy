@@ -32,6 +32,7 @@ services:
       - GROQ_API_KEY
       - OPENTRIPMAP_API_KEY
       - LITEAPI_KEY
+      - LITEAPI_DAILY_LIMIT
       - ADMIN_TOKEN
       - GOOGLE_CLIENT_ID
       - GOOGLE_CLIENT_SECRET

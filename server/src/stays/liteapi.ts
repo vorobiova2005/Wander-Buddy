@@ -1,3 +1,4 @@
+import type { RateLimiter } from '../cache.js'
 import { distanceKm, requestJson, type HttpOptions } from '../prices/http.js'
 import { UpstreamError } from '../transit/types.js'
 import type { PricedStayQuery, Stay, StayPriceProvider } from './types.js'
@@ -38,14 +39,28 @@ const nightsBetween = (checkIn: string, checkOut: string) => Math.round((Date.pa
 export class LiteApi implements StayPriceProvider {
   readonly name = 'liteapi'
 
+  /** Said once while the limit holds: the log is not flooded. */
+  private limitSaid = false
+
+  /**
+   * `searches` caps the requests (LITEAPI_DAILY_LIMIT): searching is free only within the 5000:1 search-to-book
+   * ratio and the app never books. Over the cap the source answers nothing - the trip keeps the hostels.
+   */
   constructor(
     private readonly apiKey: string,
     private readonly http: HttpOptions,
+    private readonly searches?: RateLimiter,
   ) {}
 
   async priced(query: PricedStayQuery): Promise<Stay[]> {
     const nights = nightsBetween(query.checkIn, query.checkOut)
     if (nights < 1) return []
+    if (this.searches && !this.searches.tryTake()) {
+      if (!this.limitSaid) console.warn('stays: liteapi - the daily limit of searches is reached, hotels are off for now')
+      this.limitSaid = true
+      return []
+    }
+    this.limitSaid = false
     const answer = await requestJson<RatesAnswer>(this.name, { timeoutMs: 15_000, ...this.http }, `${API}/hotels/rates`, {
       method: 'POST',
       headers: { 'X-API-Key': this.apiKey },

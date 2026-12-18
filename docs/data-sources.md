@@ -109,7 +109,9 @@ come cheapest first, a price is for the whole party, one night.
   (5 km), the dates, `currency=EUR`, `guestNationality=DE` (required; the app does not ask it), rooms of two adults,
   `maxRatesPerHotel=1`; the answer's `offerRetailRate` is for the whole stay and all rooms → a night = ÷ nights. A
   public price is never below the hotel's `suggestedSellingPrice` (the docs' display rule), so the higher is shown.
-  Free within a 5000:1 search-to-book ratio, sandbox 5 requests a second. Docs read 08.12.2026 (docs.nuitee.com:
+  Free within a 5000:1 search-to-book ratio, sandbox 5 requests a second. The app never books, so the server asks
+  at most `LITEAPI_DAILY_LIMIT` (100) times in 24 hours, then only hostels; the start log says the key's kind
+  ("SANDBOX key" for `sand_…`) - the site does not. Rebranded **Nuitée Connect** (signup connect.nuitee.com, 18.12.2026). Docs read 08.12.2026 (docs.nuitee.com:
   reference/post_hotels-rates, rate-limiting, api-pricing-usage-costs, revenue-management-and-commission); no live
   answer yet - the test (`stays/prices.test.ts`) follows the documented shape.
 - **Not used:** Airbnb - only through its site's internal GraphQL with a TLS mask against its bot protection;
